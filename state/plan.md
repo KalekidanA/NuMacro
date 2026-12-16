@@ -124,6 +124,19 @@ Every main progress chart (weight or body composition toward the goal, and key s
 
 ---
 
+### 2.7 Data model (locked in P01)
+**Kit value types** (`NuMacroKit/Sources/NuMacroKit`): `Profile/Enums.swift` (Sex, Lifestyle, Experience, Goal with `direction`, Pace, Equipment, Injury, DietTag, Allergen, UnitSystem, WeightSource), `Profile/UserProfile.swift` (UserProfile, DoctorLimits), `Body/WeightSample.swift`. A dated event is `UserProfile.eventDate` on top of a normal goal.
+
+**SwiftData models** (`Sources/Store/`, built in P08). Each maps to and from a Kit type with `init(_ kit:)` and `var kit`.
+| Model | Fields |
+|---|---|
+| ProfileRecord | `profileJSON: Data` (encoded UserProfile), `termsVersion: String`, `termsAcceptedAt: Date`, `createdAt: Date`, `updatedAt: Date` |
+| WeightRecord | `date: Date`, `kg: Double`, `source: String` (WeightSource raw), `healthKitUUID: String?` (unique when set) |
+| AdjustmentRecord | `weekIndex: Int` (unique), `offsetKcal: Int`, `reason: String`, `createdAt: Date` |
+Later milestones add their own models in their planning phase (workouts and sets in P15, food entries in P21, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
+
+**Theme tokens** (`Sources/DesignSystem/Theme.swift`, built in P09), names exactly: colors `background, surface, surfaceBorder, track, textPrimary, textSecondary, accent, accentText, positive, heroOverlay`; spacing `xs 4, s 8, m 12, l 16, xl 20, xxl 28`; radius `card 16, cardLarge 18, sheet 28, capsule`.
+
 ## 3. Screens
 - **Onboarding** (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
 - **Today:** one primary action at a time (weigh in, log food, start workout), calories and protein left, today's workout, trend weight, coach note.
@@ -141,6 +154,8 @@ Tabs: Today, Train, Eat, Progress. Learn and Settings open from Today.
 
 **Model tags.** `[Claude]` = run `claude` (limited plan, use sparingly): planning, architecture and data model, tricky bugs DeepSeek failed twice, App Store / StoreKit / privacy, milestone reviews. `[DeepSeek]` = run `cds`: screens from a clear spec, simple features, tests, renames, copy, small fixes, docs.
 
+**Ticking.** A phase heading starts with `[ ]`; when done, change it to `[x]`. Phases marked `(STOP: phone test first)` are where Kal tests the last milestone on his iPhone before continuing.
+
 **Rules.** One phase per session, in order. Read only `AGENTS.md`, `state/plan.md`, `state/progress.md` and the files the phase names. Touch only the files listed. A phase is done only when its "Done when" check passes; then tick it, update `state/progress.md` and stop. If a [DeepSeek] phase fails twice, write the problem in `state/feedback.md` and retag the phase [Claude].
 
 Each milestone starts with a [Claude] planning phase that rewrites that milestone's [DeepSeek] phases into the same explicit format as Milestone 1 (exact files, steps, done when).
@@ -149,14 +164,15 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 
 ### Milestone 1: Logic core (NuMacroKit)
 
-#### P01 [Claude] Lock architecture and data model
+#### [x] P01 [Claude] Lock architecture and data model
 - Files: `NuMacroKit/Package.swift` (swift-tools-version 6.0, Foundation only, library `NuMacroKit`, test target `NuMacroKitTests`), empty folders from 2.1, `NuMacroKit/Sources/NuMacroKit/Profile/Enums.swift`, `Profile/UserProfile.swift`, `Body/WeightSample.swift`, `NuMacroKit/Tests/NuMacroKitTests/SmokeTests.swift`, `state/plan.md`.
 - Steps: 1) Create the package and folders. 2) Write all Profile enums (Sex, Lifestyle, Experience, Goal, Pace, Equipment, Injury, DietTag, Allergen, UnitSystem) and `UserProfile` as `Sendable` structs. 3) Add a section "2.7 Data model (locked)" to this plan listing every SwiftData model, every field and its type, and every Theme token name from `context/06-visual-style.md`. 4) Rewrite P02 to P06 below if any detail changed.
 - Done when: `swift test --package-path NuMacroKit` passes 1 smoke test, and section 2.7 exists.
 
-#### P02 [DeepSeek] BMR, age and units
+#### [ ] P02 [DeepSeek] BMR, age and units
 - Files: `NuMacroKit/Sources/NuMacroKit/Body/BMR.swift`, `Body/Age.swift`, `Units/UnitConverter.swift`, `NuMacroKit/Tests/NuMacroKitTests/BMRTests.swift`, `UnitConverterTests.swift`.
 - Steps:
+  0. First run `swift test --package-path NuMacroKit`. If P01's files fail to compile, fix only those errors.
   1. `Age.years(birthDate:on:calendar:) -> Int` (whole years).
   2. `BMR.mifflin(sex:weightKg:heightCm:age:) -> Double`: male `10*kg + 6.25*cm - 5*age + 5`, female same with `- 161`.
   3. `BMR.katch(leanMassKg:) -> Double` = `370 + 21.6 * leanKg`. `BMR.leanMass(weightKg:bodyFatPercent:)`.
@@ -164,7 +180,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   5. Tests (exact): male 80 kg, 180 cm, 30 y = 1780.0. Female 60 kg, 165 cm, 28 y = 1330.25. Lean mass 80 kg at 20% = 64.0; Katch(64) = 1752.4. Birth 1996-06-15, on 2026-06-14 = 29, on 2026-06-15 = 30. 80 kg = 176.4 lb (1 decimal).
 - Done when: all tests pass.
 
-#### P03 [DeepSeek] TDEE, goal rate, calorie and macro targets
+#### [ ] P03 [DeepSeek] TDEE, goal rate, calorie and macro targets
 - Files: `Energy/TDEE.swift`, `Energy/GoalRate.swift`, `Energy/Targets.swift`, `Energy/Macros.swift`, tests `EnergyTests.swift`.
 - Steps:
   1. Lifestyle factors: sedentary 1.2, light 1.375, moderate 1.55, active 1.725.
@@ -177,7 +193,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   8. Test (exact): male, BMR 1780, light, 80 kg, 4 h/week training, buildMuscle, beginner, standard. TDEE = 2680. Change = +440. Calories = 3120. Protein 144, fat 94, carbs 425, totalKcal 3122. Add one loseFat test and one floor test (tiny female, faster) that hits 1200.
 - Done when: all tests pass.
 
-#### P04 [DeepSeek] Trend weight and rate of change
+#### [ ] P04 [DeepSeek] Trend weight and rate of change
 - Files: `Body/TrendWeight.swift`, `Body/RateOfChange.swift`, tests `TrendTests.swift`.
 - Steps:
   1. Input: `[WeightSample(date, kg)]`, sorted by date. One value per day (average if several).
@@ -186,7 +202,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   4. Tests: weights 80 then 81 next day → trend 80.1. Same with a 3-day gap → 80.271 (3 decimals). Constant 80 for 14 days → rate 0. Trend line rising exactly 0.05 kg/day → rate 0.35 (2 decimals).
 - Done when: all tests pass.
 
-#### P05 [DeepSeek] Weekly adjuster
+#### [ ] P05 [DeepSeek] Weekly adjuster
 - Files: `Energy/WeeklyAdjuster.swift`, tests `AdjusterTests.swift`.
 - Steps:
   1. Inputs: goal direction (+1 gain, -1 loss, 0 maintain), target kg/week, actual kg/week (optional), weigh-ins in last 7 days, adherent days of last 7 (optional), current offset kcal, week index, last adjusted week index.
@@ -197,7 +213,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   6. Tests: one per branch above with exact offsets, plus bound clamp and idempotency.
 - Done when: all tests pass.
 
-#### P06 [DeepSeek] Three-path projection
+#### [ ] P06 [DeepSeek] Three-path projection
 - Files: `Projection/ThreePathProjection.swift`, tests `ProjectionTests.swift`.
 - Steps:
   1. Inputs: start weight, weeks, target kg/week, baseline kg/week (default 0), adherence 0...1, observed kg/week (optional, used only after 14+ days).
@@ -205,7 +221,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   3. Tests: adherence 0 → yourPace equals noChange; 1 → equals fullPlan; 0.5 with target 0.4 → week 10 = start + 2.0; ordering noChange ≤ yourPace ≤ fullPlan for gain goals.
 - Done when: all tests pass.
 
-#### P07 [Claude] Milestone 1 review
+#### [ ] P07 [Claude] Milestone 1 review
 - Read the Kit and tests only. Fix design problems, confirm formulas match 2.3, then rewrite Milestone 2's phases if anything changed.
 - Done when: all Kit tests pass and the review notes are in `state/progress.md` under Decisions.
 
@@ -213,73 +229,73 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 
 ### Milestone 2: First app on the iPhone (onboarding, Today, Progress, Settings)
 
-#### P08 [Claude] HealthKit service and app architecture
+#### [ ] P08 [Claude] HealthKit service and app architecture
 - Files: `project.yml`, `Sources/App/NuMacroApp.swift`, `Sources/App/AppModel.swift`, `Sources/Store/*.swift` (SwiftData models from 2.7 + mapping to Kit types), `Sources/Health/HealthService.swift` (actor: auth, read weight/body fat/height/sex/birth date/steps/active energy, write weight, observer + background delivery).
 - Done when: app builds and launches on Kal's iPhone to an empty Today tab; a weight added in Apple Health shows in the app log (debug text is fine for this phase).
 
-#### P09 [DeepSeek] Design system
+#### [ ] P09 [DeepSeek] Design system
 - Files: `Sources/DesignSystem/Theme.swift`, `Fonts.swift`, `PrimaryButton.swift`, `StatTile.swift`, `HeroHeader.swift`, `SectionLabel.swift`, `ProgressBar.swift`, `Sources/Resources/Fonts/Anton-Regular.ttf`, `project.yml` (add `INFOPLIST_KEY_UIAppFonts: Anton-Regular.ttf`).
 - Steps: 1) Copy every token from `context/06-visual-style.md` into `Theme` as light/dark `Color`s. 2) `Fonts.display(size:relativeTo:)` for Anton, system font for the rest. 3) Build each component exactly as the style guide describes, each with a `#Preview` in light and dark. 4) Appearance setting stored with `@AppStorage("appearance")` (system/light/dark) applied at the root with `.preferredColorScheme`. 5) Anton: download `Anton-Regular.ttf` from the Google Fonts repo (`ofl/anton`); if downloading isn't possible, stop and ask Kal to add the file.
 - Done when: on the iPhone, Today shows a HeroHeader with the fallback gradient, a PrimaryButton and three StatTiles, and switching the phone between light and dark changes the colors.
 
-#### P10 [DeepSeek] Onboarding, steps 1 to 4
+#### [ ] P10 [DeepSeek] Onboarding, steps 1 to 4
 - Files: `Sources/Features/Onboarding/OnboardingFlow.swift`, `OnboardingDraft.swift`, `GoalStep.swift`, `AboutYouStep.swift`, `HealthStep.swift`, `TrainingStep.swift`.
 - Steps: progress bar at top showing step X of 8; one question group per screen; "Why we ask" one-liners; Health step calls `HealthService` to pre-fill and shows the scale tip ("Don't have a smart scale? An affordable one like RENPHO syncs your weight to Apple Health."). Copy follows `context/05-coaching-voice.md`.
 - Done when: on the iPhone you can tap through steps 1 to 4 and go back without losing answers.
 
-#### P11 [DeepSeek] Onboarding, steps 5 to 8
+#### [ ] P11 [DeepSeek] Onboarding, steps 5 to 8
 - Files: `LimitsStep.swift`, `FoodStep.swift`, `AgreementStep.swift`, `SummaryStep.swift`, `Sources/Resources/terms-of-use.md` (copy of `legal/terms-of-use.md`).
 - Steps: Limits (injuries, doctor limits), Food (diet tags, allergens, liked foods), Agreement (two-sentence summary from `context/05-coaching-voice.md`, link opens bundled Terms, "I'm 18 or older" toggle, "I agree" button; store terms version and date), Summary (targets from the Kit, mini three-path chart, "Start my plan"). Save the profile with SwiftData.
 - Done when: finishing onboarding lands on Today, and relaunching the app skips onboarding.
 
-#### P12 [DeepSeek] Today screen
+#### [ ] P12 [DeepSeek] Today screen
 - Files: `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `LogWeightSheet.swift`.
 - Steps: layout exactly like the "Kinetic Athlete" mockup: hero with day X and goal, one primary action (Log weight if not weighed today, else Start workout once training exists), tiles for kcal target, protein target, trend weight, coach note from the adjuster reason. Log weight saves to SwiftData and Apple Health.
 - Done when: values on Today match the onboarding summary; logging a weight updates the trend tile immediately.
 
-#### P13 [DeepSeek] Progress tab and Settings
+#### [ ] P13 [DeepSeek] Progress tab and Settings
 - Files: `Sources/Features/Progress/ProgressView.swift`, `ThreePathChart.swift`, `Sources/Features/Settings/SettingsView.swift`, `AboutView.swift`, `HowItWorksView.swift`.
 - Steps: three-path weight chart (Swift Charts) with logged weigh-ins on top and legend; Settings with Appearance, profile basics, About (Terms, "How NuMacro calculates" listing formulas from 2.3), Delete all data (confirmation).
 - Done when: chart shows on the phone with the three labeled lines; Appearance switch works; Delete all data returns to onboarding.
 
-#### P14 [Claude] Milestone 2 review and plan Milestone 3
+#### [ ] P14 [Claude] Milestone 2 review and plan Milestone 3 (STOP: phone test first)
 - Read `state/feedback.md` from Kal's phone testing, fix architecture-level issues, then rewrite Milestone 3 into explicit [DeepSeek] phases.
 
 ---
 
 ### Milestone 3: Training
-- P15 [Claude] Plan Milestone 3: exercise schema, split templates, progression and deload rules; write `exercises.json` schema with 10 sample entries; expand P16 to P20 into explicit steps.
-- P16 [DeepSeek] Fill `exercises.json` to 150 entries using the schema + validation test.
-- P17 [DeepSeek] ProgramBuilder + tests.
-- P18 [DeepSeek] Progression, deloads, personal records + tests.
-- P19 [DeepSeek] Train tab: program view, session logger, rest timer, exercise swap, "pick up where I left off".
-- P20 [Claude] Save workouts to Apple Health; strength three-path projection; Milestone 3 review.
+- [ ] P15 [Claude] Plan Milestone 3: exercise schema, split templates, progression and deload rules; write `exercises.json` schema with 10 sample entries; expand P16 to P20 into explicit steps.
+- [ ] P16 [DeepSeek] Fill `exercises.json` to 150 entries using the schema + validation test.
+- [ ] P17 [DeepSeek] ProgramBuilder + tests.
+- [ ] P18 [DeepSeek] Progression, deloads, personal records + tests.
+- [ ] P19 [DeepSeek] Train tab: program view, session logger, rest timer, exercise swap, "pick up where I left off".
+- [ ] P20 [Claude] Save workouts to Apple Health; strength three-path projection; Milestone 3 review.
 
 ### Milestone 4: Food logging and adaptive targets
-- P21 [Claude] Plan Milestone 4: food database pipeline (USDA subset to SQLite), food log data model, expand P22 to P25.
-- P22 [DeepSeek] Food search, quick add, recents and favorites.
-- P23 [DeepSeek] Barcode scanning + Open Food Facts lookup with cache.
-- P24 [Claude] "Describe your meal" with Apple Foundation Models (manual fallback) + adaptive expenditure estimator.
-- P25 [DeepSeek] Weekly check-in screen + adherence feeding the adjuster.
+- [ ] P21 [Claude] Plan Milestone 4: food database pipeline (USDA subset to SQLite), food log data model, expand P22 to P25. (STOP: phone test first)
+- [ ] P22 [DeepSeek] Food search, quick add, recents and favorites.
+- [ ] P23 [DeepSeek] Barcode scanning + Open Food Facts lookup with cache.
+- [ ] P24 [Claude] "Describe your meal" with Apple Foundation Models (manual fallback) + adaptive expenditure estimator.
+- [ ] P25 [DeepSeek] Weekly check-in screen + adherence feeding the adjuster.
 
 ### Milestone 5: Meal ideas, groceries and tips
-- P26 [Claude] Plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests.
-- P27 [DeepSeek] Meal ideas data (simple recipes JSON) + Eat > Plan screen with swaps.
-- P28 [DeepSeek] Grocery list and prep plan + screens.
-- P29 [DeepSeek] Tips engine rules + tests.
+- [ ] P26 [Claude] Plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests. (STOP: phone test first)
+- [ ] P27 [DeepSeek] Meal ideas data (simple recipes JSON) + Eat > Plan screen with swaps.
+- [ ] P28 [DeepSeek] Grocery list and prep plan + screens.
+- [ ] P29 [DeepSeek] Tips engine rules + tests.
 
 ### Milestone 6: Scans, documents and doctor guidance
-- P30 [Claude] Document import: PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration.
-- P31 [DeepSeek] Doctor limits wired into targets, foods and exercise filters + tests.
+- [ ] P30 [Claude] Document import: PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration. (STOP: phone test first)
+- [ ] P31 [DeepSeek] Doctor limits wired into targets, foods and exercise filters + tests.
 
 ### Milestone 7: Events, learning, reminders and launch prep
-- P32 [Claude] Plan Milestone 7, expand P33 to P37.
-- P33 [DeepSeek] Event goals with countdown.
-- P34 [DeepSeek] Learn tab: lessons, skill checks, coach mode.
-- P35 [DeepSeek] Reminders and 3 / 10 / 30-day re-engagement nudges.
-- P36 [DeepSeek] Hero photos per screen + `CREDITS.md`.
-- P37 [DeepSeek] Polish: empty, loading and error states, accessibility, copy review.
-- P38 [Claude] Privacy manifest, App Store privacy labels, privacy policy, TestFlight readiness review.
+- [ ] P32 [Claude] Plan Milestone 7, expand P33 to P37. (STOP: phone test first)
+- [ ] P33 [DeepSeek] Event goals with countdown.
+- [ ] P34 [DeepSeek] Learn tab: lessons, skill checks, coach mode.
+- [ ] P35 [DeepSeek] Reminders and 3 / 10 / 30-day re-engagement nudges.
+- [ ] P36 [DeepSeek] Hero photos per screen + `CREDITS.md`.
+- [ ] P37 [DeepSeek] Polish: empty, loading and error states, accessibility, copy review.
+- [ ] P38 [Claude] Privacy manifest, App Store privacy labels, privacy policy, TestFlight readiness review.
 
 ---
 
