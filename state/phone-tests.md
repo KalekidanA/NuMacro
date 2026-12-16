@@ -9,3 +9,5 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P08: Tap it, allow everything. Your latest weight from Health shows on Today.
 - [ ] P08: Add a weight in the Health app, go back to NuMacro. The new weight shows.
 - [ ] P08: With NuMacro in the background, step on the smart scale. Open NuMacro: the weigh-in is already there.
+- [ ] P09: Today shows the hero with the fallback gradient and "TODAY" in Anton, one full-width orange button, and three stat tiles (Trend weight, Weigh-ins, Apple Health).
+- [ ] P09: Switch the iPhone between Light and Dark in Settings > Display & Brightness. Today's background, tiles and text change to match.

@@ -1,14 +1,16 @@
-// Sources/App/NuMacroApp.swift — app entry point. Opens the database and starts Apple Health sync.
+// Sources/App/NuMacroApp.swift — app entry point. Registers fonts, opens the database and starts Apple Health sync.
 import OSLog
 import SwiftUI
 
 @main
 struct NuMacroApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("appearance") private var appearance = AppearanceSetting.system.rawValue
     /// nil when saved data can't be opened.
     @State private var model: AppModel?
 
     init() {
+        Fonts.register()
         do {
             let model = try AppModel(container: AppSchema.makeContainer(), health: HealthService())
             _model = State(initialValue: model)
@@ -23,12 +25,15 @@ struct NuMacroApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let model {
-                RootView()
-                    .environment(model)
-            } else {
-                DataErrorView()
+            Group {
+                if let model {
+                    RootView()
+                        .environment(model)
+                } else {
+                    DataErrorView()
+                }
             }
+            .preferredColorScheme(AppearanceSetting(rawValue: appearance)?.colorScheme)
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, let model else { return }

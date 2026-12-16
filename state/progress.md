@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2 started: P01 through P08 done.
+Milestone 1 (logic core) complete. Milestone 2 started: P01 through P09 done.
 
 ## Next
-P09 [DeepSeek] Design system. Run: `cds`
+P10 [DeepSeek] Onboarding, steps 1 to 4. Run: `cds`
 
 ## Last build
-P08: app builds, 8 app tests and 67 Kit tests pass. Also checked in the iOS 27.2 simulator with real HealthKit: a weigh-in saved by another app was imported while NuMacro was in the background, and survived a relaunch. Not yet run on the iPhone (see `state/phone-tests.md`).
+P09: app builds, 8 app tests and 67 Kit tests pass. Anton-Regular.ttf is bundled and registered at launch. Not yet run on the iPhone (see `state/phone-tests.md`).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -31,6 +31,8 @@ P08: app builds, 8 app tests and 67 Kit tests pass. Also checked in the iOS 27.2
   - If saved data can't be read, the app shows an error screen instead of starting over on top of it.
   - Delete all data also disconnects Health, so old weigh-ins don't come straight back.
   - P09 to P13 and P20 updated to match. Anton must be registered in code, because Xcode ignores the plist build setting.
+
+- 2026-12-16 P09: Design system in `Sources/DesignSystem/` (`Theme`, `Fonts`, `PrimaryButton`, `StatTile`, `HeroHeader`, `SectionLabel`, `ProgressBar`). Colors are semantic tokens with light/dark values; extra fixed tokens `onAccent`, `heroText`, `accentGlow`, `glassFill`, `glassBorder`, `cardShadow`, plus `heroOverlay`/`heroFallback`. `AppearanceSetting` lives in `Theme.swift` and is applied at the root in `NuMacroApp` from `@AppStorage("appearance")`. `OFL.txt` for Anton is bundled next to the font. Today shows the components with live weigh-in data.
 
 ## Known issues
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
