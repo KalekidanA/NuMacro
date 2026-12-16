@@ -22,4 +22,19 @@ public enum BMR {
     public static func katch(leanMassKg: Double) -> Double {
         370 + 21.6 * leanMassKg
     }
+
+    /// Picks the formula for a profile: Katch-McArdle with a body-scan value, otherwise Mifflin-St Jeor.
+    public static func estimate(
+        profile: UserProfile,
+        weightKg: Double,
+        on date: Date,
+        calendar: Calendar = .current
+    ) -> Double {
+        if profile.bodyFatSource == .bodyScan,
+           let bodyFat = profile.bodyFatPercent, (3...60).contains(bodyFat) {
+            return katch(leanMassKg: leanMass(weightKg: weightKg, bodyFatPercent: bodyFat))
+        }
+        let age = Age.years(birthDate: profile.birthDate, on: date, calendar: calendar)
+        return mifflin(sex: profile.sex, weightKg: weightKg, heightCm: profile.heightCm, age: age)
+    }
 }

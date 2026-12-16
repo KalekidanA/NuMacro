@@ -1,8 +1,23 @@
-// NuMacroKit/Sources/NuMacroKit/Body/RateOfChange.swift — weekly rate of weight change from the trend line.
+// NuMacroKit/Sources/NuMacroKit/Body/RateOfChange.swift — weekly rate of weight change from a 14-day regression.
 import Foundation
 
+/// A measured rate and how many days of weigh-ins stand behind it.
+public struct ObservedRate: Equatable, Sendable {
+    public let kgPerWeek: Double
+    /// Days from the first to the last weigh-in, counting both.
+    public let days: Int
+
+    public init(kgPerWeek: Double, days: Int) {
+        self.kgPerWeek = kgPerWeek
+        self.days = days
+    }
+}
+
 public enum RateOfChange {
-    /// Least-squares slope of the trend line over the last `windowDays` days, converted to kg per week.
+    /// Weigh-ins must cover at least this many days of the window to count as an observed rate.
+    public static let minimumSpanDays = 10
+
+    /// Least-squares slope of the points over the last `windowDays` days, converted to kg per week.
     /// Returns `nil` when there are fewer than 7 points in the window or no spread in days.
     public static func weeklyRate(
         trend: [TrendPoint],
@@ -39,13 +54,34 @@ public enum RateOfChange {
         return numerator / denominator * 7
     }
 
-    /// Convenience: trend from raw weigh-ins, then weekly rate.
+    /// Weekly rate from raw weigh-ins. This regresses the daily averages, not the smoothed trend:
+    /// the trend lags for its first weeks and would report under half of a new user's real rate.
     public static func weeklyRate(
         samples: [WeightSample],
         calendar: Calendar = .current,
         windowDays: Int = 14
     ) -> Double? {
-        let points = TrendWeight.trend(from: samples, calendar: calendar)
+        let points = TrendWeight.dailyAverages(from: samples, calendar: calendar)
         return weeklyRate(trend: points, calendar: calendar, windowDays: windowDays)
+    }
+
+    /// The rate used for coaching decisions and projections, or `nil` when the last 14 days
+    /// hold fewer than 7 weigh-in days or cover fewer than `minimumSpanDays` days.
+    public static func observed(
+        samples: [WeightSample],
+        calendar: Calendar = .current
+    ) -> ObservedRate? {
+        let daily = TrendWeight.dailyAverages(from: samples, calendar: calendar)
+        guard let first = daily.first, let last = daily.last,
+              let rate = weeklyRate(trend: daily, calendar: calendar),
+              let windowStart = calendar.date(byAdding: .day, value: -13, to: last.date),
+              let firstInWindow = daily.first(where: { $0.date >= windowStart })
+        else { return nil }
+
+        func span(from start: Date) -> Int {
+            (calendar.dateComponents([.day], from: start, to: last.date).day ?? 0) + 1
+        }
+        guard span(from: firstInWindow.date) >= minimumSpanDays else { return nil }
+        return ObservedRate(kgPerWeek: rate, days: span(from: first.date))
     }
 }

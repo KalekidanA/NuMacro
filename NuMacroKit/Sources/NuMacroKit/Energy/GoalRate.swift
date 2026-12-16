@@ -33,6 +33,14 @@ public enum GoalRate {
         }
     }
 
+    /// The rate for a full profile. Lean users lose fat at 0.5% at most, to protect muscle.
+    public static func weeklyPercent(profile: UserProfile) -> Double {
+        let percent = weeklyPercent(goal: profile.goal, pace: profile.pace, experience: profile.experience)
+        guard profile.goal == .loseFat, let bodyFat = profile.bodyFatPercent else { return percent }
+        let leanThreshold: Double = profile.sex == .male ? 12 : 20
+        return bodyFat <= leanThreshold ? min(percent, 0.5) : percent
+    }
+
     /// Daily calorie change in kcal needed for `weightKg` at `weeklyPercent`.
     /// Surpluses are clamped to +100...+500, deficits to -1000...0.
     public static func dailyChangeKcal(weightKg: Double, weeklyPercent: Double, goal: Goal) -> Double {

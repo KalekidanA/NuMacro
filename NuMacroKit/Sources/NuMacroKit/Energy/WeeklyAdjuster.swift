@@ -14,6 +14,20 @@ public enum AdjusterReason: String, Codable, Sendable, CaseIterable {
     case noRateData
     case invalidTarget
     case missingBodyWeight
+    /// Calories already sit at a safety floor or doctor limit, so a bigger offset would do nothing.
+    case atSafeLimit
+
+    /// True when this week's check is finished and should be saved. The others can be retried
+    /// later in the same week, once there is more data.
+    public var completesWeek: Bool {
+        switch self {
+        case .alreadyAdjusted, .needMoreWeighIns, .noRateData, .missingBodyWeight:
+            return false
+        case .eatThePlanFirst, .movingWrongWay, .progressingSlowly, .progressingQuickly,
+             .maintainCorrection, .onTrack, .invalidTarget, .atSafeLimit:
+            return true
+        }
+    }
 }
 
 /// Result of one weekly adjustment check.
@@ -51,7 +65,8 @@ public enum WeeklyAdjuster {
     ///   - currentOffsetKcal: Current offset applied to the calorie target.
     ///   - weekIndex: Current week number.
     ///   - lastAdjustedWeekIndex: Week number of the last adjustment, or `nil` if never adjusted.
-    ///   - bodyWeightKg: Current body weight, needed for the maintain band.
+    ///   - bodyWeightKg: Current body weight. Needed for maintain goals; on other goals, rates within the
+    ///     maintain band of the target count as on track, so tiny targets don't react to noise.
     public static func adjust(
         direction: Int,
         targetKgPerWeek: Double,
@@ -89,6 +104,11 @@ public enum WeeklyAdjuster {
         let goalDirection = direction > 0 ? 1 : -1
         let towardGoalRate = actual * Double(goalDirection)
         let progress = towardGoalRate / targetMagnitude
+
+        if let weight = bodyWeightKg,
+           abs(towardGoalRate - targetMagnitude) <= weight * maintainBandPercent / 100 {
+            return WeeklyAdjustment(offsetKcal: currentOffsetKcal, reason: .onTrack)
+        }
 
         let stepKcal: Int
         let reason: AdjusterReason

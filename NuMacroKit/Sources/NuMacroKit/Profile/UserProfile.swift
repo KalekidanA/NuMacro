@@ -40,6 +40,8 @@ public struct UserProfile: Codable, Sendable, Equatable {
     /// Weight at the start of the plan. Current weight comes from the weigh-in log.
     public var startWeightKg: Double
     public var bodyFatPercent: Double?
+    /// nil means unknown, which is treated as not trusted.
+    public var bodyFatSource: BodyFatSource?
     public var lifestyle: Lifestyle
     public var experience: Experience
     public var goal: Goal
@@ -66,6 +68,7 @@ public struct UserProfile: Codable, Sendable, Equatable {
         heightCm: Double,
         startWeightKg: Double,
         bodyFatPercent: Double? = nil,
+        bodyFatSource: BodyFatSource? = nil,
         lifestyle: Lifestyle = .light,
         experience: Experience = .beginner,
         goal: Goal = .buildMuscle,
@@ -90,6 +93,7 @@ public struct UserProfile: Codable, Sendable, Equatable {
         self.heightCm = heightCm
         self.startWeightKg = startWeightKg
         self.bodyFatPercent = bodyFatPercent
+        self.bodyFatSource = bodyFatSource
         self.lifestyle = lifestyle
         self.experience = experience
         self.goal = goal
@@ -109,8 +113,60 @@ public struct UserProfile: Codable, Sendable, Equatable {
         self.startDate = startDate
     }
 
-    /// Planned training time per week, used for training energy.
+    /// Planned training time per week, used for training energy. A doctor's session limit wins.
     public var trainingHoursPerWeek: Double {
-        Double(trainingDaysPerWeek * sessionMinutes) / 60.0
+        let minutes = min(sessionMinutes, doctorLimits.maxSessionMinutes ?? sessionMinutes)
+        return Double(trainingDaysPerWeek * minutes) / 60.0
+    }
+}
+
+// Saved data from older versions may lack newer fields, so they fall back to the init defaults.
+// New fields must be added here with `decodeIfPresent`.
+extension DoctorLimits {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            maxCalories: try c.decodeIfPresent(Int.self, forKey: .maxCalories),
+            minCalories: try c.decodeIfPresent(Int.self, forKey: .minCalories),
+            sodiumLimitMg: try c.decodeIfPresent(Int.self, forKey: .sodiumLimitMg),
+            maxSessionMinutes: try c.decodeIfPresent(Int.self, forKey: .maxSessionMinutes),
+            avoidHighImpact: try c.decodeIfPresent(Bool.self, forKey: .avoidHighImpact) ?? false,
+            avoidHeavyLifting: try c.decodeIfPresent(Bool.self, forKey: .avoidHeavyLifting) ?? false,
+            notes: try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        )
+    }
+}
+
+// Saved data from older versions may lack newer fields, so they fall back to the init defaults.
+// New fields must be added here with `decodeIfPresent`.
+extension UserProfile {
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            name: try c.decodeIfPresent(String.self, forKey: .name) ?? "",
+            sex: try c.decode(Sex.self, forKey: .sex),
+            birthDate: try c.decode(Date.self, forKey: .birthDate),
+            heightCm: try c.decode(Double.self, forKey: .heightCm),
+            startWeightKg: try c.decode(Double.self, forKey: .startWeightKg),
+            bodyFatPercent: try c.decodeIfPresent(Double.self, forKey: .bodyFatPercent),
+            bodyFatSource: try c.decodeIfPresent(BodyFatSource.self, forKey: .bodyFatSource),
+            lifestyle: try c.decodeIfPresent(Lifestyle.self, forKey: .lifestyle) ?? .light,
+            experience: try c.decodeIfPresent(Experience.self, forKey: .experience) ?? .beginner,
+            goal: try c.decodeIfPresent(Goal.self, forKey: .goal) ?? .buildMuscle,
+            pace: try c.decodeIfPresent(Pace.self, forKey: .pace) ?? .standard,
+            targetWeightKg: try c.decodeIfPresent(Double.self, forKey: .targetWeightKg),
+            eventDate: try c.decodeIfPresent(Date.self, forKey: .eventDate),
+            trainingDaysPerWeek: try c.decodeIfPresent(Int.self, forKey: .trainingDaysPerWeek) ?? 4,
+            sessionMinutes: try c.decodeIfPresent(Int.self, forKey: .sessionMinutes) ?? 60,
+            equipment: try c.decodeIfPresent(Equipment.self, forKey: .equipment) ?? .fullGym,
+            injuries: try c.decodeIfPresent(Set<Injury>.self, forKey: .injuries) ?? [],
+            doctorLimits: try c.decodeIfPresent(DoctorLimits.self, forKey: .doctorLimits) ?? .none,
+            dietTags: try c.decodeIfPresent(Set<DietTag>.self, forKey: .dietTags) ?? [],
+            allergens: try c.decodeIfPresent(Set<Allergen>.self, forKey: .allergens) ?? [],
+            likedFoods: try c.decodeIfPresent([String].self, forKey: .likedFoods) ?? [],
+            proteinPerKg: try c.decodeIfPresent(Double.self, forKey: .proteinPerKg),
+            unitSystem: try c.decodeIfPresent(UnitSystem.self, forKey: .unitSystem) ?? .imperial,
+            startDate: try c.decode(Date.self, forKey: .startDate)
+        )
     }
 }

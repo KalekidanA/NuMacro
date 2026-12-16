@@ -18,6 +18,11 @@ public enum Macros {
         return max(fromCalories, floor)
     }
 
+    /// Lowers protein only when protein and fat alone would go over the calorie target (e.g. a low doctor cap).
+    public static func fittedProteinGrams(_ proteinGrams: Int, calories: Int, fatGrams: Int) -> Int {
+        min(proteinGrams, max(0, (calories - fatGrams * 9) / 4))
+    }
+
     /// Carbs fill the calories left after protein and fat, never below zero.
     public static func carbGrams(calories: Int, proteinGrams: Int, fatGrams: Int) -> Int {
         let remaining = Double(calories) - Double(proteinGrams) * 4 - Double(fatGrams) * 9

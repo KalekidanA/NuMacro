@@ -52,6 +52,11 @@ public enum UnitSystem: String, Codable, Sendable, CaseIterable {
     case metric, imperial
 }
 
+/// Where a body-fat value came from. Only a body scan is trusted for the BMR formula.
+public enum BodyFatSource: String, Codable, Sendable, CaseIterable {
+    case selfEstimate, smartScale, bodyScan
+}
+
 public enum WeightSource: String, Codable, Sendable, CaseIterable {
     case manual, healthKit
 }
