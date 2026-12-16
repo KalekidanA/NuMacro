@@ -169,7 +169,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 - Steps: 1) Create the package and folders. 2) Write all Profile enums (Sex, Lifestyle, Experience, Goal, Pace, Equipment, Injury, DietTag, Allergen, UnitSystem) and `UserProfile` as `Sendable` structs. 3) Add a section "2.7 Data model (locked)" to this plan listing every SwiftData model, every field and its type, and every Theme token name from `context/06-visual-style.md`. 4) Rewrite P02 to P06 below if any detail changed.
 - Done when: `swift test --package-path NuMacroKit` passes 1 smoke test, and section 2.7 exists.
 
-#### [ ] P02 [DeepSeek] BMR, age and units
+#### [x] P02 [DeepSeek] BMR, age and units
 - Files: `NuMacroKit/Sources/NuMacroKit/Body/BMR.swift`, `Body/Age.swift`, `Units/UnitConverter.swift`, `NuMacroKit/Tests/NuMacroKitTests/BMRTests.swift`, `UnitConverterTests.swift`.
 - Steps:
   0. First run `swift test --package-path NuMacroKit`. If P01's files fail to compile, fix only those errors.

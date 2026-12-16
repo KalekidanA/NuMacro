@@ -1,0 +1,39 @@
+{
+  "" : {
+    "diagnostics" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/NuMacroKit-primary.dia",
+    "emit-module-dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/NuMacroKit-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/NuMacroKit-primary-emit-module.dia",
+    "pch" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/NuMacroKit-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/NuMacroKit-primary.swiftdeps"
+  },
+  "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/Sources/NuMacroKit/Body/WeightSample.swift" : {
+    "const-values" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample.swiftconstvalues",
+    "dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample.d",
+    "diagnostics" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample.dia",
+    "index-unit-output-path" : "/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample.o",
+    "llvm-bc" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample.bc",
+    "object" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample.o",
+    "swift-dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample.swiftdeps",
+    "swiftmodule" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/WeightSample~partial.swiftmodule"
+  },
+  "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/Sources/NuMacroKit/Profile/Enums.swift" : {
+    "const-values" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums.swiftconstvalues",
+    "dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums.d",
+    "diagnostics" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums.dia",
+    "index-unit-output-path" : "/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums.o",
+    "llvm-bc" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums.bc",
+    "object" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums.o",
+    "swift-dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums.swiftdeps",
+    "swiftmodule" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/Enums~partial.swiftmodule"
+  },
+  "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/Sources/NuMacroKit/Profile/UserProfile.swift" : {
+    "const-values" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile.swiftconstvalues",
+    "dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile.d",
+    "diagnostics" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile.dia",
+    "index-unit-output-path" : "/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile.o",
+    "llvm-bc" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile.bc",
+    "object" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile.o",
+    "swift-dependencies" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile.swiftdeps",
+    "swiftmodule" : "/Users/kalkidandereje/Desktop/NuMacro/NuMacroKit/.build/out/Intermediates.noindex/NuMacroKit.build/Debug/NuMacroKit-t.build/Objects-normal/arm64/UserProfile~partial.swiftmodule"
+  }
+}

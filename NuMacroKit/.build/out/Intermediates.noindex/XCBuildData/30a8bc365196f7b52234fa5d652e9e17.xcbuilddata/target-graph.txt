@@ -1,0 +1,11 @@
+Target dependency graph (4 targets)
+Target 'AllIncludingTests' in project 'Aggregate'
+➜ Explicit dependency on target 'NuMacroKitTests-product' in project 'NuMacroKit'
+➜ Dependency on target 'NuMacroKitTests-product' in project 'NuMacroKit' via transitive dependency through 'NuMacroKitTests-test-runner'
+➜ Explicit dependency on target 'NuMacroKit-product' in project 'NuMacroKit'
+➜ Explicit dependency on target 'NuMacroKit' in project 'NuMacroKit'
+Target 'NuMacroKit-product' in project 'NuMacroKit'
+➜ Explicit dependency on target 'NuMacroKit' in project 'NuMacroKit'
+Target 'NuMacroKitTests-product' in project 'NuMacroKit'
+➜ Explicit dependency on target 'NuMacroKit' in project 'NuMacroKit'
+Target 'NuMacroKit' in project 'NuMacroKit' (no dependencies)
