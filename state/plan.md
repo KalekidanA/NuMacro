@@ -23,6 +23,7 @@ Principles:
 - Not professional advice, said once and calmly: a short onboarding agreement (like MacroFactor) and the full Terms of Use cover it. No scary banners or repeated warnings in the app. Doctor restrictions the user enters are respected as hard rules.
 - Discipline over motivation: the app builds habits that work on good and bad days. Every day is a valid day to start or restart, with no guilt. Effort is acknowledged specifically and calmly, misses are just data plus a next step, and motivation is there when the user looks for it, never pushed. Reminders are rare and friendly. Voice rules in `context/05-coaching-voice.md`.
 - Follows `context/04-design.md`: visible progress, one standout action per screen, few choices at a time.
+- Look and feel: Kinetic Athlete (`context/06-visual-style.md`), photo-led and premium, light and dark themes.
 
 Publisher: Upbeam Tech. Bundle ID: `com.upbeamtech.numacro`. iPhone first.
 
@@ -140,7 +141,7 @@ Tabs: Today, Train, Eat, Progress. Learn and Settings open from Today.
 
 ### Phase 1: Foundation, onboarding and targets
 - [ ] NuMacroKit: Profile, Body, Energy (BMR, TDEE, goals, rates, safety floors, trend weight) + tests
-- [ ] App shell, design system, tabs, SwiftData models
+- [ ] App shell, design system per `context/06-visual-style.md` (Kinetic Athlete: light + dark tokens, Anton + SF Pro, Appearance setting System/Light/Dark, hero photo component with fallback), tabs, SwiftData models
 - [ ] HealthService: weight, body-fat %, height, age, sex, steps, active energy; background delivery
 - [ ] Projection module (three paths for weight) + tests
 - [ ] Full onboarding with safety acknowledgment, summary, three-path preview and scale recommendation

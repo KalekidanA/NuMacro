@@ -16,7 +16,7 @@ Do not read conversation history, old chats, or the whole `Sources/` tree to reb
 | When you are... | Read |
 |---|---|
 | Writing UI, on-screen copy, onboarding, names, bundle IDs | `context/01-identity.md` |
-| Designing, building or changing any screen | `context/04-design.md` |
+| Designing, building or changing any screen | `context/04-design.md` and `context/06-visual-style.md` |
 | Writing any on-screen text, notification, coach note or disclaimer | `context/05-coaching-voice.md` |
 | About to say any code task is finished | `context/03-build-loop.md` |
 | Starting a new project, or `project.yml` still says `AppName` | `workflows/01-scaffold-app.md` |
