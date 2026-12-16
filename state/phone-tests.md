@@ -22,3 +22,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P11: On Agreement, the I agree button is off until "I'm 18 or older" is on. Tap Read the Terms of Use: the full terms open in a sheet and Done closes it.
 - [ ] P11: On Summary, daily targets and a three-line weight chart show, and a low doctor calorie cap is respected in the targets.
 - [ ] P11: Tap Start my plan: you land on Today. Close and reopen the app: onboarding is skipped and Today shows.
+- [ ] P12: Today shows the hero with your goal and "Day X", the orange Log weight button, Calories and Protein tiles matching your onboarding Summary, Trend weight and a Coach note.
+- [ ] P12: Tap Log weight: the sheet opens with your trend weight pre-filled. Change it to today's reading and save: the sheet closes, Trend weight updates immediately and "Weighed in today" replaces the button.
+- [ ] P12: In the Log weight sheet, clear the field and tap Log weight: a plain error shows and the sheet stays open. Tap Cancel to close.
+- [ ] P12: With Apple Health disconnected (fresh install, skip it in onboarding), Today shows the Apple Health card. Tap Connect Apple Health and allow access: the card disappears.

@@ -1,9 +1,11 @@
-// Sources/Features/Today/TodayView.swift — Today tab: design-system components with live weigh-in data.
-// 1. Objective: see where things stand today and take the next step.
-// 2. Most important: trend weight and Apple Health connection state.
-// 3. Primary action: none yet. The full Today screen arrives in P12.
-// 4. Removed: navigation chrome and extra detail; one hero and three tiles.
-// 5. Feedback: tiles update with synced weigh-ins.
+// Sources/Features/Today/TodayView.swift — Today tab: hero, one primary action, daily targets, trend weight and coach note.
+//
+// 1. Objective: see today's targets and take the one next step, logging a weigh-in.
+// 2. Most important: the next action, calorie and protein targets, and trend weight.
+// 3. Primary action: Log weight when today's weigh-in is missing; once weighed in, a quiet completion state.
+//    Start workout joins as the primary action when training arrives in P19.
+// 4. Removed: extra dashboards, weigh-in history and Health detail; two target tiles, one note.
+// 5. Feedback: the hero shows Day X, a checkmark confirms today's weigh-in, and tiles update the moment a weight is saved.
 import NuMacroKit
 import SwiftUI
 
@@ -11,73 +13,225 @@ struct TodayView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        TodayScreen(model: model)
+    }
+}
+
+private struct TodayScreen: View {
+    let model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var viewModel: TodayViewModel
+    @State private var showingLogSheet = false
+
+    init(model: AppModel) {
+        self.model = model
+        _viewModel = State(initialValue: TodayViewModel(model: model))
+    }
+
+    var body: some View {
         ScrollView {
-            VStack(spacing: Theme.Spacing.xl) {
+            VStack(spacing: -Theme.Radius.sheet) {
                 HeroHeader(
-                    title: "Today",
-                    subtitle: "Your body, your plan, one clear next step.",
-                    badge: "NuMacro"
+                    title: LocalizedStringKey(viewModel.goalTitle),
+                    subtitle: LocalizedStringKey(viewModel.goalDetail),
+                    badge: "Day \(viewModel.dayNumber)",
+                    height: 320
                 )
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    SectionLabel("Your numbers")
-                    StatTile(label: "Trend weight", value: weightValue, unit: weightUnit, caption: weightCaption)
-                    StatTile(label: "Weigh-ins", value: "\(model.samples.count)", caption: weighInsCaption)
-                    StatTile(
-                        label: "Apple Health",
-                        value: healthValue,
-                        caption: healthCaption,
-                        valueColor: model.healthStatus == .connected ? Theme.positive : Theme.textPrimary
-                    )
-                }
-                .padding(.horizontal, Theme.Spacing.xl)
+                sheetContent
             }
-            .padding(.bottom, Theme.Spacing.xxl)
         }
+        .ignoresSafeArea(edges: .top)
         .background(Theme.background.ignoresSafeArea())
+        .sheet(isPresented: $showingLogSheet) {
+            LogWeightSheet(viewModel: viewModel)
+                .environment(model)
+        }
+        .task {
+            viewModel.runWeeklyCheck()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            viewModel.runWeeklyCheck()
+        }
+        .sensoryFeedback(.success, trigger: viewModel.hasWeighedInToday)
     }
 
-    // MARK: Values
-
-    private var weightValue: String {
-        guard let kg = model.currentWeightKg else { return "—" }
-        return kg.formatted(.number.precision(.fractionLength(1)))
+    private var sheetContent: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+            primaryArea
+            targetsSection
+            trendSection
+            coachNoteCard
+            healthCard
+        }
+        .padding(.top, Theme.Spacing.xxl + 8)
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.bottom, Theme.Spacing.xxl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            UnevenRoundedRectangle(
+                topLeadingRadius: Theme.Radius.sheet,
+                topTrailingRadius: Theme.Radius.sheet,
+                style: .continuous
+            )
+            .fill(Theme.background)
+        )
     }
 
-    private var weightUnit: String? {
-        model.currentWeightKg == nil ? nil : String(localized: "kg")
-    }
+    // MARK: Primary action
 
-    private var weightCaption: LocalizedStringKey {
-        if let latest = model.samples.last {
-            "Latest weigh-in \(latest.date.formatted(date: .abbreviated, time: .omitted))"
+    @ViewBuilder private var primaryArea: some View {
+        if viewModel.hasWeighedInToday {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Theme.positive)
+                Text("Weighed in today")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: Theme.Spacing.s)
+                Button("Log another") {
+                    viewModel.prepareEntry()
+                    showingLogSheet = true
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.accentText)
+                .frame(minHeight: 44)
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .padding(.vertical, Theme.Spacing.xs)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .accessibilityElement(children: .contain)
         } else {
-            "Log a weigh-in or connect Apple Health to start."
+            PrimaryButton("Log weight", systemImage: "scalemass") {
+                viewModel.prepareEntry()
+                showingLogSheet = true
+            }
         }
     }
 
-    private var weighInsCaption: LocalizedStringKey {
-        model.samples.isEmpty ? "No weigh-ins yet." : "Synced from this app and Apple Health."
-    }
+    // MARK: Tiles
 
-    private var healthValue: String {
-        switch model.healthStatus {
-        case .unavailable: String(localized: "Off")
-        case .notConnected: String(localized: "Off")
-        case .connected: String(localized: "On")
+    private var targetsSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel("Today's targets")
+            HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                StatTile(label: "Calories", value: viewModel.calorieText, unit: "kcal", caption: "per day")
+                StatTile(label: "Protein", value: viewModel.proteinText, unit: "g", caption: "per day")
+            }
         }
     }
 
-    private var healthCaption: LocalizedStringKey {
+    private var trendSection: some View {
+        StatTile(
+            label: "Trend weight",
+            value: viewModel.trendWeightText,
+            unit: viewModel.trendWeightUnit,
+            caption: LocalizedStringKey(viewModel.trendCaption)
+        )
+    }
+
+    private var coachNoteCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel("Coach note")
+            Text(viewModel.coachNote)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Spacing.l)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Apple Health
+
+    @ViewBuilder private var healthCard: some View {
         switch model.healthStatus {
-        case .unavailable: "Apple Health isn't available on this device."
-        case .notConnected: "Connect to pull in your smart scale weigh-ins."
-        case .connected: "Your weigh-ins sync on their own."
+        case .notConnected:
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                SectionLabel("Apple Health")
+                Text("Connect Apple Health to bring in weigh-ins from your smart scale.")
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let message = viewModel.healthErrorMessage {
+                    Text(message)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.accentText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button {
+                    Task { await viewModel.connectHealth() }
+                } label: {
+                    Text("Connect Apple Health")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.Spacing.l)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+        case .unavailable:
+            Text("Apple Health isn't available on this device.")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        case .connected:
+            EmptyView()
         }
     }
 }
 
+@MainActor
+private func previewModel() -> AppModel? {
+    guard let model = PreviewData.model() else { return nil }
+    let now = Date.now
+    let profile = UserProfile(
+        name: "Alex",
+        sex: .male,
+        birthDate: Calendar.current.date(byAdding: .year, value: -30, to: now) ?? now,
+        heightCm: 180,
+        startWeightKg: 82.4,
+        lifestyle: .light,
+        goal: .loseFat,
+        pace: .standard,
+        targetWeightKg: 76,
+        startDate: Calendar.current.date(byAdding: .day, value: -4, to: now) ?? now
+    )
+    try? model.completeOnboarding(profile, termsVersion: "1.0", now: now)
+    return model
+}
+
 #Preview("Light") {
-    if let model = PreviewData.model() {
+    if let model = previewModel() {
         TodayView()
             .environment(model)
             .preferredColorScheme(.light)
@@ -85,7 +239,7 @@ struct TodayView: View {
 }
 
 #Preview("Dark") {
-    if let model = PreviewData.model() {
+    if let model = previewModel() {
         TodayView()
             .environment(model)
             .preferredColorScheme(.dark)

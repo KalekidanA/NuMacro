@@ -277,7 +277,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 - Steps: Limits (injuries, doctor limits), Food (diet tags, allergens, liked foods), Agreement (two-sentence summary from `context/05-coaching-voice.md`, link opens bundled Terms, "I'm 18 or older" toggle, "I agree" button; store terms version and date), Summary (targets and mini three-path chart from the entry points in 2.7, "Start my plan"). Save with `model.completeOnboarding`. If it throws, show a short error and let them try again.
 - Done when: finishing onboarding lands on Today, and relaunching the app skips onboarding.
 
-#### [ ] P12 [DeepSeek] Today screen
+#### [x] P12 [DeepSeek] Today screen
 - Files: `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `LogWeightSheet.swift`.
 - Steps: layout exactly like the "Kinetic Athlete" mockup: hero with day X and goal, one primary action (Log weight if not weighed today, else Start workout once training exists), tiles for kcal target, protein target, trend weight, coach note from the newest AdjustmentRecord's reason (one line of copy per `AdjusterReason`; `atSafeLimit` must not promise a calorie change). Run the weekly check on app open and after each weigh-in, exactly as in 2.7. Use the `AppModel` calls in 2.7 for all of it.
 - Done when: values on Today match the onboarding summary; logging a weight updates the trend tile immediately.

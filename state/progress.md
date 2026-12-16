@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2 started: P01 through P11 done.
+Milestone 1 (logic core) complete. Milestone 2 started: P01 through P12 done.
 
 ## Next
-P12 [DeepSeek] Today screen. Run: `cds`
+P13 [DeepSeek] Progress tab and Settings. Run: `cds`
 
 ## Last build
-P11: app builds, 8 app tests and 67 Kit tests pass. Onboarding now has all 8 steps: Limits, Food, Agreement and Summary are wired in, and Start my plan saves the profile and terms acceptance. Not yet run on the iPhone (see `state/phone-tests.md`).
+P12: app builds, 8 app tests and 67 Kit tests pass. Today has the hero (goal and Day X), one primary action, Calories, Protein, Trend weight and Coach note tiles, and a Log weight sheet. Weekly check runs on open, on returning to the app and after each weigh-in. Not yet run on the iPhone (see `state/phone-tests.md`).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -35,6 +35,8 @@ P11: app builds, 8 app tests and 67 Kit tests pass. Onboarding now has all 8 ste
 - 2026-12-16 P09: Design system in `Sources/DesignSystem/` (`Theme`, `Fonts`, `PrimaryButton`, `StatTile`, `HeroHeader`, `SectionLabel`, `ProgressBar`). Colors are semantic tokens with light/dark values; extra fixed tokens `onAccent`, `heroText`, `accentGlow`, `glassFill`, `glassBorder`, `cardShadow`, plus `heroOverlay`/`heroFallback`. `AppearanceSetting` lives in `Theme.swift` and is applied at the root in `NuMacroApp` from `@AppStorage("appearance")`. `OFL.txt` for Anton is bundled next to the font. Today shows the components with live weigh-in data.
 - 2026-12-16 P11: Onboarding steps 5 to 8 in `Sources/Features/Onboarding/` (`LimitsStep`, `FoodStep`, `AgreementStep`, `SummaryStep`) plus `Sources/Resources/terms-of-use.md` (copy of `legal/terms-of-use.md`). `OnboardingDraft` keeps all answers when going back: injury pills, doctor limit fields (whole numbers, min not above max), diet tags, allergens, liked foods, and the 18+ toggle. `TermsDocument` reads the bundled Terms and its version ("1.0") from the file; Summary reads targets and the three-path projection through the 2.7 entry points and draws a mini Swift Charts view. The footer button becomes "I agree" on the Agreement step (off until 18+ is on) and "Start my plan" on Summary, which calls `model.completeOnboarding` with the terms version and date; a save failure shows a plain error and can be retried.
 - 2026-12-16 P10: Onboarding steps 1 to 4 in `Sources/Features/Onboarding/` (`OnboardingFlow`, `OnboardingDraft`, `GoalStep`, `AboutYouStep`, `HealthStep`, `TrainingStep`). `OnboardingDraft` is a value type holding all profile answers, parsing metric text, prefilling only empty fields from Health, and validating goal weight and BMI 18.5 rules. About you fields are optional so Health can fill them on step 3. Body fat source is `.smartScale` when prefilled, `.selfEstimate` when typed. `RootView` shows `OnboardingFlow` while `profile` is nil. Step 4 Continue is disabled until P11 adds steps 5 to 8. Today's temporary Connect button was removed.
+
+- 2026-12-16 P12: Today screen in `Sources/Features/Today/` (`TodayView`, `TodayViewModel`, `LogWeightSheet`). Hero shows the goal and Day X (days since `profile.startDate`, day 1 on start day). Log weight is primary until weighed in today; then a checkmark row with a quiet "Log another" (the Start workout primary action waits for P19). Targets use `model.targets(on:)`, trend weight `model.currentWeightKg`. Coach note has one line per `AdjusterReason`; `atSafeLimit` only says calories are at a safe limit and the target stays the same. `TodayViewModel` runs `model.runWeeklyCheck()` on appear and on scene active, and after each saved weigh-in. A quiet Apple Health card connects Health while disconnected. Weight entry is in kg, pre-filled with trend weight, accepted 20 to 400 kg.
 
 ## Known issues
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
