@@ -1,36 +1,19 @@
 # Progress
 
 ## Mode
-autopilot
+paused (scheduled cloud sessions do nothing; Kal runs `claude` / `cds` locally)
 
 ## Status
 Not started
 
-## Current phase
-None
+## Next
+P01 [Claude] Lock architecture and data model. Run: `claude`
 
 ## Last build
 Not run yet
 
-## Completed files
-None
-
 ## Decisions
-- (date) decision and why
+- 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
 
 ## Known issues
 None
-
-## Next
-Run `workflows/01-scaffold-app.md` (project.yml is set for NuMacro with HealthKit, camera and the local NuMacroKit package), then Phase 1 from `state/plan.md`. Create `NuMacroKit/Package.swift` first (swift-tools-version 6.0, Foundation only).
-
----
-<!-- Template for each session update (replace the sections above, newest info only):
-Status: Phase X in progress / Phase X complete, waiting for Kal
-Current phase: Phase X, name
-Last build: YYYY-MM-DD, BUILD SUCCEEDED, N tests passed
-Completed files: grouped by folder, one line each
-Decisions: anything you chose that the plan did not say
-Known issues: exact error + what was tried
-Next: the single next step
--->
