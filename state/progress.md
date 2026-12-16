@@ -1,5 +1,8 @@
 # Progress
 
+## Mode
+paused (cloud scheduled sessions make no changes; builds run on the Mac with ./scripts/autobuild.sh)
+
 ## How to run
 On the Mac, in this folder: `./scripts/autobuild.sh`. It picks `cds` or `claude` per phase and stops at phone-test points.
 
