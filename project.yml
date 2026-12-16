@@ -1,0 +1,83 @@
+# project.yml — XcodeGen spec. Single source of truth for the Xcode project.
+# Run `xcodegen generate` after editing. Never edit the .xcodeproj by hand.
+# Configured for NuMacro (com.upbeamtech.numacro) with HealthKit.
+
+name: NuMacro
+
+options:
+  bundleIdPrefix: com.upbeamtech
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+packages:
+  NuMacroKit:
+    path: NuMacroKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""          # Kal's Apple Team ID (optional; can be picked in Xcode instead)
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  NuMacro:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: NuMacroKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.upbeamtech.numacro
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_CFBundleDisplayName: NuMacro
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "NuMacro reads your weight, body fat, height, age, steps and workouts from Apple Health so your plan starts accurate and updates every time you step on your smart scale."
+        INFOPLIST_KEY_NSCameraUsageDescription: "NuMacro uses the camera to scan food barcodes and body-scan reports. Nothing is uploaded."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "NuMacro saves the weigh-ins and workouts you log here to Apple Health so all your data stays in one place."
+    entitlements:
+      path: Sources/NuMacro.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        com.apple.developer.healthkit.background-delivery: true
+
+  NuMacroTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: NuMacro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.upbeamtech.numacro.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  NuMacro:
+    build:
+      targets:
+        NuMacro: all
+        NuMacroTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - NuMacroTests
+    archive:
+      config: Release
