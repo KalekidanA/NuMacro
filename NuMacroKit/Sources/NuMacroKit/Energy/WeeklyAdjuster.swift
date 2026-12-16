@@ -14,7 +14,8 @@ public enum AdjusterReason: String, Codable, Sendable, CaseIterable {
     case noRateData
     case invalidTarget
     case missingBodyWeight
-    /// Calories already sit at a safety floor or doctor limit, so a bigger offset would do nothing.
+    /// Calories already sit at a safety floor or doctor limit, so today's target stays the same.
+    /// The returned offset can still differ from the current one and must be saved.
     case atSafeLimit
 
     /// True when this week's check is finished and should be saved. The others can be retried

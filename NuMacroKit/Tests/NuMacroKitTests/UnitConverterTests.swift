@@ -22,6 +22,15 @@ private let tolerance = 1e-9
     #expect(abs(height.inches - 10.8661417) < 1e-6)
 }
 
+@Test func displayHeightNeverShowsTwelveInches() {
+    let almostSixFeet = UnitConverter.cmToFeetAndWholeInches(182.5)
+    #expect(almostSixFeet.feet == 6)
+    #expect(almostSixFeet.inches == 0)
+    let average = UnitConverter.cmToFeetAndWholeInches(180)
+    #expect(average.feet == 5)
+    #expect(average.inches == 11)
+}
+
 @Test func feetAndInchesToCentimeters() {
     let cm = UnitConverter.feetAndInchesToCm(feet: 5, inches: 12)
     #expect(abs(cm - 182.88) < tolerance)

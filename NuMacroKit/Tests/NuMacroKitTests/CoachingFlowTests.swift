@@ -141,6 +141,16 @@ private func check(
     #expect(result == WeeklyAdjustment(offsetKcal: -200, reason: .atSafeLimit))
 }
 
+@Test func losingTooFastAtTheFloorStillRecovers() {
+    // Offset -200 wants 1820 kcal, held at the 1958 floor. Losing 1.4 kg a week is far too fast.
+    let samples = weighIns(0..<14, perDay: -0.2)
+    let first = check(makeProfile(), samples, offset: -200)
+    #expect(first.offsetKcal == -100)
+
+    let deep = check(makeProfile(), samples, offset: -300)
+    #expect(deep == WeeklyAdjustment(offsetKcal: -200, reason: .atSafeLimit))
+}
+
 @Test func strengthGoalIgnoresSmallNoise() {
     let result = check(makeProfile(goal: .strength), weighIns(0..<14, perDay: 0.02))
     #expect(result.reason == .onTrack)
@@ -163,6 +173,20 @@ private func check(
         observedKgPerWeek: -0.3, observedDays: 14
     )
     #expect(abs(after[4].yourPaceKg - 78.8) < tolerance)
+}
+
+@Test func projectionIgnoresHistoryBeforeThePlan() {
+    let profile = makeProfile()
+    let targets = Targets.make(profile: profile, weightKg: 80, on: day(0), calendar: utcCalendar)
+    func paceAtWeekTen(_ samples: [WeightSample], today: Int) -> Double {
+        ThreePathProjection.make(
+            profile: profile, samples: samples, targets: targets, today: day(today), calendar: utcCalendar
+        )[10].yourPaceKg
+    }
+    // Gaining before the plan: your pace starts on the full plan (-0.6 kg a week).
+    #expect(abs(paceAtWeekTen(weighIns(-30..<1, perDay: 0.1), today: 0) - 74) < tolerance)
+    // Two weeks in, the measured -0.35 kg a week takes over.
+    #expect(abs(paceAtWeekTen(weighIns(0..<14, perDay: -0.05), today: 13) - 76.5) < tolerance)
 }
 
 @Test func horizonFollowsEventThenTargetWeight() {

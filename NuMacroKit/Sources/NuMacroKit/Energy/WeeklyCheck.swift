@@ -55,6 +55,11 @@ public enum WeeklyCheck {
 
         let changesNothing = result.offsetKcal != currentOffsetKcal
             && targets(offset: result.offsetKcal).calories == current.calories
+        // Easing off while a limit holds calories still: keep the correction, so repeated weeks
+        // add up and calories move once they clear the limit. Pushing harder would only wind up.
+        if changesNothing && result.reason == .progressingQuickly {
+            return WeeklyAdjustment(offsetKcal: result.offsetKcal, reason: .atSafeLimit)
+        }
         if result.reason == .invalidTarget || changesNothing {
             return WeeklyAdjustment(offsetKcal: currentOffsetKcal, reason: .atSafeLimit)
         }

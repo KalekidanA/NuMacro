@@ -32,6 +32,12 @@ public enum UnitConverter {
         return (feet, totalInches - Double(feet) * 12)
     }
 
+    /// Height for display, rounded to the nearest inch (never "5 ft 12 in").
+    public static func cmToFeetAndWholeInches(_ cm: Double) -> (feet: Int, inches: Int) {
+        let total = roundHalfUpInt(cmToInches(cm))
+        return (total / 12, total % 12)
+    }
+
     public static func feetAndInchesToCm(feet: Int, inches: Double) -> Double {
         inchesToCm(Double(feet) * 12 + inches)
     }

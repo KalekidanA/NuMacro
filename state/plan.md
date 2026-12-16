@@ -75,10 +75,10 @@ Photo-of-a-plate calorie estimates need a vision model that Apple doesn't provid
 - BMR: Mifflin-St Jeor by default; Katch-McArdle once a trusted body-fat value exists (DEXA beats scale estimates; scale body-fat is used only as a smoothed trend).
 - Starting TDEE = BMR x lifestyle factor + training energy from the actual program, so the gym isn't double counted.
 - **Adaptive expenditure:** once there are 14+ days of weigh-ins and logged intake, estimate true expenditure from energy balance (intake minus 7,700 kcal x trend weight change per kg), blended gradually with the previous estimate and limited to small weekly moves. Without logging, fall back to weight trend vs. goal rate.
-- Trend weight: exponential smoothing that handles gaps; rate from a 14-day regression.
+- Trend weight: exponential smoothing that handles gaps. The weekly rate is a 14-day regression on daily average weights (not the smoothed trend, which lags for new users) and needs 7+ weigh-in days covering 10+ days.
 
 **Goals and rates**
-- Lose fat: 0.5 to 1.0% body weight per week (slower for lean users). Build muscle: 0.25 to 0.5% per week by experience. Recomp, maintain and strength modes.
+- Lose fat: 0.5 to 1.0% body weight per week (at most 0.5% at or under 12% body fat for men, 20% for women). Build muscle: 0.25 to 0.5% per week by experience. Recomp, maintain and strength modes.
 - Event goals: work back from the date, choose the fastest safe rate, and say plainly what is realistic in the time.
 - Protein 1.6 to 2.2 g/kg (higher in a deficit), fat floor 0.6 g/kg, carbs fill the rest.
 - Hard floors: calories never below BMR x 1.1 or a sex-based minimum; doctor-entered limits (calorie cap, sodium, sugar, foods to avoid, activity limits) override everything.
@@ -125,7 +125,18 @@ Every main progress chart (weight or body composition toward the goal, and key s
 ---
 
 ### 2.7 Data model (locked in P01)
-**Kit value types** (`NuMacroKit/Sources/NuMacroKit`): `Profile/Enums.swift` (Sex, Lifestyle, Experience, Goal with `direction`, Pace, Equipment, Injury, DietTag, Allergen, UnitSystem, WeightSource), `Profile/UserProfile.swift` (UserProfile, DoctorLimits), `Body/WeightSample.swift`. A dated event is `UserProfile.eventDate` on top of a normal goal.
+**Kit value types** (`NuMacroKit/Sources/NuMacroKit`): `Profile/Enums.swift` (Sex, Lifestyle, Experience, Goal with `direction`, Pace, Equipment, Injury, DietTag, Allergen, UnitSystem, BodyFatSource, WeightSource), `Profile/UserProfile.swift` (UserProfile, DoctorLimits), `Body/WeightSample.swift`. A dated event is `UserProfile.eventDate` on top of a normal goal.
+
+**Kit entry points (the app calls only these; never redo this math in views):**
+| Need | Call |
+|---|---|
+| Current weight | `TrendWeight.latest(from:calendar:)?.kg`, else `profile.startWeightKg` |
+| Daily targets | `Targets.make(profile:weightKg:offsetKcal:on:calendar:)`, offset = newest AdjustmentRecord's `offsetKcal`, else 0 |
+| Weekly check | `WeeklyCheck.run(profile:samples:currentOffsetKcal:lastAdjustedWeekIndex:today:calendar:)`. Save an AdjustmentRecord (week from `WeeklyCheck.weekIndex`) only when `reason.completesWeek` is true, and always save the returned offset |
+| Progress chart | `ThreePathProjection.make(profile:samples:targets:today:calendar:)`, adherence left out until it's tracked (P25) |
+| Height in feet | `UnitConverter.cmToFeetAndWholeInches(_:)` |
+
+Changing the goal restarts the plan: `startDate` = today, `startWeightKg` = current weight, delete all AdjustmentRecords (their week numbers belong to the old start date).
 
 **SwiftData models** (`Sources/Store/`, built in P08). Each maps to and from a Kit type with `init(_ kit:)` and `var kit`.
 | Model | Fields |
@@ -221,7 +232,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   3. Tests: adherence 0 → yourPace equals noChange; 1 → equals fullPlan; 0.5 with target 0.4 → week 10 = start + 2.0; ordering noChange ≤ yourPace ≤ fullPlan for gain goals.
 - Done when: all tests pass.
 
-#### [ ] P07 [Claude] Milestone 1 review
+#### [x] P07 [Claude] Milestone 1 review
 - Read the Kit and tests only. Fix design problems, confirm formulas match 2.3, then rewrite Milestone 2's phases if anything changed.
 - Done when: all Kit tests pass and the review notes are in `state/progress.md` under Decisions.
 
@@ -241,25 +252,26 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 #### [ ] P10 [DeepSeek] Onboarding, steps 1 to 4
 - Files: `Sources/Features/Onboarding/OnboardingFlow.swift`, `OnboardingDraft.swift`, `GoalStep.swift`, `AboutYouStep.swift`, `HealthStep.swift`, `TrainingStep.swift`.
 - Steps: progress bar at top showing step X of 8; one question group per screen; "Why we ask" one-liners; Health step calls `HealthService` to pre-fill and shows the scale tip ("Don't have a smart scale? An affordable one like RENPHO syncs your weight to Apple Health."). Copy follows `context/05-coaching-voice.md`.
+- Kit details: save `bodyFatSource` with any body-fat value (typed = `selfEstimate`, from Apple Health = `smartScale`, DEXA or InBody report = `bodyScan`). Show heights with `cmToFeetAndWholeInches`. Goal weight is optional and must be on the goal's side of the current weight. Don't allow a goal weight under `18.5 * (heightCm / 100)^2` kg, or the Lose fat goal when current weight is already under it; say why in one kind sentence and suggest Maintain.
 - Done when: on the iPhone you can tap through steps 1 to 4 and go back without losing answers.
 
 #### [ ] P11 [DeepSeek] Onboarding, steps 5 to 8
 - Files: `LimitsStep.swift`, `FoodStep.swift`, `AgreementStep.swift`, `SummaryStep.swift`, `Sources/Resources/terms-of-use.md` (copy of `legal/terms-of-use.md`).
-- Steps: Limits (injuries, doctor limits), Food (diet tags, allergens, liked foods), Agreement (two-sentence summary from `context/05-coaching-voice.md`, link opens bundled Terms, "I'm 18 or older" toggle, "I agree" button; store terms version and date), Summary (targets from the Kit, mini three-path chart, "Start my plan"). Save the profile with SwiftData.
+- Steps: Limits (injuries, doctor limits), Food (diet tags, allergens, liked foods), Agreement (two-sentence summary from `context/05-coaching-voice.md`, link opens bundled Terms, "I'm 18 or older" toggle, "I agree" button; store terms version and date), Summary (targets and mini three-path chart from the entry points in 2.7, "Start my plan"). Save the profile with SwiftData.
 - Done when: finishing onboarding lands on Today, and relaunching the app skips onboarding.
 
 #### [ ] P12 [DeepSeek] Today screen
 - Files: `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `LogWeightSheet.swift`.
-- Steps: layout exactly like the "Kinetic Athlete" mockup: hero with day X and goal, one primary action (Log weight if not weighed today, else Start workout once training exists), tiles for kcal target, protein target, trend weight, coach note from the adjuster reason. Log weight saves to SwiftData and Apple Health.
+- Steps: layout exactly like the "Kinetic Athlete" mockup: hero with day X and goal, one primary action (Log weight if not weighed today, else Start workout once training exists), tiles for kcal target, protein target, trend weight, coach note from the newest AdjustmentRecord's reason (one line of copy per `AdjusterReason`; `atSafeLimit` must not promise a calorie change). Run the weekly check on app open and after each weigh-in, exactly as in 2.7. Log weight saves to SwiftData and Apple Health.
 - Done when: values on Today match the onboarding summary; logging a weight updates the trend tile immediately.
 
 #### [ ] P13 [DeepSeek] Progress tab and Settings
 - Files: `Sources/Features/Progress/ProgressView.swift`, `ThreePathChart.swift`, `Sources/Features/Settings/SettingsView.swift`, `AboutView.swift`, `HowItWorksView.swift`.
-- Steps: three-path weight chart (Swift Charts) with logged weigh-ins on top and legend; Settings with Appearance, profile basics, About (Terms, "How NuMacro calculates" listing formulas from 2.3), Delete all data (confirmation).
+- Steps: three-path weight chart (Swift Charts) from `ThreePathProjection.make`, with logged weigh-ins on top and legend; Settings with Appearance, profile basics (changing the goal restarts the plan as in 2.7), About (Terms, "How NuMacro calculates" listing formulas from 2.3), Delete all data (confirmation).
 - Done when: chart shows on the phone with the three labeled lines; Appearance switch works; Delete all data returns to onboarding.
 
 #### [ ] P14 [Claude] Milestone 2 review and plan Milestone 3 (STOP: phone test first)
-- Read `state/feedback.md` from Kal's phone testing, fix architecture-level issues, then rewrite Milestone 3 into explicit [DeepSeek] phases.
+- Read `state/feedback.md` from Kal's phone testing, fix architecture-level issues, decide what happens when the goal weight is reached (today the plan keeps going), then rewrite Milestone 3 into explicit [DeepSeek] phases.
 
 ---
 

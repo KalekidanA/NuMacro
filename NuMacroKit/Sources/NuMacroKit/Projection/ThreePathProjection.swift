@@ -45,6 +45,35 @@ public enum ThreePathProjection {
         return min(max(weeks, 4), 52)
     }
 
+    /// The app's entry point: the three lines for a profile and its weigh-in log.
+    /// Only weigh-ins since the plan started count, so weight history imported from Apple Health
+    /// can't be mistaken for progress on the plan.
+    public static func make(
+        profile: UserProfile,
+        samples: [WeightSample],
+        targets: Targets,
+        adherence: Double? = nil,
+        today: Date,
+        calendar: Calendar = .current
+    ) -> [ThreePathPoint] {
+        let start = calendar.startOfDay(for: profile.startDate)
+        let end = calendar.startOfDay(for: today)
+        let planSamples = samples.filter {
+            let day = calendar.startOfDay(for: $0.date)
+            return day >= start && day <= end
+        }
+        let observed = RateOfChange.observed(samples: planSamples, calendar: calendar)
+        let planned = targets.plannedKgPerWeek
+        return project(
+            startWeightKg: profile.startWeightKg,
+            weeks: horizonWeeks(profile: profile, plannedKgPerWeek: planned, calendar: calendar),
+            targetKgPerWeek: planned,
+            adherence: adherence,
+            observedKgPerWeek: observed?.kgPerWeek,
+            observedDays: observed?.days ?? 0
+        )
+    }
+
     /// Projects three weekly lines from week 0 through `weeks`.
     ///
     /// - Parameters:
