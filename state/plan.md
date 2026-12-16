@@ -180,7 +180,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   5. Tests (exact): male 80 kg, 180 cm, 30 y = 1780.0. Female 60 kg, 165 cm, 28 y = 1330.25. Lean mass 80 kg at 20% = 64.0; Katch(64) = 1752.4. Birth 1996-06-15, on 2026-06-14 = 29, on 2026-06-15 = 30. 80 kg = 176.4 lb (1 decimal).
 - Done when: all tests pass.
 
-#### [ ] P03 [DeepSeek] TDEE, goal rate, calorie and macro targets
+#### [x] P03 [DeepSeek] TDEE, goal rate, calorie and macro targets
 - Files: `Energy/TDEE.swift`, `Energy/GoalRate.swift`, `Energy/Targets.swift`, `Energy/Macros.swift`, tests `EnergyTests.swift`.
 - Steps:
   1. Lifestyle factors: sedentary 1.2, light 1.375, moderate 1.55, active 1.725.
