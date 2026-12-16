@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `./scripts/autobuild.sh`. It picks `cds` or `claude` per phase and stops at phone-test points.
 
 ## Status
-Milestone 1 in progress. P01, P02, P03, P04, P05 done.
+Milestone 1 in progress. P01 through P06 done.
 
 ## Next
-P06 [DeepSeek] Three-path projection. Run: `./scripts/autobuild.sh` (or `cds`)
+P07 [Claude] Milestone 1 review. Run: `claude`
 
 ## Last build
-P05: `swift test --package-path NuMacroKit` passes 37 tests (adds weekly adjuster with rate branches, adherence gate, maintain correction and offset clamps).
+P06: `swift test --package-path NuMacroKit` passes 46 tests (adds three-path projection with baseline, adherence clamping, 50/50 observed-rate blend after 14 days).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.

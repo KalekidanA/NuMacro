@@ -213,7 +213,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   6. Tests: one per branch above with exact offsets, plus bound clamp and idempotency.
 - Done when: all tests pass.
 
-#### [ ] P06 [DeepSeek] Three-path projection
+#### [x] P06 [DeepSeek] Three-path projection
 - Files: `Projection/ThreePathProjection.swift`, tests `ProjectionTests.swift`.
 - Steps:
   1. Inputs: start weight, weeks, target kg/week, baseline kg/week (default 0), adherence 0...1, observed kg/week (optional, used only after 14+ days).
