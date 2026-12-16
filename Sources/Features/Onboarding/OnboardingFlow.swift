@@ -1,0 +1,370 @@
+// Sources/Features/Onboarding/OnboardingFlow.swift — onboarding container, progress header and shared controls.
+// 1. Objective: collect the answers NuMacro needs in a few short, calm steps.
+// 2. Most important: the current question and how far along the user is.
+// 3. Primary action: Continue, with a quiet Back beside it.
+// 4. Removed: navigation chrome, extra explanations and anything not needed for the current step.
+// 5. Feedback: a progress bar fills with each step; a plain message explains what to fix before moving on.
+import SwiftUI
+import UIKit
+
+enum OnboardingStep: Int, CaseIterable {
+    case goal
+    case aboutYou
+    case health
+    case training
+
+    /// The full onboarding has 8 steps. Steps 5 to 8 arrive next.
+    static let totalSteps = 8
+
+    var number: Int { rawValue + 1 }
+}
+
+struct OnboardingFlow: View {
+    @State private var draft = OnboardingDraft()
+    @State private var step: OnboardingStep = .goal
+    @State private var errorMessage: String?
+
+    private var canAdvance: Bool {
+        OnboardingStep(rawValue: step.rawValue + 1) != nil
+    }
+
+    var body: some View {
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            VStack(spacing: 0) {
+                header
+                ScrollView {
+                    stepContent
+                        .padding(.horizontal, Theme.Spacing.xl)
+                        .padding(.top, Theme.Spacing.m)
+                        .padding(.bottom, Theme.Spacing.xxl)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                footer
+            }
+        }
+        .onChange(of: draft) { _, _ in
+            errorMessage = nil
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel("Step \(step.number) of \(OnboardingStep.totalSteps)")
+            ProgressBar(progress: Double(step.number) / Double(OnboardingStep.totalSteps))
+        }
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.top, Theme.Spacing.l)
+        .padding(.bottom, Theme.Spacing.m)
+    }
+
+    @ViewBuilder private var stepContent: some View {
+        switch step {
+        case .goal:
+            GoalStep(draft: $draft)
+        case .aboutYou:
+            AboutYouStep(draft: $draft)
+        case .health:
+            HealthStep(draft: $draft)
+        case .training:
+            TrainingStep(draft: $draft)
+        }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.accentText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: Theme.Spacing.m) {
+                if step != .goal {
+                    Button("Back", action: goBack)
+                        .buttonStyle(BackButtonStyle())
+                        .accessibilityLabel(Text("Back"))
+                }
+                PrimaryButton("Continue", systemImage: "arrow.right", action: advance)
+                    .disabled(!canAdvance)
+                    .opacity(canAdvance ? 1 : 0.45)
+            }
+        }
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.top, Theme.Spacing.m)
+        .padding(.bottom, Theme.Spacing.s)
+        .background(Theme.background)
+    }
+
+    private func goBack() {
+        errorMessage = nil
+        guard let previous = OnboardingStep(rawValue: step.rawValue - 1) else { return }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+            step = previous
+        }
+    }
+
+    private func advance() {
+        if let problem = draft.problem(for: step) {
+            errorMessage = problem
+            return
+        }
+        guard let next = OnboardingStep(rawValue: step.rawValue + 1) else { return }
+        errorMessage = nil
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+            step = next
+        }
+    }
+}
+
+// MARK: Shared onboarding controls
+
+struct OnboardingStepHeader: View {
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text(title)
+                .font(Fonts.display(size: 32, relativeTo: .title))
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(subtitle)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct WhyWeAsk: View {
+    let text: LocalizedStringKey
+
+    init(_ text: LocalizedStringKey) {
+        self.text = text
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            SectionLabel("Why we ask")
+            Text(text)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Spacing.l)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+}
+
+struct OnboardingChoice: View {
+    let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: Theme.Spacing.m) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    if let detail {
+                        Text(detail)
+                            .font(.system(size: 13, weight: .regular))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary.opacity(0.5))
+            }
+            .padding(Theme.Spacing.l)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+                    .shadow(color: Theme.cardShadow, radius: 8, x: 0, y: 4)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(isSelected ? Theme.accent : Theme.surfaceBorder, lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+struct SelectablePill: View {
+    let title: LocalizedStringKey
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(isSelected ? Theme.onAccent : Theme.textPrimary)
+                .padding(.horizontal, Theme.Spacing.l)
+                .frame(minHeight: 44)
+                .background(
+                    Capsule()
+                        .fill(isSelected ? Theme.accent : Theme.surface)
+                )
+                .overlay(
+                    Capsule()
+                        .stroke(isSelected ? Theme.accent : Theme.surfaceBorder, lineWidth: 1)
+                )
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+struct OnboardingField: View {
+    let label: LocalizedStringKey
+    let placeholder: LocalizedStringKey
+    @Binding var text: String
+    var unit: String?
+    var keyboard: UIKeyboardType = .default
+    var autocapitalization: TextInputAutocapitalization = .never
+    var caption: LocalizedStringKey?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel(label)
+            HStack(spacing: Theme.Spacing.s) {
+                TextField(placeholder, text: $text)
+                    .keyboardType(keyboard)
+                    .textInputAutocapitalization(autocapitalization)
+                    .autocorrectionDisabled()
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityLabel(Text(label))
+                if let unit {
+                    Text(unit)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            if let caption {
+                Text(caption)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+struct SecondaryButton: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    var isLoading = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Spacing.s) {
+                if isLoading {
+                    ProgressView()
+                        .tint(Theme.accentText)
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 16, weight: .heavy))
+                }
+                Text(title)
+            }
+            .font(.system(size: 15, weight: .heavy))
+            .tracking(0.6)
+            .textCase(.uppercase)
+            .foregroundStyle(Theme.accentText)
+            .padding(.horizontal, Theme.Spacing.xl)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.accent, lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(SecondaryButtonStyle())
+        .disabled(isLoading)
+    }
+}
+
+private struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
+    }
+}
+
+private struct BackButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .heavy))
+            .tracking(0.6)
+            .textCase(.uppercase)
+            .foregroundStyle(Theme.textSecondary)
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minWidth: 84, minHeight: 56)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+#Preview("Light") {
+    if let model = PreviewData.model() {
+        OnboardingFlow()
+            .environment(model)
+            .preferredColorScheme(.light)
+    }
+}
+
+#Preview("Dark") {
+    if let model = PreviewData.model() {
+        OnboardingFlow()
+            .environment(model)
+            .preferredColorScheme(.dark)
+    }
+}

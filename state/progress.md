@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2 started: P01 through P09 done.
+Milestone 1 (logic core) complete. Milestone 2 started: P01 through P10 done.
 
 ## Next
-P10 [DeepSeek] Onboarding, steps 1 to 4. Run: `cds`
+P11 [DeepSeek] Onboarding, steps 5 to 8. Run: `cds`
 
 ## Last build
-P09: app builds, 8 app tests and 67 Kit tests pass. Anton-Regular.ttf is bundled and registered at launch. Not yet run on the iPhone (see `state/phone-tests.md`).
+P10: app builds, 8 app tests and 67 Kit tests pass. Onboarding steps 1 to 4 are wired into RootView; Continue on step 4 is disabled until P11 adds steps 5 to 8. Not yet run on the iPhone (see `state/phone-tests.md`).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -33,6 +33,7 @@ P09: app builds, 8 app tests and 67 Kit tests pass. Anton-Regular.ttf is bundled
   - P09 to P13 and P20 updated to match. Anton must be registered in code, because Xcode ignores the plist build setting.
 
 - 2026-12-16 P09: Design system in `Sources/DesignSystem/` (`Theme`, `Fonts`, `PrimaryButton`, `StatTile`, `HeroHeader`, `SectionLabel`, `ProgressBar`). Colors are semantic tokens with light/dark values; extra fixed tokens `onAccent`, `heroText`, `accentGlow`, `glassFill`, `glassBorder`, `cardShadow`, plus `heroOverlay`/`heroFallback`. `AppearanceSetting` lives in `Theme.swift` and is applied at the root in `NuMacroApp` from `@AppStorage("appearance")`. `OFL.txt` for Anton is bundled next to the font. Today shows the components with live weigh-in data.
+- 2026-12-16 P10: Onboarding steps 1 to 4 in `Sources/Features/Onboarding/` (`OnboardingFlow`, `OnboardingDraft`, `GoalStep`, `AboutYouStep`, `HealthStep`, `TrainingStep`). `OnboardingDraft` is a value type holding all profile answers, parsing metric text, prefilling only empty fields from Health, and validating goal weight and BMI 18.5 rules. About you fields are optional so Health can fill them on step 3. Body fat source is `.smartScale` when prefilled, `.selfEstimate` when typed. `RootView` shows `OnboardingFlow` while `profile` is nil. Step 4 Continue is disabled until P11 adds steps 5 to 8. Today's temporary Connect button was removed.
 
 ## Known issues
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.

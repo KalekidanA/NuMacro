@@ -1,11 +1,17 @@
-// Sources/App/RootView.swift — the tab bar.
+// Sources/App/RootView.swift — shows onboarding until a profile exists, then the tab bar.
 import SwiftUI
 
 struct RootView: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
-        TabView {
-            Tab("Today", systemImage: "sun.max") {
-                TodayView()
+        if model.profile == nil {
+            OnboardingFlow()
+        } else {
+            TabView {
+                Tab("Today", systemImage: "sun.max") {
+                    TodayView()
+                }
             }
         }
     }

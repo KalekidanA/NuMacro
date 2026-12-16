@@ -1,0 +1,179 @@
+// Sources/Features/Onboarding/AboutYouStep.swift — onboarding step 2: the body basics that set starting calories.
+import NuMacroKit
+import SwiftUI
+
+extension Sex {
+    var title: String {
+        switch self {
+        case .male: String(localized: "Male")
+        case .female: String(localized: "Female")
+        }
+    }
+}
+
+struct AboutYouStep: View {
+    @Binding var draft: OnboardingDraft
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+            OnboardingStepHeader(
+                title: "About you",
+                subtitle: "A few basics so your starting numbers are right."
+            )
+
+            WhyWeAsk("Your age, sex, height and weight set your starting calories. Everything stays on your phone.")
+
+            OnboardingField(
+                label: "Name (optional)",
+                placeholder: "What should we call you?",
+                text: $draft.name,
+                autocapitalization: .words
+            )
+
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                SectionLabel("Sex")
+                HStack(spacing: Theme.Spacing.m) {
+                    ForEach(Sex.allCases, id: \.self) { sex in
+                        OnboardingChoice(
+                            title: LocalizedStringKey(sex.title),
+                            isSelected: draft.sex == sex
+                        ) {
+                            draft.sex = sex
+                        }
+                    }
+                }
+            }
+
+            birthDateField
+
+            OnboardingField(
+                label: "Height",
+                placeholder: "For example 175",
+                text: $draft.heightText,
+                unit: "cm",
+                keyboard: .decimalPad,
+                caption: heightCaption
+            )
+
+            OnboardingField(
+                label: "Current weight",
+                placeholder: "For example 75.5",
+                text: $draft.weightText,
+                unit: "kg",
+                keyboard: .decimalPad,
+                caption: "Use your weight from this morning if you can. A smart scale can fill this in on the next step."
+            )
+
+            OnboardingField(
+                label: "Body fat % (optional)",
+                placeholder: "For example 22",
+                text: bodyFatBinding,
+                unit: "%",
+                keyboard: .decimalPad,
+                caption: "A recent scan or smart scale reading is best. A typed number is saved as your own estimate."
+            )
+
+            Text("Not sure about a number? Leave it blank. Apple Health can fill it in next.")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var birthDateField: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel("Birth date")
+            if let birthDate = draft.birthDate {
+                DatePicker(
+                    "Birth date",
+                    selection: Binding(
+                        get: { birthDate },
+                        set: { draft.birthDate = $0 }
+                    ),
+                    in: ...Date.now,
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                .datePickerStyle(.compact)
+                .accessibilityLabel(Text("Birth date"))
+                .padding(.horizontal, Theme.Spacing.l)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .fill(Theme.surface)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                )
+            } else {
+                Button {
+                    draft.birthDate = draft.defaultBirthDate
+                } label: {
+                    HStack(spacing: Theme.Spacing.s) {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.accentText)
+                        Text("Add birth date")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .padding(.horizontal, Theme.Spacing.l)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                            .fill(Theme.surface)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                            .stroke(Theme.surfaceBorder, lineWidth: 1)
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var bodyFatBinding: Binding<String> {
+        Binding(
+            get: { draft.bodyFatText },
+            set: { draft.setBodyFatText($0) }
+        )
+    }
+
+    private var heightCaption: LocalizedStringKey? {
+        guard let cm = draft.heightCm, (100...250).contains(cm) else { return nil }
+        let height = UnitConverter.cmToFeetAndWholeInches(cm)
+        return "That is about \(height.feet) ft \(height.inches) in."
+    }
+}
+
+#Preview("Light") {
+    @Previewable @State var draft = OnboardingDraft(
+        sex: .male,
+        birthDate: .now,
+        heightText: "178",
+        weightText: "81"
+    )
+    ScrollView {
+        AboutYouStep(draft: $draft)
+            .padding(Theme.Spacing.xl)
+    }
+    .background(Theme.background)
+    .preferredColorScheme(.light)
+}
+
+#Preview("Dark") {
+    @Previewable @State var draft = OnboardingDraft()
+    ScrollView {
+        AboutYouStep(draft: $draft)
+            .padding(Theme.Spacing.xl)
+    }
+    .background(Theme.background)
+    .preferredColorScheme(.dark)
+}
