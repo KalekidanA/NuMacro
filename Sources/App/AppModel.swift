@@ -1,0 +1,239 @@
+// Sources/App/AppModel.swift — the app's single source of truth: saved data, Apple Health sync and Kit results.
+import Foundation
+import NuMacroKit
+import Observation
+import OSLog
+import SwiftData
+
+@MainActor
+@Observable
+final class AppModel {
+    enum HealthStatus: Equatable {
+        case unavailable, notConnected, connected
+    }
+
+    /// nil until onboarding is finished.
+    private(set) var profile: UserProfile?
+    /// Every weigh-in, oldest first.
+    private(set) var samples: [WeightSample] = []
+    /// The newest finished weekly check.
+    private(set) var latestAdjustment: WeeklyAdjustment?
+    private(set) var healthStatus: HealthStatus
+
+    @ObservationIgnored let health: any HealthProviding
+    @ObservationIgnored private let container: ModelContainer
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private var lastAdjustedWeekIndex: Int?
+    @ObservationIgnored private let logger = Logger(subsystem: "com.upbeamtech.numacro", category: "app")
+
+    private var context: ModelContext { container.mainContext }
+
+    private enum Key {
+        static let healthConnected = "healthConnected"
+        static let weightAnchor = "healthWeightAnchor"
+    }
+
+    /// Scales also weigh luggage and pets, so values outside this range are not imported.
+    private static let plausibleKg = 20.0...400.0
+
+    /// Throws when saved data can't be read, so the app never starts over on top of it.
+    init(
+        container: ModelContainer,
+        health: any HealthProviding,
+        defaults: UserDefaults = .standard,
+        calendar: Calendar = .current
+    ) throws {
+        self.container = container
+        self.health = health
+        self.defaults = defaults
+        self.calendar = calendar
+        if !health.isAvailable {
+            healthStatus = .unavailable
+        } else {
+            healthStatus = defaults.bool(forKey: Key.healthConnected) ? .connected : .notConnected
+        }
+        try reload()
+    }
+
+    // MARK: Values for screens
+
+    var currentWeightKg: Double? {
+        TrendWeight.latest(from: samples, calendar: calendar)?.kg ?? profile?.startWeightKg
+    }
+
+    func targets(on today: Date = .now) -> Targets? {
+        guard let profile, let currentWeightKg else { return nil }
+        return Targets.make(
+            profile: profile,
+            weightKg: currentWeightKg,
+            offsetKcal: latestAdjustment?.offsetKcal ?? 0,
+            on: today,
+            calendar: calendar
+        )
+    }
+
+    // MARK: Profile
+
+    /// Saves the first profile, after the user accepted the Terms.
+    func completeOnboarding(_ newProfile: UserProfile, termsVersion: String, now: Date = .now) throws {
+        try commit {
+            try context.delete(model: ProfileRecord.self)
+            try context.delete(model: AdjustmentRecord.self)
+            context.insert(try ProfileRecord(newProfile, termsVersion: termsVersion, now: now))
+        }
+    }
+
+    /// Saves profile edits. A new goal restarts the plan from today's weight.
+    func updateProfile(_ edited: UserProfile, now: Date = .now) throws {
+        guard let record = try context.fetch(FetchDescriptor<ProfileRecord>()).first else { return }
+        var updated = edited
+        let restarts = edited.goal != profile?.goal
+        if restarts {
+            updated.startDate = now
+            updated.startWeightKg = currentWeightKg ?? edited.startWeightKg
+        }
+        try commit {
+            if restarts { try context.delete(model: AdjustmentRecord.self) }
+            try record.update(updated, now: now)
+        }
+    }
+
+    // MARK: Weigh-ins
+
+    /// Saves a weigh-in here first, then to Apple Health when connected.
+    func logWeight(kg: Double, date: Date = .now) async throws {
+        try commit { context.insert(WeightRecord(WeightSample(date: date, kg: kg))) }
+        guard healthStatus == .connected else { return }
+        do {
+            let saved = try await health.saveWeight(kg: kg, date: date)
+            guard healthStatus == .connected else { return }
+            try apply(HealthWeightChanges(added: [saved], deletedUUIDs: []))
+        } catch {
+            // The weigh-in is safe in the app. Apple Health may not allow NuMacro to write.
+            logger.error("Weigh-in not saved to Apple Health: \(error.localizedDescription)")
+        }
+    }
+
+    /// Runs this week's check. Safe to call often: a finished week is never adjusted twice.
+    @discardableResult
+    func runWeeklyCheck(today: Date = .now) throws -> WeeklyAdjustment? {
+        guard let profile else { return nil }
+        let result = WeeklyCheck.run(
+            profile: profile,
+            samples: samples,
+            currentOffsetKcal: latestAdjustment?.offsetKcal ?? 0,
+            lastAdjustedWeekIndex: lastAdjustedWeekIndex,
+            today: today,
+            calendar: calendar
+        )
+        if result.reason.completesWeek {
+            let week = WeeklyCheck.weekIndex(startDate: profile.startDate, today: today, calendar: calendar)
+            try commit { context.insert(AdjustmentRecord(result, weekIndex: week, now: today)) }
+        }
+        return result
+    }
+
+    // MARK: Apple Health
+
+    /// Call at every launch, including background launches started by a new weigh-in.
+    func start() async {
+        guard healthStatus == .connected else { return }
+        await health.startObservingWeight { [weak self] in await self?.syncWeights() }
+        await syncWeights()
+    }
+
+    /// Shows Apple's permission sheet if needed, then starts syncing.
+    func connectHealth() async throws {
+        guard healthStatus != .unavailable else { return }
+        try await health.requestAuthorization()
+        defaults.set(true, forKey: Key.healthConnected)
+        healthStatus = .connected
+        await start()
+    }
+
+    func syncWeights() async {
+        guard healthStatus == .connected else { return }
+        do {
+            let changes = try await health.weightChanges(since: defaults.data(forKey: Key.weightAnchor))
+            // Data may have been deleted while waiting.
+            guard healthStatus == .connected else { return }
+            try apply(changes)
+            // With read access off, Health returns only our own samples. Moving the anchor then would
+            // skip older weigh-ins for good if access is turned on later.
+            if !changes.deletedUUIDs.isEmpty || changes.added.contains(where: { !$0.isFromThisApp }) {
+                defaults.set(changes.anchor, forKey: Key.weightAnchor)
+            }
+            logger.info("Health sync: \(changes.added.count) added, \(changes.deletedUUIDs.count) deleted")
+        } catch {
+            // Health is locked while the phone is locked. The next open syncs again.
+            logger.error("Health sync failed: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: Delete everything
+
+    /// Removes all NuMacro data on this phone and disconnects Health. Samples in Apple Health stay there.
+    func deleteAllData() async throws {
+        try commit {
+            try context.delete(model: ProfileRecord.self)
+            try context.delete(model: WeightRecord.self)
+            try context.delete(model: AdjustmentRecord.self)
+        }
+        defaults.removeObject(forKey: Key.weightAnchor)
+        defaults.removeObject(forKey: Key.healthConnected)
+        if healthStatus == .connected {
+            healthStatus = .notConnected
+            await health.stopObservingWeight()
+        }
+    }
+
+    // MARK: Storage
+
+    private func apply(_ changes: HealthWeightChanges) throws {
+        guard !changes.added.isEmpty || !changes.deletedUUIDs.isEmpty else { return }
+        try commit {
+            let records = try context.fetch(FetchDescriptor<WeightRecord>())
+            var known = Set(records.compactMap(\.healthKitUUID))
+            var unlinked = records.filter { $0.healthKitUUID == nil }
+            for weight in changes.added where Self.plausibleKg.contains(weight.kg) && !known.contains(weight.uuid) {
+                known.insert(weight.uuid)
+                // Our own weigh-in coming back from Health: link it instead of adding a copy.
+                if weight.isFromThisApp, let match = unlinked.firstIndex(where: {
+                    abs($0.date.timeIntervalSince(weight.date)) < 1 && abs($0.kg - weight.kg) < 0.001
+                }) {
+                    unlinked.remove(at: match).healthKitUUID = weight.uuid
+                } else {
+                    let sample = WeightSample(date: weight.date, kg: weight.kg, source: .healthKit)
+                    context.insert(WeightRecord(sample, healthKitUUID: weight.uuid))
+                }
+            }
+            let deleted = Set(changes.deletedUUIDs)
+            for record in records {
+                if let uuid = record.healthKitUUID, deleted.contains(uuid) { context.delete(record) }
+            }
+        }
+    }
+
+    /// Makes the changes and saves them together, or undoes all of them.
+    private func commit(_ changes: () throws -> Void) throws {
+        do {
+            try changes()
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        try reload()
+    }
+
+    private func reload() throws {
+        profile = try context.fetch(FetchDescriptor<ProfileRecord>()).first?.kit
+        samples = try context.fetch(FetchDescriptor<WeightRecord>(sortBy: [SortDescriptor(\.date)])).map(\.kit)
+        var newest = FetchDescriptor<AdjustmentRecord>(sortBy: [SortDescriptor(\.weekIndex, order: .reverse)])
+        newest.fetchLimit = 1
+        let adjustment = try context.fetch(newest).first
+        latestAdjustment = adjustment?.kit
+        lastAdjustedWeekIndex = adjustment?.weekIndex
+    }
+}

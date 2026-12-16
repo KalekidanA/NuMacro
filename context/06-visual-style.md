@@ -26,7 +26,7 @@ Photo-led, energetic and premium, like a top sports brand (Nike Training Club, W
 Light-theme cards use a soft two-layer shadow (0 1 2 at 6% + 0 8 20 at 6%) instead of borders.
 
 ## Typography
-- **Display:** Anton (SIL Open Font License, bundle the TTF in `Sources/Resources/Fonts`, register in `project.yml` with `INFOPLIST_KEY_UIAppFonts`). Use for hero titles (workout names, uppercase), big numbers (kcal, protein, weight) and record moments. Scales with Dynamic Type via `relativeTo:`.
+- **Display:** Anton (SIL Open Font License, bundle the TTF in `Sources/Resources/Fonts`, registered in code at launch, see P09 in `state/plan.md`). Use for hero titles (workout names, uppercase), big numbers (kcal, protein, weight) and record moments. Scales with Dynamic Type via `relativeTo:`.
 - **Everything else:** SF Pro (system font) for labels, body, buttons. Section labels are small caps style: 11 to 13 pt, semibold to bold, +0.06 to 0.14 em tracking, uppercase.
 - Buttons: uppercase, heavy weight, with an arrow or play glyph.
 

@@ -146,6 +146,23 @@ Changing the goal restarts the plan: `startDate` = today, `startWeightKg` = curr
 | AdjustmentRecord | `weekIndex: Int` (unique), `offsetKcal: Int`, `reason: String`, `createdAt: Date` |
 Later milestones add their own models in their planning phase (workouts and sets in P15, food entries in P21, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
 
+**App layer (built in P08).** `AppModel` (`Sources/App/AppModel.swift`) is the only place that reads or writes SwiftData, Apple Health and the weekly check. Screens get it with `@Environment(AppModel.self)` and never use `@Query`, `ModelContext` or HealthKit.
+| Need | Use on `AppModel` |
+|---|---|
+| Is onboarding done | `profile != nil` |
+| Weigh-ins, current weight | `samples` (oldest first), `currentWeightKg` |
+| Daily targets | `targets(on:)` |
+| Newest weekly check | `latestAdjustment` (`offsetKcal`, `reason`) |
+| Finish onboarding | `completeOnboarding(_:termsVersion:)` |
+| Edit profile (a new goal restarts the plan by itself) | `updateProfile(_:)` |
+| Log a weigh-in (app + Apple Health) | `logWeight(kg:date:)` |
+| Weekly check (saves by itself) | `runWeeklyCheck()` |
+| Connect Apple Health, status | `connectHealth()`, `healthStatus` |
+| Pre-fill from Health | `health.snapshot()` (any field can be nil), `health.dailyActivity(days:today:calendar:)` |
+| Delete everything | `deleteAllData()` |
+
+Previews use `PreviewData.model()`. Tests use `Tests/FakeHealth.swift`.
+
 **Theme tokens** (`Sources/DesignSystem/Theme.swift`, built in P09), names exactly: colors `background, surface, surfaceBorder, track, textPrimary, textSecondary, accent, accentText, positive, heroOverlay`; spacing `xs 4, s 8, m 12, l 16, xl 20, xxl 28`; radius `card 16, cardLarge 18, sheet 28, capsule`.
 
 ## 3. Screens
@@ -240,34 +257,34 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 
 ### Milestone 2: First app on the iPhone (onboarding, Today, Progress, Settings)
 
-#### [ ] P08 [Claude] HealthKit service and app architecture
+#### [x] P08 [Claude] HealthKit service and app architecture
 - Files: `project.yml`, `Sources/App/NuMacroApp.swift`, `Sources/App/AppModel.swift`, `Sources/Store/*.swift` (SwiftData models from 2.7 + mapping to Kit types), `Sources/Health/HealthService.swift` (actor: auth, read weight/body fat/height/sex/birth date/steps/active energy, write weight, observer + background delivery).
 - Done when: app builds and launches on Kal's iPhone to an empty Today tab; a weight added in Apple Health shows in the app log (debug text is fine for this phase).
 
 #### [ ] P09 [DeepSeek] Design system
-- Files: `Sources/DesignSystem/Theme.swift`, `Fonts.swift`, `PrimaryButton.swift`, `StatTile.swift`, `HeroHeader.swift`, `SectionLabel.swift`, `ProgressBar.swift`, `Sources/Resources/Fonts/Anton-Regular.ttf`, `project.yml` (add `INFOPLIST_KEY_UIAppFonts: Anton-Regular.ttf`).
-- Steps: 1) Copy every token from `context/06-visual-style.md` into `Theme` as light/dark `Color`s. 2) `Fonts.display(size:relativeTo:)` for Anton, system font for the rest. 3) Build each component exactly as the style guide describes, each with a `#Preview` in light and dark. 4) Appearance setting stored with `@AppStorage("appearance")` (system/light/dark) applied at the root with `.preferredColorScheme`. 5) Anton: download `Anton-Regular.ttf` from the Google Fonts repo (`ofl/anton`); if downloading isn't possible, stop and ask Kal to add the file.
+- Files: `Sources/DesignSystem/Theme.swift`, `Fonts.swift`, `PrimaryButton.swift`, `StatTile.swift`, `HeroHeader.swift`, `SectionLabel.swift`, `ProgressBar.swift`, `Sources/Resources/Fonts/Anton-Regular.ttf`, `Sources/App/NuMacroApp.swift` (font registration and appearance), `Sources/Features/Today/TodayView.swift` (show the components).
+- Steps: 1) Copy every token from `context/06-visual-style.md` into `Theme` as light/dark `Color`s. 2) `Fonts.display(size:relativeTo:)` for Anton, system font for the rest. Register the font in code: `Fonts.register()` calls `CTFontManagerRegisterFontsForURL` with the bundled file, once, from `NuMacroApp.init`. Don't use `INFOPLIST_KEY_UIAppFonts`: Xcode ignores it (checked in P08). 3) Build each component exactly as the style guide describes, each with a `#Preview` in light and dark. 4) Appearance setting stored with `@AppStorage("appearance")` (system/light/dark) applied at the root with `.preferredColorScheme`. 5) Anton: download `Anton-Regular.ttf` from the Google Fonts repo (`ofl/anton`); if downloading isn't possible, stop and ask Kal to add the file.
 - Done when: on the iPhone, Today shows a HeroHeader with the fallback gradient, a PrimaryButton and three StatTiles, and switching the phone between light and dark changes the colors.
 
 #### [ ] P10 [DeepSeek] Onboarding, steps 1 to 4
-- Files: `Sources/Features/Onboarding/OnboardingFlow.swift`, `OnboardingDraft.swift`, `GoalStep.swift`, `AboutYouStep.swift`, `HealthStep.swift`, `TrainingStep.swift`.
-- Steps: progress bar at top showing step X of 8; one question group per screen; "Why we ask" one-liners; Health step calls `HealthService` to pre-fill and shows the scale tip ("Don't have a smart scale? An affordable one like RENPHO syncs your weight to Apple Health."). Copy follows `context/05-coaching-voice.md`.
+- Files: `Sources/Features/Onboarding/OnboardingFlow.swift`, `OnboardingDraft.swift`, `GoalStep.swift`, `AboutYouStep.swift`, `HealthStep.swift`, `TrainingStep.swift`, `Sources/App/RootView.swift` (show `OnboardingFlow` while `model.profile` is nil, else the tabs), `Sources/Features/Today/TodayView.swift` (remove the temporary Connect button).
+- Steps: progress bar at top showing step X of 8; one question group per screen; "Why we ask" one-liners; Health step calls `model.connectHealth()`, then `model.health.snapshot()` to pre-fill empty answers only, and shows the scale tip ("Don't have a smart scale? An affordable one like RENPHO syncs your weight to Apple Health."). Copy follows `context/05-coaching-voice.md`.
 - Kit details: save `bodyFatSource` with any body-fat value (typed = `selfEstimate`, from Apple Health = `smartScale`, DEXA or InBody report = `bodyScan`). Show heights with `cmToFeetAndWholeInches`. Goal weight is optional and must be on the goal's side of the current weight. Don't allow a goal weight under `18.5 * (heightCm / 100)^2` kg, or the Lose fat goal when current weight is already under it; say why in one kind sentence and suggest Maintain.
 - Done when: on the iPhone you can tap through steps 1 to 4 and go back without losing answers.
 
 #### [ ] P11 [DeepSeek] Onboarding, steps 5 to 8
 - Files: `LimitsStep.swift`, `FoodStep.swift`, `AgreementStep.swift`, `SummaryStep.swift`, `Sources/Resources/terms-of-use.md` (copy of `legal/terms-of-use.md`).
-- Steps: Limits (injuries, doctor limits), Food (diet tags, allergens, liked foods), Agreement (two-sentence summary from `context/05-coaching-voice.md`, link opens bundled Terms, "I'm 18 or older" toggle, "I agree" button; store terms version and date), Summary (targets and mini three-path chart from the entry points in 2.7, "Start my plan"). Save the profile with SwiftData.
+- Steps: Limits (injuries, doctor limits), Food (diet tags, allergens, liked foods), Agreement (two-sentence summary from `context/05-coaching-voice.md`, link opens bundled Terms, "I'm 18 or older" toggle, "I agree" button; store terms version and date), Summary (targets and mini three-path chart from the entry points in 2.7, "Start my plan"). Save with `model.completeOnboarding`. If it throws, show a short error and let them try again.
 - Done when: finishing onboarding lands on Today, and relaunching the app skips onboarding.
 
 #### [ ] P12 [DeepSeek] Today screen
 - Files: `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `LogWeightSheet.swift`.
-- Steps: layout exactly like the "Kinetic Athlete" mockup: hero with day X and goal, one primary action (Log weight if not weighed today, else Start workout once training exists), tiles for kcal target, protein target, trend weight, coach note from the newest AdjustmentRecord's reason (one line of copy per `AdjusterReason`; `atSafeLimit` must not promise a calorie change). Run the weekly check on app open and after each weigh-in, exactly as in 2.7. Log weight saves to SwiftData and Apple Health.
+- Steps: layout exactly like the "Kinetic Athlete" mockup: hero with day X and goal, one primary action (Log weight if not weighed today, else Start workout once training exists), tiles for kcal target, protein target, trend weight, coach note from the newest AdjustmentRecord's reason (one line of copy per `AdjusterReason`; `atSafeLimit` must not promise a calorie change). Run the weekly check on app open and after each weigh-in, exactly as in 2.7. Use the `AppModel` calls in 2.7 for all of it.
 - Done when: values on Today match the onboarding summary; logging a weight updates the trend tile immediately.
 
 #### [ ] P13 [DeepSeek] Progress tab and Settings
-- Files: `Sources/Features/Progress/ProgressView.swift`, `ThreePathChart.swift`, `Sources/Features/Settings/SettingsView.swift`, `AboutView.swift`, `HowItWorksView.swift`.
-- Steps: three-path weight chart (Swift Charts) from `ThreePathProjection.make`, with logged weigh-ins on top and legend; Settings with Appearance, profile basics (changing the goal restarts the plan as in 2.7), About (Terms, "How NuMacro calculates" listing formulas from 2.3), Delete all data (confirmation).
+- Files: `Sources/Features/Progress/ProgressTab.swift` (not `ProgressView`, which is a SwiftUI name), `ThreePathChart.swift`, `Sources/Features/Settings/SettingsView.swift`, `AboutView.swift`, `HowItWorksView.swift`, `Sources/App/RootView.swift` (add the Progress tab).
+- Steps: three-path weight chart (Swift Charts) from `ThreePathProjection.make`, with logged weigh-ins on top and legend; Settings with Appearance, profile basics (changing the goal restarts the plan as in 2.7), About (Terms, "How NuMacro calculates" listing formulas from 2.3), Delete all data (confirmation, says that data in Apple Health stays there).
 - Done when: chart shows on the phone with the three labeled lines; Appearance switch works; Delete all data returns to onboarding.
 
 #### [ ] P14 [Claude] Milestone 2 review and plan Milestone 3 (STOP: phone test first)
@@ -281,7 +298,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 - [ ] P17 [DeepSeek] ProgramBuilder + tests.
 - [ ] P18 [DeepSeek] Progression, deloads, personal records + tests.
 - [ ] P19 [DeepSeek] Train tab: program view, session logger, rest timer, exercise swap, "pick up where I left off".
-- [ ] P20 [Claude] Save workouts to Apple Health; strength three-path projection; Milestone 3 review.
+- [ ] P20 [Claude] Save workouts to Apple Health (add workouts to the Health permission request and to both usage sentences in `project.yml`); strength three-path projection; Milestone 3 review.
 
 ### Milestone 4: Food logging and adaptive targets
 - [ ] P21 [Claude] Plan Milestone 4: food database pipeline (USDA subset to SQLite), food log data model, expand P22 to P25. (STOP: phone test first)

@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. P01 through P07 done.
+Milestone 1 (logic core) complete. Milestone 2 started: P01 through P08 done.
 
 ## Next
-P08 [Claude] HealthKit service and app architecture. Run: `claude`
+P09 [DeepSeek] Design system. Run: `cds`
 
 ## Last build
-P07: `swift test --package-path NuMacroKit` passes 67 tests. No app code yet, so Steps 1 to 3 of the build loop were not run.
+P08: app builds, 8 app tests and 67 Kit tests pass. Also checked in the iOS 27.2 simulator with real HealthKit: a weigh-in saved by another app was imported while NuMacro was in the background, and survived a relaunch. Not yet run on the iPhone (see `state/phone-tests.md`).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -26,6 +26,14 @@ P07: `swift test --package-path NuMacroKit` passes 67 tests. No app code yet, so
   - `ThreePathProjection.make` added, also ignoring pre-plan history. Older saved profiles still decode.
   - The app calls only the Kit entry points listed in plan 2.7. P10 to P14 updated to match.
 
+- 2026-12-16 P08: `AppModel` is the only owner of saved data, Health sync and the weekly check (plan 2.7, "App layer"). Choices behind it:
+  - Weigh-ins are saved in the app first, then to Apple Health, and linked by Health ID so they never double up. Health history is imported for the last 365 days. Values outside 20 to 400 kg are skipped.
+  - If saved data can't be read, the app shows an error screen instead of starting over on top of it.
+  - Delete all data also disconnects Health, so old weigh-ins don't come straight back.
+  - P09 to P13 and P20 updated to match. Anton must be registered in code, because Xcode ignores the plist build setting.
+
 ## Known issues
+- iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
+- The app icon is still empty. It's needed before TestFlight.
 - The "no change" line is flat for now. Using the pre-app Health trend (plan 2.4) needs a sensible cap first, or a short trend gets stretched over a year.
 - After a calorie change, the 14-day rate still includes a week of old data, so two changes in a row can overshoot slightly. Steps are small (100 to 150 kcal).
