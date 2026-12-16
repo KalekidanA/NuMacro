@@ -4,7 +4,7 @@
 paused (cloud scheduled sessions make no changes; builds run on the Mac with ./scripts/autobuild.sh)
 
 ## How to run
-On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh --nonstop` (full autopilot) or without `--nonstop` to stop at phone-test points.
+On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
 Milestone 1 in progress. P01 through P06 done.
