@@ -12,6 +12,9 @@ struct RootView: View {
                 Tab("Today", systemImage: "sun.max") {
                     TodayView()
                 }
+                Tab("Progress", systemImage: "chart.line.uptrend.xyaxis") {
+                    ProgressTab()
+                }
             }
         }
     }

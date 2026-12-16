@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2 started: P01 through P12 done.
+Milestone 1 (logic core) complete. Milestone 2: P01 through P13 done. Next is the Milestone 2 review and phone test stop.
 
 ## Next
-P13 [DeepSeek] Progress tab and Settings. Run: `cds`
+P14 [Claude] Milestone 2 review and plan Milestone 3 (STOP: phone test first). Run: `claude`
 
 ## Last build
-P12: app builds, 8 app tests and 67 Kit tests pass. Today has the hero (goal and Day X), one primary action, Calories, Protein, Trend weight and Coach note tiles, and a Log weight sheet. Weekly check runs on open, on returning to the app and after each weigh-in. Not yet run on the iPhone (see `state/phone-tests.md`).
+P13: app builds with zero warnings, 8 app tests and 67 Kit tests pass. Progress tab has the three-path weight chart with logged weigh-ins on top and a legend, plus a gear button that opens Settings (Appearance, profile basics editor, About with Terms and How NuMacro calculates, Delete all data). Not yet run on the iPhone (see `state/phone-tests.md`).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -37,6 +37,8 @@ P12: app builds, 8 app tests and 67 Kit tests pass. Today has the hero (goal and
 - 2026-12-16 P10: Onboarding steps 1 to 4 in `Sources/Features/Onboarding/` (`OnboardingFlow`, `OnboardingDraft`, `GoalStep`, `AboutYouStep`, `HealthStep`, `TrainingStep`). `OnboardingDraft` is a value type holding all profile answers, parsing metric text, prefilling only empty fields from Health, and validating goal weight and BMI 18.5 rules. About you fields are optional so Health can fill them on step 3. Body fat source is `.smartScale` when prefilled, `.selfEstimate` when typed. `RootView` shows `OnboardingFlow` while `profile` is nil. Step 4 Continue is disabled until P11 adds steps 5 to 8. Today's temporary Connect button was removed.
 
 - 2026-12-16 P12: Today screen in `Sources/Features/Today/` (`TodayView`, `TodayViewModel`, `LogWeightSheet`). Hero shows the goal and Day X (days since `profile.startDate`, day 1 on start day). Log weight is primary until weighed in today; then a checkmark row with a quiet "Log another" (the Start workout primary action waits for P19). Targets use `model.targets(on:)`, trend weight `model.currentWeightKg`. Coach note has one line per `AdjusterReason`; `atSafeLimit` only says calories are at a safe limit and the target stays the same. `TodayViewModel` runs `model.runWeeklyCheck()` on appear and on scene active, and after each saved weigh-in. A quiet Apple Health card connects Health while disconnected. Weight entry is in kg, pre-filled with trend weight, accepted 20 to 400 kg.
+
+- 2026-12-16 P13: Progress tab in `Sources/Features/Progress/` (`ProgressTab`, `ThreePathChart`). Chart uses `ThreePathProjection.make` through the 2.7 entry point; logged weigh-ins since the plan start are plotted as dots on the week axis (days since start / 7). Legend shows No change, Your pace, Full plan and Logged weigh-ins with end values. Settings lives in `Sources/Features/Settings/` (`SettingsView`, `AboutView`, `HowItWorksView`) and opens from a gear button on the Progress hero for now, because `TodayView` wasn't in P13's file list. Appearance uses `@AppStorage("appearance")`. Profile editor edits name, goal, pace and goal weight with the same goal-weight validation as onboarding; saving calls `model.updateProfile`, so a new goal restarts the plan automatically. Delete all data confirms first, says Apple Health data stays there, and returns to onboarding. About has the bundled Terms sheet and the formulas from 2.3.
 
 ## Known issues
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.

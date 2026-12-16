@@ -282,7 +282,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 - Steps: layout exactly like the "Kinetic Athlete" mockup: hero with day X and goal, one primary action (Log weight if not weighed today, else Start workout once training exists), tiles for kcal target, protein target, trend weight, coach note from the newest AdjustmentRecord's reason (one line of copy per `AdjusterReason`; `atSafeLimit` must not promise a calorie change). Run the weekly check on app open and after each weigh-in, exactly as in 2.7. Use the `AppModel` calls in 2.7 for all of it.
 - Done when: values on Today match the onboarding summary; logging a weight updates the trend tile immediately.
 
-#### [ ] P13 [DeepSeek] Progress tab and Settings
+#### [x] P13 [DeepSeek] Progress tab and Settings
 - Files: `Sources/Features/Progress/ProgressTab.swift` (not `ProgressView`, which is a SwiftUI name), `ThreePathChart.swift`, `Sources/Features/Settings/SettingsView.swift`, `AboutView.swift`, `HowItWorksView.swift`, `Sources/App/RootView.swift` (add the Progress tab).
 - Steps: three-path weight chart (Swift Charts) from `ThreePathProjection.make`, with logged weigh-ins on top and legend; Settings with Appearance, profile basics (changing the goal restarts the plan as in 2.7), About (Terms, "How NuMacro calculates" listing formulas from 2.3), Delete all data (confirmation, says that data in Apple Health stays there).
 - Done when: chart shows on the phone with the three labeled lines; Appearance switch works; Delete all data returns to onboarding.

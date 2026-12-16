@@ -26,3 +26,9 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P12: Tap Log weight: the sheet opens with your trend weight pre-filled. Change it to today's reading and save: the sheet closes, Trend weight updates immediately and "Weighed in today" replaces the button.
 - [ ] P12: In the Log weight sheet, clear the field and tap Log weight: a plain error shows and the sheet stays open. Tap Cancel to close.
 - [ ] P12: With Apple Health disconnected (fresh install, skip it in onboarding), Today shows the Apple Health card. Tap Connect Apple Health and allow access: the card disappears.
+- [ ] P13: Progress tab shows the weight chart with three labeled lines (No change, Your pace, Full plan), logged weigh-ins as dots, and a legend with values for each.
+- [ ] P13: Log a weigh-in on Today, then open Progress: the new weigh-in shows as a dot and the legend's Logged weigh-ins value updates.
+- [ ] P13: Tap the gear button on Progress to open Settings. Switch Appearance between System, Light and Dark: the app changes right away and keeps the choice after closing Settings.
+- [ ] P13: Settings > Profile: change name, pace or goal weight and save: the summary updates. Change the goal: the plan restarts from today (Today shows Day 1) and the chart restarts.
+- [ ] P13: Settings > About: Terms of Use opens in a sheet and Done closes it. How NuMacro calculates shows the formulas.
+- [ ] P13: Settings > Delete all data shows the confirmation saying Apple Health data stays there. Confirm: the app returns to onboarding, and Apple Health still has your old weights.

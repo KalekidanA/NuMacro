@@ -1,0 +1,223 @@
+// Sources/Features/Progress/ProgressTab.swift — Progress tab: three-path weight chart, logged weigh-ins and the Settings entry.
+//
+// 1. Objective: see whether weight is moving toward the goal along the plan.
+// 2. Most important: the weight path and how the logged weigh-ins compare with it.
+// 3. Primary action: none on this review screen; a quiet gear button opens Settings.
+// 4. Removed: stat grids, weigh-in history lists and milestones until those features exist.
+// 5. Feedback: logged weigh-ins show on the chart right after they are saved, and legend values follow the last week.
+import NuMacroKit
+import SwiftUI
+
+struct ProgressTab: View {
+    @Environment(AppModel.self) private var model
+    @State private var showingSettings = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: -Theme.Radius.sheet) {
+                hero
+                sheetContent
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .background(Theme.background.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            settingsButton
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsView()
+                .environment(model)
+        }
+    }
+
+    // MARK: Hero
+
+    private var hero: some View {
+        HeroHeader(
+            title: "Progress",
+            subtitle: LocalizedStringKey(model.profile?.goal.detail ?? String(localized: "Your weight path.")),
+            badge: "Day \(dayNumber)",
+            height: 300
+        )
+    }
+
+    private var dayNumber: Int {
+        guard let profile = model.profile else { return 1 }
+        return TodayViewModel.dayNumber(startDate: profile.startDate, today: .now, calendar: .current)
+    }
+
+    private var settingsButton: some View {
+        Button {
+            showingSettings = true
+        } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.heroText)
+                .frame(width: 44, height: 44)
+                .background(.ultraThinMaterial, in: Circle())
+                .background(Theme.glassFill, in: Circle())
+                .overlay(Circle().stroke(Theme.glassBorder, lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Settings"))
+        .padding(.trailing, Theme.Spacing.xl)
+        .padding(.top, Theme.Spacing.xs)
+    }
+
+    // MARK: Content
+
+    private var sheetContent: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+            chartSection
+        }
+        .padding(.top, Theme.Spacing.xxl + 8)
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.bottom, Theme.Spacing.xxl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            UnevenRoundedRectangle(
+                topLeadingRadius: Theme.Radius.sheet,
+                topTrailingRadius: Theme.Radius.sheet,
+                style: .continuous
+            )
+            .fill(Theme.background)
+        )
+    }
+
+    private var chartSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionLabel("Weight path")
+                Spacer(minLength: Theme.Spacing.s)
+                if let data = chartData {
+                    Text("Week \(data.points.last?.week ?? 0)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+
+            if let data = chartData {
+                ThreePathChart(points: data.points, logged: data.logged)
+            } else {
+                emptyState
+            }
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                .fill(Theme.surface)
+                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text("Your weight path will show here once your plan starts.")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Log your first weigh-in to see where the plan leads.")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, Theme.Spacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Chart data
+
+    private func makeChartData() -> ProgressChartData? {
+        let now = Date.now
+        let calendar = Calendar.current
+        guard let profile = model.profile, let targets = model.targets(on: now) else { return nil }
+        let points = ThreePathProjection.make(
+            profile: profile,
+            samples: model.samples,
+            targets: targets,
+            today: now,
+            calendar: calendar
+        )
+        let start = calendar.startOfDay(for: profile.startDate)
+        let todayStart = calendar.startOfDay(for: now)
+        let logged: [LoggedWeightPoint] = model.samples.enumerated().compactMap { index, sample in
+            let day = calendar.startOfDay(for: sample.date)
+            guard day >= start, day <= todayStart else { return nil }
+            let days = calendar.dateComponents([.day], from: start, to: day).day ?? 0
+            return LoggedWeightPoint(id: index, week: Double(max(days, 0)) / 7.0, kg: sample.kg)
+        }
+        return ProgressChartData(points: points, logged: logged)
+    }
+
+    private var chartData: ProgressChartData? {
+        makeChartData()
+    }
+}
+
+private struct ProgressChartData {
+    let points: [ThreePathPoint]
+    let logged: [LoggedWeightPoint]
+}
+
+// MARK: Previews
+
+@MainActor
+private func previewModel() -> AppModel? {
+    guard let model = PreviewData.model() else { return nil }
+    let now = Date.now
+    let calendar = Calendar.current
+    let start = calendar.date(byAdding: .day, value: -18, to: now) ?? now
+    let profile = UserProfile(
+        name: "Alex",
+        sex: .male,
+        birthDate: calendar.date(byAdding: .year, value: -30, to: now) ?? now,
+        heightCm: 180,
+        startWeightKg: 82.4,
+        lifestyle: .light,
+        goal: .loseFat,
+        pace: .standard,
+        targetWeightKg: 76,
+        startDate: start
+    )
+    try? model.completeOnboarding(profile, termsVersion: "1.0", now: now)
+    return model
+}
+
+@MainActor
+private func seedPreviewWeights(_ model: AppModel) async {
+    let now = Date.now
+    let calendar = Calendar.current
+    let readings: [(Int, Double)] = [
+        (-18, 82.4), (-15, 82.1), (-12, 81.8), (-9, 81.7),
+        (-6, 81.4), (-3, 81.1), (0, 80.9)
+    ]
+    for (offset, kg) in readings {
+        guard let date = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
+        try? await model.logWeight(kg: kg, date: date)
+    }
+}
+
+#Preview("Light") {
+    if let model = previewModel() {
+        ProgressTab()
+            .environment(model)
+            .preferredColorScheme(.light)
+            .task { await seedPreviewWeights(model) }
+    }
+}
+
+#Preview("Dark") {
+    if let model = previewModel() {
+        ProgressTab()
+            .environment(model)
+            .preferredColorScheme(.dark)
+            .task { await seedPreviewWeights(model) }
+    }
+}
