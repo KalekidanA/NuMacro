@@ -202,7 +202,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   4. Tests: weights 80 then 81 next day → trend 80.1. Same with a 3-day gap → 80.271 (3 decimals). Constant 80 for 14 days → rate 0. Trend line rising exactly 0.05 kg/day → rate 0.35 (2 decimals).
 - Done when: all tests pass.
 
-#### [ ] P05 [DeepSeek] Weekly adjuster
+#### [x] P05 [DeepSeek] Weekly adjuster
 - Files: `Energy/WeeklyAdjuster.swift`, tests `AdjusterTests.swift`.
 - Steps:
   1. Inputs: goal direction (+1 gain, -1 loss, 0 maintain), target kg/week, actual kg/week (optional), weigh-ins in last 7 days, adherent days of last 7 (optional), current offset kcal, week index, last adjusted week index.
