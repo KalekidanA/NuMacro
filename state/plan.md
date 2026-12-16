@@ -193,7 +193,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
   8. Test (exact): male, BMR 1780, light, 80 kg, 4 h/week training, buildMuscle, beginner, standard. TDEE = 2680. Change = +440. Calories = 3120. Protein 144, fat 94, carbs 425, totalKcal 3122. Add one loseFat test and one floor test (tiny female, faster) that hits 1200.
 - Done when: all tests pass.
 
-#### [ ] P04 [DeepSeek] Trend weight and rate of change
+#### [x] P04 [DeepSeek] Trend weight and rate of change
 - Files: `Body/TrendWeight.swift`, `Body/RateOfChange.swift`, tests `TrendTests.swift`.
 - Steps:
   1. Input: `[WeightSample(date, kg)]`, sorted by date. One value per day (average if several).
