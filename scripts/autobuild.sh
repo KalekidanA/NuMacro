@@ -6,6 +6,9 @@
 #   ./scripts/autobuild.sh --go       same, but first continue past a STOP point (after you tested on the phone)
 #   ./scripts/autobuild.sh --deepseek-only   stop when the next phase is a [Claude] phase
 #   MAX=3 ./scripts/autobuild.sh      limit the number of phases this run
+#   ./scripts/autobuild.sh --nonstop  full autopilot: skips phone-test stops (logs them to
+#                                     state/phone-tests.md), no phase cap, and when a session
+#                                     fails (Claude usage limit, network) waits 30 min and retries
 #
 # It picks `cds` for [DeepSeek] phases and `claude` for [Claude] phases, reading the
 # next unticked phase from state/plan.md. Your shell aliases are loaded, so `cds` works
@@ -17,10 +20,12 @@ cd "$(dirname "$0")/.." || exit 1
 MAX="${MAX:-8}"
 GO=0
 DS_ONLY=0
+NONSTOP=0
 for arg in "$@"; do
   case "$arg" in
     --go) GO=1 ;;
     --deepseek-only) DS_ONLY=1 ;;
+    --nonstop) NONSTOP=1; MAX=999 ;;
     *) echo "Unknown option: $arg"; exit 2 ;;
   esac
 done
@@ -59,7 +64,10 @@ while [ "$runs" -lt "$MAX" ]; do
 
   case "$phase" in
     *"STOP: phone test first"*)
-      if [ "$GO" -eq 1 ]; then
+      if [ "$NONSTOP" -eq 1 ]; then
+        printf -- '- [ ] Milestone check before %s (autopilot did not stop here)\n' "$phase" >> state/phone-tests.md
+        git add state/phone-tests.md && git commit -qm "Log phone test point" && git push -q || true
+      elif [ "$GO" -eq 1 ]; then
         GO=0
       else
         echo "STOP point: $phase"
@@ -78,7 +86,16 @@ while [ "$runs" -lt "$MAX" ]; do
   echo ""
   echo "=== $(date '+%H:%M') running $cmd for: $phase"
   "${SHELL:-/bin/zsh}" -ic "$cmd -p \"$PROMPT\" --permission-mode acceptEdits --allowedTools \"$TOOLS\"" \
-    || { echo "$cmd stopped with an error (usage limit or network?). Run again later."; exit 1; }
+    || {
+      if [ "$NONSTOP" -eq 1 ] && [ "${waits:-0}" -lt 16 ]; then
+        waits=$(( ${waits:-0} + 1 ))
+        echo "$cmd stopped with an error (usage limit or network?). Waiting 30 minutes, then retrying ($waits/16)."
+        sleep 1800
+        last=""
+        continue
+      fi
+      echo "$cmd stopped with an error (usage limit or network?). Run again later."; exit 1; }
+  waits=0
 
   runs=$((runs + 1))
 done
