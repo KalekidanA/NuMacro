@@ -25,9 +25,14 @@ struct OnboardingDraft: Equatable {
 
     var injuries: Set<Injury> = []
     var doctorLimits: DoctorLimits = .none
+    var doctorMaxCaloriesText = ""
+    var doctorMinCaloriesText = ""
+    var doctorSodiumText = ""
+    var doctorMaxSessionText = ""
     var dietTags: Set<DietTag> = []
     var allergens: Set<Allergen> = []
     var likedFoods: [String] = []
+    var isAdult = false
     var unitSystem: UnitSystem = .imperial
 
     /// About 30 years ago, used when the user starts entering a birth date by hand.
@@ -124,7 +129,59 @@ struct OnboardingDraft: Equatable {
             return goalWeightProblem
         case .training:
             return nil
+        case .limits:
+            return limitsProblem
+        case .food:
+            return nil
+        case .agreement:
+            return isAdult ? nil : String(localized: "Confirm that you're 18 or older to continue.")
+        case .summary:
+            return makeProfile(startDate: .now) == nil
+                ? String(localized: "Some answers are missing. Go back and check each step.")
+                : nil
         }
+    }
+
+    private var limitsProblem: String? {
+        if let problem = Self.wholeNumberProblem(
+            text: doctorMinCaloriesText,
+            message: String(localized: "Enter calorie limits as whole numbers in kcal, or leave them blank.")
+        ) {
+            return problem
+        }
+        if let problem = Self.wholeNumberProblem(
+            text: doctorMaxCaloriesText,
+            message: String(localized: "Enter calorie limits as whole numbers in kcal, or leave them blank.")
+        ) {
+            return problem
+        }
+        if let minCalories = Self.wholeNumber(from: doctorMinCaloriesText),
+           let maxCalories = Self.wholeNumber(from: doctorMaxCaloriesText),
+           minCalories > maxCalories {
+            return String(localized: "Your calorie minimum can't be higher than your calorie maximum.")
+        }
+        if let problem = Self.wholeNumberProblem(
+            text: doctorSodiumText,
+            message: String(localized: "Enter the sodium limit as a whole number in mg, or leave it blank.")
+        ) {
+            return problem
+        }
+        return Self.wholeNumberProblem(
+            text: doctorMaxSessionText,
+            message: String(localized: "Enter the session limit as a whole number of minutes, or leave it blank.")
+        )
+    }
+
+    private static func wholeNumberProblem(text: String, message: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return wholeNumber(from: text) == nil ? message : nil
+    }
+
+    private static func wholeNumber(from text: String) -> Int? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let value = Int(trimmed), value > 0 else { return nil }
+        return value
     }
 
     private var goalWeightProblem: String? {
@@ -157,6 +214,12 @@ struct OnboardingDraft: Equatable {
         guard let goal, let sex, let birthDate, let heightCm, let weightKg else { return nil }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let bodyFat = bodyFatPercent
+        var limits = doctorLimits
+        limits.minCalories = Self.wholeNumber(from: doctorMinCaloriesText)
+        limits.maxCalories = Self.wholeNumber(from: doctorMaxCaloriesText)
+        limits.sodiumLimitMg = Self.wholeNumber(from: doctorSodiumText)
+        limits.maxSessionMinutes = Self.wholeNumber(from: doctorMaxSessionText)
+        limits.notes = doctorLimits.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         return UserProfile(
             name: trimmedName,
             sex: sex,
@@ -175,7 +238,7 @@ struct OnboardingDraft: Equatable {
             sessionMinutes: sessionMinutes,
             equipment: equipment,
             injuries: injuries,
-            doctorLimits: doctorLimits,
+            doctorLimits: limits,
             dietTags: dietTags,
             allergens: allergens,
             likedFoods: likedFoods,

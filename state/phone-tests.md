@@ -16,4 +16,9 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P10: Enter height 175 cm: the caption shows about 5 ft 9 in. Enter a height and weight near BMI 18.5 with Lose fat: it offers Choose Maintain and stops Continue.
 - [ ] P10: On Health, tap Connect Apple Health and allow access. Empty About you fields fill from Health, filled body fat says "From Apple Health", and the scale tip shows.
 - [ ] P10: Type a body fat number on About you, then connect Health: your typed number is kept and says "Your own estimate".
-- [ ] P10: On Training, change experience, days, session length, equipment and daily activity, go back and forward: answers stay. Continue is off on step 4 until steps 5 to 8 are added.
+- [ ] P10: On Training, change experience, days, session length, equipment and daily activity, go back and forward: answers stay.
+- [ ] P11: On Limits, pick a couple of injuries and set a doctor calorie cap, go back and forward: answers stay. Enter a calorie minimum above the maximum: Continue shows the plain error.
+- [ ] P11: On Food, pick diet tags and allergens, add two liked foods and remove one, go back and forward: they stay.
+- [ ] P11: On Agreement, the I agree button is off until "I'm 18 or older" is on. Tap Read the Terms of Use: the full terms open in a sheet and Done closes it.
+- [ ] P11: On Summary, daily targets and a three-line weight chart show, and a low doctor calorie cap is respected in the targets.
+- [ ] P11: Tap Start my plan: you land on Today. Close and reopen the app: onboarding is skipped and Today shows.

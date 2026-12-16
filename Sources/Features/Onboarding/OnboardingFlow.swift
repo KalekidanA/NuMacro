@@ -12,20 +12,43 @@ enum OnboardingStep: Int, CaseIterable {
     case aboutYou
     case health
     case training
+    case limits
+    case food
+    case agreement
+    case summary
 
-    /// The full onboarding has 8 steps. Steps 5 to 8 arrive next.
-    static let totalSteps = 8
+    static let totalSteps = allCases.count
 
     var number: Int { rawValue + 1 }
 }
 
 struct OnboardingFlow: View {
+    @Environment(AppModel.self) private var model
     @State private var draft = OnboardingDraft()
     @State private var step: OnboardingStep = .goal
     @State private var errorMessage: String?
 
     private var canAdvance: Bool {
-        OnboardingStep(rawValue: step.rawValue + 1) != nil
+        switch step {
+        case .agreement: draft.isAdult
+        default: true
+        }
+    }
+
+    private var primaryTitle: LocalizedStringKey {
+        switch step {
+        case .agreement: "I agree"
+        case .summary: "Start my plan"
+        default: "Continue"
+        }
+    }
+
+    private var primaryIcon: String {
+        switch step {
+        case .agreement: "checkmark"
+        case .summary: "play.fill"
+        default: "arrow.right"
+        }
     }
 
     var body: some View {
@@ -68,6 +91,14 @@ struct OnboardingFlow: View {
             HealthStep(draft: $draft)
         case .training:
             TrainingStep(draft: $draft)
+        case .limits:
+            LimitsStep(draft: $draft)
+        case .food:
+            FoodStep(draft: $draft)
+        case .agreement:
+            AgreementStep(draft: $draft)
+        case .summary:
+            SummaryStep(draft: $draft)
         }
     }
 
@@ -85,7 +116,7 @@ struct OnboardingFlow: View {
                         .buttonStyle(BackButtonStyle())
                         .accessibilityLabel(Text("Back"))
                 }
-                PrimaryButton("Continue", systemImage: "arrow.right", action: advance)
+                PrimaryButton(primaryTitle, systemImage: primaryIcon, action: advance)
                     .disabled(!canAdvance)
                     .opacity(canAdvance ? 1 : 0.45)
             }
@@ -109,10 +140,27 @@ struct OnboardingFlow: View {
             errorMessage = problem
             return
         }
+        if step == .summary {
+            finish()
+            return
+        }
         guard let next = OnboardingStep(rawValue: step.rawValue + 1) else { return }
         errorMessage = nil
         withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
             step = next
+        }
+    }
+
+    private func finish() {
+        let now = Date.now
+        guard let profile = draft.makeProfile(startDate: now) else {
+            errorMessage = String(localized: "Some answers are missing. Go back and check each step.")
+            return
+        }
+        do {
+            try model.completeOnboarding(profile, termsVersion: TermsDocument.version, now: now)
+        } catch {
+            errorMessage = String(localized: "We couldn't save your plan. Please try again.")
         }
     }
 }
@@ -236,6 +284,49 @@ struct SelectablePill: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Lays out chips on as many rows as they need, like words in a sentence.
+struct PillFlowLayout: Layout {
+    var spacing: CGFloat = Theme.Spacing.s
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var widestRow: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widestRow = max(widestRow, x - spacing)
+        }
+        let width = maxWidth.isFinite ? min(widestRow, maxWidth) : widestRow
+        return CGSize(width: width, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > bounds.width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
     }
 }
 

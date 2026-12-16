@@ -272,7 +272,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 - Kit details: save `bodyFatSource` with any body-fat value (typed = `selfEstimate`, from Apple Health = `smartScale`, DEXA or InBody report = `bodyScan`). Show heights with `cmToFeetAndWholeInches`. Goal weight is optional and must be on the goal's side of the current weight. Don't allow a goal weight under `18.5 * (heightCm / 100)^2` kg, or the Lose fat goal when current weight is already under it; say why in one kind sentence and suggest Maintain.
 - Done when: on the iPhone you can tap through steps 1 to 4 and go back without losing answers.
 
-#### [ ] P11 [DeepSeek] Onboarding, steps 5 to 8
+#### [x] P11 [DeepSeek] Onboarding, steps 5 to 8
 - Files: `LimitsStep.swift`, `FoodStep.swift`, `AgreementStep.swift`, `SummaryStep.swift`, `Sources/Resources/terms-of-use.md` (copy of `legal/terms-of-use.md`).
 - Steps: Limits (injuries, doctor limits), Food (diet tags, allergens, liked foods), Agreement (two-sentence summary from `context/05-coaching-voice.md`, link opens bundled Terms, "I'm 18 or older" toggle, "I agree" button; store terms version and date), Summary (targets and mini three-path chart from the entry points in 2.7, "Start my plan"). Save with `model.completeOnboarding`. If it throws, show a short error and let them try again.
 - Done when: finishing onboarding lands on Today, and relaunching the app skips onboarding.
