@@ -1,4 +1,0 @@
-module NuMacroKit {
-header "NuMacroKit-Swift.h"
-export *
-}
