@@ -10,5 +10,7 @@ Add "build now" to an idea if you want it done now instead of saved for later.
 - [ ] Units (build now): choose imperial (lb, ft/in) or metric (kg, cm) during onboarding and change it any time in Settings, before Milestone 3. (planned as P13b in state/plan.md)
 
 ## Done
+- [x] Today and Progress hero: the goal line under the title ("Add size and strength with a small food surplus.") was half hidden by the sheet that overlaps the hero. (fixed 2026-12-17: `HeroHeader` takes `overlap` and lifts its text by it; Today and Progress pass `Theme.Radius.sheet`. Not compiled in the cloud.)
+- [x] Progress chart: the orange fill spilled out of the chart card down to the tab bar, because it filled from 0 kg. (fixed 2026-12-17: the fill starts at the bottom of the visible range and the plot is clipped; Your pace is drawn on top of Full plan so the orange line shows when they match, `ThreePathChart.swift`. Not compiled in the cloud.)
 - [x] Onboarding Goal step: the Build muscle description showed only the top half of the line, cut off by the bottom of its card. (fixed 2026-12-17: choice cards now take the full width and report their full wrapped height, `OnboardingChoice` in `Sources/Features/Onboarding/OnboardingFlow.swift`. Not compiled in the cloud; the next Mac build checks it.)
 - [x] Milestone 2 phone test (2026-12-17): Kal says the app looks and works great on the iPhone.

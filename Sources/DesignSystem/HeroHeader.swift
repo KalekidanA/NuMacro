@@ -8,19 +8,24 @@ struct HeroHeader: View {
     var badge: LocalizedStringKey?
     var imageName: String?
     var height: CGFloat
+    /// How much of the hero's bottom edge a sheet covers (screens pull the sheet up by `Theme.Radius.sheet`).
+    /// The text is lifted by this much so the subtitle is never hidden under the sheet.
+    var overlap: CGFloat
 
     init(
         title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
         badge: LocalizedStringKey? = nil,
         imageName: String? = nil,
-        height: CGFloat = 300
+        height: CGFloat = 300,
+        overlap: CGFloat = 0
     ) {
         self.title = title
         self.subtitle = subtitle
         self.badge = badge
         self.imageName = imageName
         self.height = height
+        self.overlap = overlap
     }
 
     var body: some View {
@@ -56,7 +61,7 @@ struct HeroHeader: View {
                 }
             }
             .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.bottom, Theme.Spacing.xl)
+            .padding(.bottom, Theme.Spacing.xl + overlap)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(height: height)

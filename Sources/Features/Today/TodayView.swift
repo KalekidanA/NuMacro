@@ -35,7 +35,8 @@ private struct TodayScreen: View {
                     title: LocalizedStringKey(viewModel.goalTitle),
                     subtitle: LocalizedStringKey(viewModel.goalDetail),
                     badge: "Day \(viewModel.dayNumber)",
-                    height: 320
+                    height: 320,
+                    overlap: Theme.Radius.sheet
                 )
                 sheetContent
             }

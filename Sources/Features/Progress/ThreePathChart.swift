@@ -18,9 +18,11 @@ struct ThreePathChart: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             Chart {
                 ForEach(points, id: \.week) { point in
+                    // Fill only from the bottom of the visible range, not from 0 kg, so it stays inside the chart.
                     AreaMark(
                         x: .value("Week", Double(point.week)),
-                        y: .value("Weight", point.yourPaceKg)
+                        yStart: .value("Weight", yDomain.lowerBound),
+                        yEnd: .value("Weight", point.yourPaceKg)
                     )
                     .foregroundStyle(
                         LinearGradient(
@@ -43,19 +45,19 @@ struct ThreePathChart: View {
 
                     LineMark(
                         x: .value("Week", Double(point.week)),
-                        y: .value("Weight", point.yourPaceKg),
-                        series: .value("Path", "Your pace")
-                    )
-                    .foregroundStyle(Theme.accent)
-                    .lineStyle(StrokeStyle(lineWidth: 3))
-
-                    LineMark(
-                        x: .value("Week", Double(point.week)),
                         y: .value("Weight", point.fullPlanKg),
                         series: .value("Path", "Full plan")
                     )
                     .foregroundStyle(Theme.positive)
                     .lineStyle(StrokeStyle(lineWidth: 3))
+
+                    LineMark(
+                        x: .value("Week", Double(point.week)),
+                        y: .value("Weight", point.yourPaceKg),
+                        series: .value("Path", "Your pace")
+                    )
+                    .foregroundStyle(Theme.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 3)) // drawn last so it stays on top of Full plan
                 }
 
                 if let last = points.last {
@@ -109,7 +111,11 @@ struct ThreePathChart: View {
                     }
                 }
             }
+            .chartPlotStyle { plot in
+                plot.clipped()
+            }
             .frame(height: 230)
+            .clipped()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Weight path chart"))
             .accessibilityValue(Text(accessibilitySummary))

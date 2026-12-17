@@ -37,7 +37,8 @@ struct ProgressTab: View {
             title: "Progress",
             subtitle: LocalizedStringKey(model.profile?.goal.detail ?? String(localized: "Your weight path.")),
             badge: "Day \(dayNumber)",
-            height: 300
+            height: 300,
+            overlap: Theme.Radius.sheet
         )
     }
 

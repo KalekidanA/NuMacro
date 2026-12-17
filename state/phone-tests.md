@@ -35,3 +35,5 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [x] P13: Settings > About: Terms of Use opens in a sheet and Done closes it. How NuMacro calculates shows the formulas.
 - [x] P13: Settings > Delete all data shows the confirmation saying Apple Health data stays there. Confirm: the app returns to onboarding, and Apple Health still has your old weights.
 - [ ] Onboarding fix: on Goal, every choice card shows its whole description (Build muscle wraps to two full lines). Also try with a larger text size in iPhone Settings > Display & Brightness > Text Size.
+- [ ] Hero fix: on Today and Progress, the goal line under the big title shows in full, above the dark sheet.
+- [ ] Chart fix: on Progress, the orange fill stays inside the Weight path card (nothing below the legend or behind the tab bar), and the orange Your pace line is visible.
