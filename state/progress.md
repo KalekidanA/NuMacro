@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. P13c, P14 and P19 to P20 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food) is planned (P21). P13c, P14 and P19 to P20 wait for Kal's phone test.
 
 ## Next
-STOP for the phone test of P13c, P14 and P19 to P20 (`state/phone-tests.md`). Then P21 [Claude] Plan Milestone 4: run `claude`, or `caffeinate -i ./scripts/autobuild.sh --go`.
+P21b [Claude] Food data, types and search: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P20: 133 Kit tests and 73 app tests pass, no code warnings. Workouts save to Apple Health, strength paths on Progress, Milestone 3 fixes. Saving to the real Apple Health is only checked by the phone test.
+P21 was planning only, so no code changed and nothing was built. Before that, P20: 133 Kit tests and 73 app tests pass, no code warnings. Workouts save to Apple Health, strength paths on Progress, Milestone 3 fixes. Saving to the real Apple Health is only checked by the phone test.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -74,6 +74,15 @@ P20: 133 Kit tests and 73 app tests pass, no code warnings. Workouts save to App
   - Fixed: a first set that can be estimated no longer counts as a record, and the summary counts only planned exercises as done.
   - Added: "Skip this exercise today" under This hurts. Without a safe replacement there was no way past the exercise.
   - Decided: losing fat without a goal weight stops at BMI 18.5 with the goal-reached card (Maintain or a new goal, no Keep going).
+
+- 2026-12-16 P21: Milestone 4 design is in plan 2.9, phases P21b to P25. Choices behind it:
+  - Foods ship as a JSON file searched in memory, not SQLite. A trial with 5,200 real USDA foods took 1.5 MB and 0.5 ms per search on the Mac.
+  - USDA's survey foods (FNDDS) are the main source, because they are foods as eaten with household portions. A short list of raw and dry ingredients comes from SR Legacy. About 300 everyday foods get friendly names and come first, because plain search put "Egg burrito" before eggs.
+  - Barcode lookups send only the barcode, the app name and its version. Open Food Facts also asks apps for a contact address. None is sent; Kal can choose a public one before launch.
+  - A day under 60% of its calorie target counts as an unfinished log and is left out, so half-logged days can't lower anyone's calories.
+  - With 10 logged days in 14, the weekly check uses real intake (at most 150 kcal a week). Otherwise it works from weight only, as now.
+  - The on-device model only splits "two eggs and toast" into items. Calories always come from the food data, and nothing is logged before the user confirms.
+  - P21 split into P21b data, P21c storage; P22 into P22 and P22b; P24 into P24 and P24b.
 
 ## Known issues
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.

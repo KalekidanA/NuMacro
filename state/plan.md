@@ -59,7 +59,7 @@ NuMacro/
 | Storage | SwiftData (user logs and choices only) | Plans and targets are recalculated, never stale |
 | Health and scales | HealthKit with background delivery | RENPHO, Withings, Eufy and most smart scales already write weight and body-fat % to Apple Health. Direct Bluetooth scale protocols are proprietary and fragile, so Health is the reliable "direct" path |
 | Workouts | HealthKit workout write; read steps and active energy | Credit for activity outside the gym |
-| Food database | Bundled USDA FoodData Central subset (a few thousand common foods, public domain) in SQLite | Fast, offline search |
+| Food database | Bundled USDA FoodData Central subset (about 5,300 foods, public domain) as JSON, searched in memory (2.9) | Fast, offline search with no database code |
 | Barcodes | VisionKit `DataScannerViewController` + Open Food Facts lookup (free, no key), cached locally | Only network call in the app; works offline after a scan is cached |
 | Scans, PDFs, photos | PDFKit + Vision text recognition (document mode) | Reads DEXA/InBody/lab reports on-device |
 | Understanding text | Apple Foundation Models (on-device, iOS 26) with structured output | Turns recognized report text into fields, and "two eggs and toast" into food entries. Free, private, no API key. Numbers are always checked by the Kit and confirmed by the user |
@@ -133,7 +133,7 @@ Every main progress chart (weight or body composition toward the goal, and key s
 | Current weight | `TrendWeight.latest(from:calendar:)?.kg`, else `profile.startWeightKg` |
 | Daily targets | `Targets.make(profile:weightKg:offsetKcal:on:calendar:)`, offset = newest AdjustmentRecord's `offsetKcal`, else 0 |
 | Weekly check | `WeeklyCheck.run(profile:samples:currentOffsetKcal:lastAdjustedWeekIndex:today:calendar:)`. Save an AdjustmentRecord (week from `WeeklyCheck.weekIndex`) only when `reason.completesWeek` is true, and always save the returned offset |
-| Weight chart | `ThreePathProjection.make(profile:samples:targets:adherence:today:calendar:)`, adherence from `AppModel.trainingAdherence(on:)` (workouts only until P25 adds food) |
+| Weight chart | `ThreePathProjection.make(profile:samples:targets:adherence:today:calendar:)`, adherence from `AppModel.trainingAdherence(on:)` (workouts only until P24 adds food) |
 | Strength chart | `StrengthProjection.make(...)`, through `AppModel.strengthLifts(on:)` |
 | Goal weight reached | `GoalReached.check(profile:samples:today:calendar:)` |
 | Height in feet | `UnitConverter.cmToFeetAndWholeInches(_:)` |
@@ -146,7 +146,7 @@ Changing the goal restarts the plan: `startDate` = today, `startWeightKg` = curr
 | ProfileRecord | `profileJSON: Data` (encoded UserProfile), `termsVersion: String`, `termsAcceptedAt: Date`, `createdAt: Date`, `updatedAt: Date` |
 | WeightRecord | `date: Date`, `kg: Double`, `source: String` (WeightSource raw), `healthKitUUID: String?` (unique when set) |
 | AdjustmentRecord | `weekIndex: Int` (unique), `offsetKcal: Int`, `reason: String`, `createdAt: Date` |
-Later milestones add their own models in their planning phase (workouts and swaps in P19, food entries in P21, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
+Later milestones add their own models in their planning phase (workouts and swaps in P19, food entries in P21c, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
 
 **App layer (built in P08).** `AppModel` (`Sources/App/AppModel.swift`) is the only place that reads or writes SwiftData, Apple Health and the weekly check. Screens get it with `@Environment(AppModel.self)` and never use `@Query`, `ModelContext` or HealthKit.
 | Need | Use on `AppModel` |
@@ -269,6 +269,90 @@ Start, deload and reduced loads (lines 1, 2, 3 and 5) round to the nearest load 
 All dates default to now. Calls that save can throw: show a short error and let the user try again. Unsafe swaps are ignored.
 
 The next workout is the day after the last finished one, whatever the date, so a missed day never creates a backlog. If the number of days changes, use the index modulo the new count.
+
+### 2.9 Food design (set in P21, implemented in P21b to P25)
+**Where food data comes from**
+| Source | Used for | Notes |
+|---|---|---|
+| USDA FNDDS 2021-2023 (`FoodData_Central_survey_food_json_2024-10-31.zip`, 4 MB) | About 5,200 foods as eaten, with household portions | Public domain (CC0). Every food has calories, protein, carbs, fat, fiber, sugar, saturated fat and sodium |
+| USDA SR Legacy (`FoodData_Central_sr_legacy_food_json_2018-04.zip`, 13 MB) | Only a hand-picked list of raw and dry ingredients people weigh before cooking (raw chicken breast, dry rice, dry pasta, flour, dry lentils) | Same license. FNDDS mostly lacks these. Some values can be missing |
+| Open Food Facts | Packaged foods by barcode, one lookup per scan | Open Database License: credit it in About, never merge it into the bundled file |
+
+Both USDA files are under `https://fdc.nal.usda.gov/fdc-datasets/`. The app never downloads them.
+
+**Bundled file, not SQLite.** `NuMacroKit/Sources/NuMacroKit/Resources/foods.json`, built by hand with `scripts/foods/build_foods.py` (Python standard library only, not part of the app build) and committed. Tested in P21 on the Mac with 5,200 foods: 1.5 MB, about 0.1 s to load, 0.5 ms per search in memory. So SQLite adds nothing, and the Kit stays Foundation only. Load it off the main thread.
+
+**Build rules** (`build_foods.py`)
+1. Leave out FNDDS categories starting with `Baby`, `Formula` or `Human milk`, names starting with `Infant` or `Baby Toddler`, names with `as ingredient`, `for use with`, `for use on` or `school`, and foods missing any of the four main values.
+2. Nutrient numbers, per 100 g: 208 kcal, 203 protein, 205 carbs, 204 fat, 291 fiber, 269 sugar, 606 saturated fat, 307 sodium (mg). Missing optional values stay `null`, never 0.
+3. Name: remove `, NFS` and `, NS as to ...` (up to the next comma), and collapse double spaces. When two foods end up with the same name, keep the first by fdcId. Search words: the food's "Additional Description" attributes.
+4. Portions: drop labels with `Quantity not specified`, `Guideline`, `yields`, `cubic inch`, `surface inch` or `NFS`. Remove a leading `1 ` from labels. The `Quantity not specified` grams are the usual serving: move the portion within 0.6 g of it to the front, or add `serving` with those grams in front. A food never has an empty portion list (last resort: `100 g`).
+5. `scripts/foods/common_foods.csv` (`fdcId,name,words`): about 300 everyday foods with a friendly name and extra search words ("Egg, boiled"; "Cola" with `coke pepsi soda`; "Tofu"; "Oatmeal" with `oats porridge`). These get `isCommon`. Without this list, "egg" finds "Egg burrito" first and plain tofu isn't found under its own name.
+6. `scripts/foods/raw_foods.csv` (same columns): about 120 SR Legacy ingredients. Names say `raw` or `dry`, because raw and cooked weights differ a lot.
+7. Sorted by id, so the same input always gives the same file.
+
+**Types** (`NuMacroKit/Sources/NuMacroKit/Nutrition/`, all `public`, `Codable`, `Sendable`, `Equatable`)
+- `Nutrients`: `kcal`, `protein`, `carbs`, `fat` (Double, g), `fiber`, `sugar`, `saturatedFat`, `sodiumMg` (`Double?`, nil = unknown). `scaled(by:)`, `+` (unknown counts as 0 in a sum) and `.zero`. Round only when showing.
+- `FoodPortion`: `label`, `grams`. `FoodAmount`: `quantity: Double`, `portion: FoodPortion`, `grams` = quantity x portion grams.
+- `Food`: `id: String` (`usda:<fdcId>`, `barcode:<13 digits>`, `custom:<uuid>`), `name`, `brand: String?`, `per100g: Nutrients`, `portions: [FoodPortion]`, `searchWords`, `isCommon`, `isLiquid`, `allergens: [Allergen]?` (nil = not known). `defaultAmount` = 1 x the first portion. `amountChoices` = its portions, then `g` (1) and `oz` (28.35), or `ml` (1) and `fl oz` (29.57) when `isLiquid`. Only barcode foods measured in ml are liquid, and 1 ml counts as 1 g. `nutrients(for: FoodAmount)`.
+- `Meal`: breakfast, lunch, dinner, snack. `Meal.suggested(at:calendar:)`: 4:00 to 10:59 breakfast, 11:00 to 15:59 lunch, 17:00 to 21:59 dinner, anything else snack.
+- `FoodEntry`: `id: UUID`, `loggedAt: Date`, `meal`, `name`, `food: Food?` (its own copy, nil for quick add), `amount: FoodAmount?`, `nutrients` (saved, so history never changes), `target: DayTarget`. `DayTarget`: `calories`, `proteinGrams` on that day.
+- `DayIntake`: `day: Date`, `kcal`, `proteinGrams`, `target: DayTarget` (from that day's last entry).
+
+**Search** (`FoodSearch(foods:)`, then `results(for:limit:) -> [Food]`; the index is built once)
+- Words: lowercased, no accents, split on anything that isn't a letter or number. Simple plurals on both sides: over 4 letters `ies` becomes `y` and `oes` becomes `o`; over 3 letters a last `s` goes, except `ss` and `us`. Ignore with, and, or, of, in, a, the.
+- A food matches when every query word is a word in its name, a search word, or the start of a name word. For common foods, search words count as name words.
+- Order: fewest query words matched only by a search word or a word start; common first; first name word starts with a query word; fewest name words; name; id.
+
+**Barcode rules** (`Barcode.normalized(_:)`, `OpenFoodFactsParser`, both in the Kit)
+- Codes are digits only, with a valid check digit. 12 digits get a leading 0. UPC-E (8 digits, from the UPC-E scanner type) expands to UPC-A first: `04252614` is `042100005264`. EAN-8 stays 8 digits, so food ids are `barcode:` plus 8 or 13 digits.
+- `GET https://world.openfoodfacts.org/api/v2/product/<code>?fields=code,product_name,brands,quantity,product_quantity_unit,serving_size,serving_quantity,serving_quantity_unit,nutriments,allergens_tags`. Header `User-Agent: NuMacro/<app version>`, with no personal details. 10 second timeout. One request per scan, never while typing, never repeated by itself.
+- `status` 0 means not found, and it can come with HTTP 200 or 404. Numbers can arrive as numbers or text.
+- Use the `_100g` values: `energy-kcal_100g`, else `energy-kj_100g` / 4.184, `proteins_100g`, `carbohydrates_100g`, `fat_100g`, `fiber_100g`, `sugars_100g`, `saturated-fat_100g`, `sodium_100g` (in grams, so x 1000 for mg). Ignore `nutriments_estimated`. Calories over 900, a main value over 100 g, or a main value missing means incomplete: open the custom food form with what is known. Zero is a real value (diet cola).
+- Portions: `serving` with `serving_quantity` when it is over 0, then `100 g` or `100 ml`. Liquid when `serving_quantity_unit` or `product_quantity_unit` is `ml`.
+- Allergens: milk = dairy, nuts = treeNut, peanuts = peanut, eggs = egg, soybeans = soy, gluten, fish, crustaceans and molluscs = shellfish, sesame-seeds = sesame (all with the `en:` prefix). Missing or empty means not known. Never say a food is free from something.
+
+**Days and adherence** (`Intake`, in the Kit)
+- A day is **logged** when its calories are at least 60% of its target. Less is probably an unfinished log, so it counts neither for nor against anyone. Today never counts until it's over.
+- A logged day is **near target** when calories are within 10% or 150 kcal of the target, whichever is more. **Protein met** is at least 90% of the target.
+- `Intake.nearDaysLast7`: over the 7 full days before today. Nil with fewer than 5 logged days, else near / logged x 7, rounded.
+- `Intake.adherence`: near / logged over the last 28 full days since the plan started, nil with fewer than 7 logged days. The weight chart uses the average of food and workout adherence, or whichever exists. Strength keeps workouts only.
+
+**Adaptive expenditure** (`ExpenditureEstimator`, runs inside `WeeklyCheck.run`)
+- Needs 10 logged days in the last 14 full days since the plan started, the observed 14-day rate, and the same 4 weigh-ins a week as today's check. Otherwise the weight-only check from 2.3 runs as before, now with `nearDaysLast7`.
+- Observed expenditure = average calories of the logged days - observed kg per week x 1,100.
+- Gap = observed - (formula TDEE + current offset). Under 50 kcal: no change, `onTrack`. Otherwise the offset moves half the gap, rounded to 10, at most 150 a week, and stays within -600 to 600. Reasons: new `expenditureHigher` and `expenditureLower`. If a floor or doctor limit keeps calories the same, save the offset and say `atSafeLimit`.
+- The offset already means "correction to the expenditure estimate" in `Targets`, so floors, doctor limits and projections need no change. The "eat the plan first" gate isn't needed here, because real intake is already in the math.
+- Exact: TDEE 2,400, offset 0, intake 2,200, -0.35 kg a week gives observed 2,585 and offset 90. Intake 2,000 and no weight change gives -150 (capped). Intake 2,360 and no change stays 0.
+
+**Storage** (built in P21c)
+| Model | Fields |
+|---|---|
+| FoodEntryRecord | `id: UUID` (unique), `dayKey: Int` (like 20261216, from the user's calendar when logged, so travel never moves a meal to another day), `loggedAt: Date`, `payload: Data` (encoded FoodEntry) |
+| SavedFoodRecord | `foodID: String` (unique), `isFavorite: Bool`, `savedAt: Date`, `payload: Data` (encoded Food). Holds favorites, scanned foods and custom foods |
+
+Only the last 60 days of entries stay in memory; older days are read when opened. Saving food reloads food only, and saving anything else doesn't reload food.
+
+**App layer** (`Sources/App/AppModel+Food.swift`, built in P21c unless noted)
+| Need | Use on `AppModel` |
+|---|---|
+| Load the bundled foods (off the main thread, safe to call often), ready yet | `loadFoods() async`, `foodsAreReady` |
+| Search bundled, scanned and custom foods | `searchFoods(_:)`, up to 50 |
+| A day's entries and sum | `foodEntries(on:)` (oldest first), `foodTotals(on:) -> Nutrients` |
+| Calories and protein left, negative when over | `caloriesLeft(on:)`, `proteinLeft(on:)` |
+| Log, quick add | `logFood(_:amount:meal:on:)`, `quickAdd(name:nutrients:meal:on:)` |
+| Change amount or meal, delete, undo a delete | `updateEntry(_:amount:meal:)`, `deleteEntry(_:)`, `restoreEntry(_:)` |
+| Recents (last 60 days, newest first, once each, with the last amount) | `recentFoods() -> [RecentFood]` (`food`, `amount`), up to 30 |
+| Favorites | `favoriteFoods`, `isFavorite(_:)`, `setFavorite(_:_:)` |
+| Save a custom food | `saveFood(_:)` |
+| Food for a barcode: saved first, then online (P23) | `food(barcode:) async throws -> BarcodeResult` (`found(Food)`, `incomplete(FoodDraft)`, `notFound`) |
+| Days for the weekly check and charts (P24) | `intakeDays(on:)`, `planAdherence(on:)` |
+| Weekly check-in, and closing it (P24) | `weeklyCheckIn(on:) -> WeeklyCheckIn?`, `markCheckInSeen()` |
+| Describe a meal (P24b) | `canDescribeMeals`, `describeMeal(_:) async throws -> [DescribedMatch]` |
+
+Food data isn't written to Apple Health in this milestone.
+
+**Tone on food screens:** going over is a number, not a failure. "120 over", in the secondary text color, never red. No good or bad foods.
 
 ## 3. Screens
 - **Onboarding** (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
@@ -493,14 +577,96 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 - Done when: tests pass, the app builds with zero warnings, and the review notes are under Decisions in `state/progress.md`.
 
 ### Milestone 4: Food logging and adaptive targets
-- [ ] P21 [Claude] Plan Milestone 4: food database pipeline (USDA subset to SQLite), food log data model, expand P22 to P25. Food adherence (days near targets) joins workout adherence in `ThreePathProjection.make` in P25. (STOP: phone test first)
-- [ ] P22 [DeepSeek] Food search, quick add, recents and favorites.
-- [ ] P23 [DeepSeek] Barcode scanning + Open Food Facts lookup with cache.
-- [ ] P24 [Claude] "Describe your meal" with Apple Foundation Models (manual fallback) + adaptive expenditure estimator.
-- [ ] P25 [DeepSeek] Weekly check-in screen + adherence feeding the adjuster.
+Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests never use the network.
+
+#### [x] P21 [Claude] Plan Milestone 4 (STOP: phone test first)
+- Food data checked against the real USDA files and Open Food Facts, design in 2.9, P21b to P25 written out.
+
+#### [ ] P21b [Claude] Food data, types and search
+- Files: `scripts/foods/build_foods.py`, `common_foods.csv`, `raw_foods.csv`, `NuMacroKit/Sources/NuMacroKit/Resources/foods.json`, `NuMacroKit/Sources/NuMacroKit/Nutrition/Nutrients.swift`, `Food.swift`, `FoodEntry.swift`, `Meal.swift`, `FoodCatalog.swift`, `FoodSearch.swift`, `NuMacroKit/Tests/NuMacroKitTests/FoodCatalogTests.swift`, `FoodSearchTests.swift`, `NutrientsTests.swift`, `state/plan.md`.
+- Steps:
+  1. Write the script from 2.9 "Build rules". It takes the two downloaded zips as arguments, prints how many foods it kept, and stops with an error on a CSV id that isn't in the data. Downloads stay outside the repo.
+  2. Pick the common and raw foods. Cover every WWEIA group people eat often, and check names by searching for them.
+  3. Write the types, `FoodCatalog.load() throws -> [Food]` and `FoodCatalog.problems(in:)`: unique ids; name not empty; no em-dash; calories 0 to 902; protein, carbs and fat 0 to 100 each and at most 105 together; portions not empty and over 0 g. Then `FoodSearch`.
+  4. Correct 2.9 and the later phases if a detail changed.
+- Tests: `problems` is empty; 5,000 or more foods; about 300 common; 2 eggs (50 g each, 143 kcal per 100 g) are 143 kcal; unknown sodium stays unknown on one food and counts as 0 in a sum; `egg`, `eggs`, `chicken breast`, `rice`, `oats`, `salmon`, `tofu`, `milk`, `banana`, `coke` and `broc` each give a common food first; word order doesn't matter (`white rice`, `rice white`); the same query twice gives the same list; meal suggestions at 4:00, 11:00, 16:00, 17:00 and 22:00.
+- Done when: Kit tests pass, the app still builds, and `foods.json` is under 2.5 MB.
+
+#### [ ] P21c [Claude] Save the food log and connect it to AppModel
+- Files: `Sources/Store/FoodEntryRecord.swift`, `SavedFoodRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+Food.swift`, `AppModel.swift`, `PreviewData.swift` (a sample day of food), `Tests/FoodModelTests.swift`.
+- Steps: build 2.9 "Storage" and every "App layer" call not marked with a later phase. `deleteAllData` also clears both models. A goal change keeps both. Check that a database saved before this phase still opens.
+- Tests: an entry survives a relaunch; its numbers stay the same when the saved food changes later; totals add up; an entry logged at 23:30 stays on its day after the time zone changes; editing the amount rescales; delete then restore gives the same entry; recents show each food once with the last amount; favorites survive a relaunch; delete all data clears everything.
+- Done when: app and Kit tests pass and the app builds with zero warnings.
+
+#### [ ] P22 [DeepSeek] Eat tab, quick add and food on Today
+- Files: `Sources/Features/Eat/EatView.swift`, `MealSection.swift`, `QuickAddSheet.swift`, `FoodText.swift` (titles for meals, text for amounts and nutrients), `Sources/App/RootView.swift`, `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `Tests/FoodTextTests.swift`, `Tests/TodayViewModelTests.swift`.
+- Steps:
+  1. Add the Eat tab between Train and Progress (`fork.knife` symbol).
+  2. Eat: hero with calories left, a `ProgressBar` each for calories, protein, carbs and fat (eaten of target), then the four meals with their entries and a calorie sum. Arrows change the day, never past today. Call `loadFoods()` in `.task`.
+  3. Primary button "Log food". Until P22b it opens quick add. Empty day: "Nothing logged yet. Start with your next meal."
+  4. Quick add: calories (needed), protein, carbs, fat and a name (optional, default "Quick add"), meal pre-set with `Meal.suggested`. Accept 0 to 5,000 kcal and 0 to 500 g, with a plain error otherwise.
+  5. Swipe an entry to delete, with an "Undo" row for 5 seconds that calls `restoreEntry`.
+  6. Today: the Calories and Protein tiles show what is left, with the target in the caption. After the weigh-in and a finished workout, "Log food" becomes the primary button; before that it's a quiet row. Both switch to the Eat tab. Keep the rule of one primary action.
+- Tests: amount text (`2 x cup, cooked`, `150 g`); "left" and "over" text; quick add limits; Today's primary action in each state.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: quick add a meal and see Eat and Today change; delete and undo; yesterday's log opens.
+
+#### [ ] P22b [DeepSeek] Food search, portions, recents and favorites
+- Files: `Sources/Features/Eat/AddFoodView.swift`, `AddFoodViewModel.swift`, `PortionSheet.swift`, `CustomFoodSheet.swift`, `EatView.swift`, `Sources/Features/Settings/AboutView.swift`, `Tests/AddFoodViewModelTests.swift`.
+- Steps:
+  1. "Log food" now opens `AddFoodView`: a search field with the keyboard open, the meal at the top (can be changed), and before typing Favorites, then Recents. Each row shows name, brand, amount and calories. Quick add is a quiet button here.
+  2. Search with `searchFoods` as the user types. Loading state until `foodsAreReady`. No result: "No match for ..." with "Quick add" and "Create a food".
+  3. Tapping a food opens `PortionSheet`: quantity (typing and steppers of 0.5, or 10 for g and ml) and a portion picker from `amountChoices`. Calories and macros change live. A star sets the favorite. The primary button is "Log". A recent food starts with its last amount, others with `defaultAmount`. Quantity is over 0 and at most 5,000 g in total.
+  4. A + on recent and favorite rows logs the shown amount with one tap, with a haptic and "Logged".
+  5. Tapping an entry on Eat opens the same sheet to change the amount or meal ("Save"). Quick add entries open the quick add form filled in.
+  6. `CustomFoodSheet`: name, serving size in g, and calories, protein, carbs and fat per serving, saved per 100 g with `saveFood`, then `PortionSheet`.
+  7. About: "Food data: USDA FoodData Central."
+- Tests: search results follow the typed text; changing portion and quantity gives the right calories; a recent food starts with the last amount; a custom food with 30 g and 120 kcal is 400 kcal per 100 g; one tap logs once.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: search, change the portion and log; log a recent with one tap; favorites stay after a relaunch; create a food and find it in search.
+
+#### [ ] P23 [DeepSeek] Barcode scanning and Open Food Facts
+- Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/Barcode.swift`, `OpenFoodFactsParser.swift`, `NuMacroKit/Tests/NuMacroKitTests/BarcodeTests.swift`, `OpenFoodFactsParserTests.swift`, `Sources/FoodLookup/BarcodeLookup.swift`, `OpenFoodFactsClient.swift`, `Sources/App/AppModel+Food.swift`, `AppModel.swift` (takes the lookup in its init, like `health`), `NuMacroApp.swift`, `Sources/Features/Eat/BarcodeScannerView.swift`, `AddFoodView.swift`, `CustomFoodSheet.swift`, `PortionSheet.swift`, `Sources/Features/Settings/AboutView.swift`, `project.yml` (camera sentence), `Tests/BarcodeModelTests.swift`.
+- Steps:
+  1. Kit: `Barcode.normalized` and `OpenFoodFactsParser.parse(_ data: Data, code: String) throws -> BarcodeResult` from 2.9 "Barcode rules". Test with small JSON texts written in the test file.
+  2. `protocol BarcodeLookup: Sendable { func product(code: String) async throws -> Data }`. `OpenFoodFactsClient` uses `URLSession`. Tests use a fake.
+  3. `food(barcode:)`: a saved food answers without the network. Otherwise look it up, save a found food, return the result.
+  4. `BarcodeScannerView` wraps `DataScannerViewController` (ean13, ean8, upce; one item at a time). Stop scanning after the first valid code, with a haptic. Always offer "Type the number", which is the only way in when the scanner isn't supported or the camera is off.
+  5. Found: `PortionSheet`. Incomplete: `CustomFoodSheet` filled in, with "Some values are missing. Check the label." Not found: "Not in the database yet" with "Create a food", which saves it under the barcode. No network: "Can't look this up offline" with "Try again" and "Quick add".
+  6. `PortionSheet`: when `allergens` shares something with the profile, one line "Contains milk" (the names). Nothing about foods without allergen data.
+  7. Camera sentence in `project.yml`: "NuMacro uses the camera to scan food barcodes and body-scan reports. Pictures stay on your phone." About: "Packaged food data: Open Food Facts, under the Open Database License", linking to openfoodfacts.org. Also one line that a scan sends the barcode number there.
+- Tests: the UPC-E example in 2.9; a wrong check digit is refused; `012000161155` becomes `0012000161155`; 0.0428 g sodium is 42.8 mg; only kJ given is converted; numbers as text work; all zeros is a real food; a missing protein value is incomplete; status 0 is not found; a second scan of the same code doesn't call the lookup.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: scan a product and log it; scan it again in Airplane Mode; deny the camera and type the number.
+
+#### [ ] P24 [Claude] Adaptive expenditure, food adherence and check-in data
+- Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/Intake.swift`, `NuMacroKit/Sources/NuMacroKit/Energy/ExpenditureEstimator.swift`, `WeeklyCheck.swift`, `WeeklyAdjuster.swift`, `WeeklyCheckIn.swift`, `Sources/App/AppModel.swift`, `AppModel+Food.swift`, `Sources/Features/Progress/` (weight chart adherence only), `Sources/Features/Today/TodayViewModel.swift` (notes for the two new reasons), `Sources/Features/Settings/HowItWorksView.swift`, tests.
+- Steps:
+  1. `Intake` and `ExpenditureEstimator` from 2.9. `WeeklyCheck.run` takes `intake: [DayIntake] = []` in place of `adherentDaysLast7` and picks the estimator or the weight-only check.
+  2. `AppModel.runWeeklyCheck` passes `intakeDays`. The weight chart uses `planAdherence(on:)`, strength keeps `trainingAdherence(on:)`.
+  3. `WeeklyCheckIn`: `weekNumber`, `workoutsDone`, `workoutsPlanned`, `daysLogged`, `daysNearCalories`, `daysProteinMet`, `kgPerWeek: Double?`, `reason`, `caloriesBefore`, `caloriesNow`. It covers the 7 full days before the newest saved weekly check. `weeklyCheckIn(on:)` is nil once seen, when the check is over 7 days old, or with no check yet. The seen mark is in `UserDefaults` and is removed by delete all data and by a goal change.
+- Tests: the three exact examples in 2.9; 9 logged days fall back to the weight-only check; a 500 kcal day is left out; two weeks in a row move toward the truth and stop; calories never go under the floor or over a doctor cap; without food logs every existing weekly check test still passes unchanged.
+- Done when: app and Kit tests pass and the app builds with zero warnings.
+
+#### [ ] P24b [Claude] Describe your meal
+- Files: `Sources/Intelligence/MealDescriber.swift`, `NuMacroKit/Sources/NuMacroKit/Nutrition/DescribedMeal.swift`, `Sources/App/AppModel+Food.swift`, `AppModel.swift`, `Sources/Features/Eat/DescribeMealSheet.swift`, `AddFoodView.swift`, tests.
+- Steps:
+  1. `MealDescriber` sits behind a protocol, so tests use a fake. It uses Apple Foundation Models with a `@Generable` list of items: `food`, `quantity`, `unit`. The model only splits the text. It never gives calories.
+  2. Kit: `DescribedMeal.match(_:in:)` finds each item with `FoodSearch`. Unit to amount: g, oz and ml directly; else a portion whose label contains the unit; else quantity x `defaultAmount`. An item without a match stays in the list for the user to search.
+  3. Sheet: text field with dictation, then the matches with amount and calories. Each can be changed, replaced or removed. The primary button is "Log 3 foods". Nothing is logged before that.
+  4. When the model isn't available (`canDescribeMeals` is false), the entry point isn't shown. When it fails or refuses: "Couldn't read that. Try search instead."
+- Tests: "two eggs and toast" as fake items gives 2 eggs and 1 bread; 200 g chicken breast is 200 g; unknown items stay unmatched; a model error shows the fallback.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: describe a meal, fix one item and log it; on a phone without Apple Intelligence the option is missing.
+
+#### [ ] P25 [DeepSeek] Weekly check-in screen
+- Files: `Sources/Features/CheckIn/WeeklyCheckInView.swift`, `WeeklyCheckInText.swift`, `Sources/Features/Today/TodayView.swift`, `Sources/Features/Progress/ProgressTab.swift`, `Tests/WeeklyCheckInTextTests.swift`.
+- Steps:
+  1. When `weeklyCheckIn(on:)` isn't nil, Today shows a quiet card "Your week is ready" that opens the check-in. It never takes the primary slot.
+  2. The check-in: title "Week X", what was done (workouts, days near calories, protein days, weight change in the user's units), then calories before and after, and one sentence on why, from `reason`. Leave out a row without data instead of showing 0. The primary button "Continue" calls `markCheckInSeen()`.
+  3. Text follows `context/05-coaching-voice.md`. With fewer than 5 logged days: "Log food on 5 or more days and your calories adapt to what you really eat." No missed-day counts.
+  4. Progress: a row with the newest calorie change and its reason.
+- Tests: one sentence for every `AdjusterReason`; rows without data are left out; no em-dash and no "missed" in any text.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: after a full week the card shows, opens, and is gone after Continue.
 
 ### Milestone 5: Meal ideas, groceries and tips
-- [ ] P26 [Claude] Plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests. (STOP: phone test first)
+- [ ] P26 [Claude] Review Milestone 4, plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests. (STOP: phone test first)
 - [ ] P27 [DeepSeek] Meal ideas data (simple recipes JSON) + Eat > Plan screen with swaps.
 - [ ] P28 [DeepSeek] Grocery list and prep plan + screens.
 - [ ] P29 [DeepSeek] Tips engine rules + tests.
@@ -523,6 +689,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 ## 5. Later (do not build yet)
 - Strength lines for bodyweight exercises (most reps in a set)
 - More training programs: body-part split, beginner linear, 70-day lean bulk, and a program library to pick from
+- Copy a whole meal or day, saved meals, and writing food to Apple Health
 - Plate photo calorie estimates (needs a cloud vision model and backend)
 - [Claude] Pricing (Free / Pro, similar to Novadia's model), StoreKit 2
 - Novadia sleep and wake data; recovery score from sleep, HRV and resting heart rate
