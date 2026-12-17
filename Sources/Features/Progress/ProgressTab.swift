@@ -74,6 +74,7 @@ struct ProgressTab: View {
     private var sheetContent: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
             chartSection
+            checkInSection
             strengthSection
         }
         .padding(.top, Theme.Spacing.xxl + 8)
@@ -109,6 +110,41 @@ struct ProgressTab: View {
             }
         }
         .chartCard()
+    }
+
+    // MARK: Weekly check
+
+    /// The newest calorie change and its reason, kept on Progress after the check-in is closed.
+    @ViewBuilder private var checkInSection: some View {
+        if let change = latestCalorieChange {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                SectionLabel("Weekly check")
+                Text(WeeklyCheckInText.calorieChangeText(before: change.before, now: change.now))
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .monospacedDigit()
+                Text(WeeklyCheckInText.reasonSentence(for: change.reason))
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .chartCard()
+        }
+    }
+
+    private var latestCalorieChange: (before: Int, now: Int, reason: AdjusterReason)? {
+        guard let profile = model.profile, let weightKg = model.currentWeightKg,
+              let adjustment = model.latestAdjustment, let check = model.latestCheck else { return nil }
+        let now = Date.now
+        let before = Targets.make(
+            profile: profile, weightKg: weightKg, offsetKcal: check.previousOffsetKcal,
+            on: now, calendar: model.calendar
+        ).calories
+        let after = Targets.make(
+            profile: profile, weightKg: weightKg, offsetKcal: adjustment.offsetKcal,
+            on: now, calendar: model.calendar
+        ).calories
+        return (before, after, adjustment.reason)
     }
 
     // MARK: Strength

@@ -96,3 +96,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P24b: Change one amount, use the ... menu to replace one food and remove another, then tap Log: only the foods in the list show on Eat, under the chosen meal.
 - [ ] P24b: Describe a meal with the microphone on the keyboard. Also type something that isn't food: "Couldn't read that. Try search instead." shows.
 - [ ] P24b: On a phone without Apple Intelligence (or with it turned off in iPhone Settings), "Describe it" isn't there and everything else works.
+- [ ] P25: After a full week with 4 or more weigh-ins (and, if logging food, 5 or more logged days), Today shows a quiet "Your week is ready" card under the main action, never the orange button. Tap it: the check-in opens with "Week X", what you did, calories before and after, and one sentence on why.
+- [ ] P25: With fewer than 5 logged days, the check-in shows "Log food on 5 or more days and your calories adapt to what you really eat." No missed-day counts appear.
+- [ ] P25: Tap Continue: the check-in closes and the card on Today is gone, including after closing and reopening the app.
+- [ ] P25: Progress shows a Weekly check card with the newest calorie change (for example "2,200 → 2,300 kcal") and its reason, in your units for weight change on the check-in.

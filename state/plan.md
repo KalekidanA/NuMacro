@@ -662,7 +662,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Tests: "two eggs and toast" as fake items gives 2 eggs and 1 bread; 200 g chicken breast is 200 g; unknown items stay unmatched; a model error shows the fallback.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: describe a meal, fix one item and log it; on a phone without Apple Intelligence the option is missing.
 
-#### [ ] P25 [DeepSeek] Weekly check-in screen
+#### [x] P25 [DeepSeek] Weekly check-in screen
 - Files: `Sources/Features/CheckIn/WeeklyCheckInView.swift`, `WeeklyCheckInText.swift`, `Sources/Features/Today/TodayView.swift`, `Sources/Features/Progress/ProgressTab.swift`, `Tests/WeeklyCheckInTextTests.swift`.
 - Steps:
   1. When `weeklyCheckIn(on:)` isn't nil, Today shows a quiet card "Your week is ready" that opens the check-in. It never takes the primary slot.

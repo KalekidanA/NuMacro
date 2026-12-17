@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P24b done. P13c, P14, P19 to P20 and P22 to P24b wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done. P13c, P14, P19 to P20 and P22 to P25 wait for Kal's phone test.
 
 ## Next
-P25 [DeepSeek] Weekly check-in screen: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P26 [Claude] Review Milestone 4 and plan Milestone 5 (STOP: phone test first): run `claude` after Kal tests Milestone 4 on his iPhone.
 
 ## Last build
-P24b: 188 Kit tests and 122 app tests pass, no code warnings. Add food has "Describe it" on phones with Apple Intelligence: type or dictate a meal, check the foods and amounts, log them together. Tried with Apple's real on-device model on the Mac and in the simulator.
+P25: 188 Kit tests and 129 app tests pass, no code warnings. Weekly check-in: Today has a quiet "Your week is ready" card that opens Week X with what was done, calories before and after, and why; Continue closes it. Progress shows the newest calorie change and its reason. Rows without data are left out.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.

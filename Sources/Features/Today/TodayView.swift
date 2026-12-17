@@ -29,6 +29,8 @@ private struct TodayScreen: View {
     @State private var viewModel: TodayViewModel
     @State private var showingLogSheet = false
     @State private var showingGoalEditor = false
+    @State private var showingCheckIn = false
+    @State private var activeCheckIn: WeeklyCheckIn?
 
     init(model: AppModel, onStartWorkout: @escaping () -> Void, onLogFood: @escaping () -> Void) {
         self.model = model
@@ -62,6 +64,12 @@ private struct TodayScreen: View {
             }
             .environment(model)
         }
+        .sheet(isPresented: $showingCheckIn, onDismiss: { activeCheckIn = nil }) {
+            if let activeCheckIn {
+                WeeklyCheckInView(checkIn: activeCheckIn)
+                    .environment(model)
+            }
+        }
         .task {
             viewModel.runWeeklyCheck()
         }
@@ -81,6 +89,9 @@ private struct TodayScreen: View {
                 }
             }
             primaryArea
+            if let checkIn = model.weeklyCheckIn() {
+                checkInCard(checkIn)
+            }
             targetsSection
             trendSection
             coachNoteCard
@@ -122,6 +133,49 @@ private struct TodayScreen: View {
                 logFoodRow
             }
         }
+    }
+
+    /// A quiet card for the week's check-in. It never takes the primary slot.
+    private func checkInCard(_ checkIn: WeeklyCheckIn) -> some View {
+        Button {
+            activeCheckIn = checkIn
+            showingCheckIn = true
+        } label: {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "calendar.badge.checkmark")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your week is ready")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(WeeklyCheckInText.title(weekNumber: checkIn.weekNumber))
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens your weekly check-in"))
     }
 
     private var logFoodRow: some View {
