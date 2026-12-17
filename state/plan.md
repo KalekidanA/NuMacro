@@ -300,7 +300,7 @@ Kal's phone feedback (2026-12-17): let people pick units during onboarding and c
 - Done when: Kit and app tests pass and the app builds with zero warnings. Phone tests (add to `state/phone-tests.md`): pick lb, ft/in in onboarding, type 5 ft 9 in and 165 lb, switch to kg, cm and back: values convert and stay; Summary shows lb. Today, Log weight and Progress show lb. Switch Settings > Units to kg, cm: every screen shows kg right away, the plan does not restart (Day X unchanged), and Apple Health still gets the right weight when you log one.
 
 #### [ ] P14 [Claude] Milestone 2 review and plan Milestone 3 (STOP: phone test first)
-- Read `state/feedback.md` from Kal's phone testing, fix architecture-level issues, decide what happens when the goal weight is reached (today the plan keeps going), then rewrite Milestone 3 into explicit [DeepSeek] phases.
+- Read `state/feedback.md` from Kal's phone testing, fix architecture-level issues, build what happens when the goal weight is reached (Kal decided 2026-12-17: when trend weight reaches the goal weight, Today shows a short note that the goal is reached, using their own numbers and no hype, with one tap to switch to Maintain, plus the choice to set a new goal or keep going; nothing changes on its own), then rewrite Milestone 3 into explicit [DeepSeek] phases.
 
 ---
 
