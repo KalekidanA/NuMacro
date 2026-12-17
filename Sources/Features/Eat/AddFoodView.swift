@@ -3,7 +3,7 @@
 // 1. Objective: find a food quickly and log it to the chosen meal.
 // 2. Most important: the search field and scan button, then the food rows with their amount and calories.
 // 3. Primary action: tapping a food opens its portion sheet; favorites and recents also log in one tap.
-// 4. Removed: meal descriptions (later phase), nutrient charts and filters.
+// 4. Removed: meal descriptions on phones without Apple Intelligence, nutrient charts and filters.
 // 5. Feedback: results update as you type, a loading row shows until foods are ready, one-tap rows show
 //    "Logged" with a haptic, barcode lookups say what is happening, and errors show in plain text.
 import NuMacroKit
@@ -37,12 +37,14 @@ private struct AddFoodScreen: View {
     private enum AddFoodSheet: Identifiable {
         case portion(Food, FoodAmount?)
         case quickAdd
+        case describe
         case customFood(prefill: FoodDraft?, foodID: String?, notice: String?)
 
         var id: String {
             switch self {
             case .portion(let food, _): "portion-\(food.id)"
             case .quickAdd: "quickAdd"
+            case .describe: "describe"
             case .customFood(_, let foodID, _): "customFood-\(foodID ?? "new")"
             }
         }
@@ -174,6 +176,11 @@ private struct AddFoodScreen: View {
             HStack(spacing: Theme.Spacing.s) {
                 quietButton("Scan barcode", systemImage: "barcode.viewfinder") {
                     showingScanner = true
+                }
+                if model.canDescribeMeals {
+                    quietButton("Describe it", systemImage: "text.bubble") {
+                        sheet = .describe
+                    }
                 }
                 quietButton("Quick add", systemImage: "plus.circle") {
                     sheet = .quickAdd
@@ -563,6 +570,8 @@ private struct AddFoodScreen: View {
         case .quickAdd:
             QuickAddSheet(day: day, meal: viewModel.meal)
                 .environment(model)
+        case .describe:
+            DescribeMealSheet(model: model, day: day, meal: viewModel.meal)
         case .customFood(let prefill, let foodID, let notice):
             CustomFoodSheet(
                 day: day, meal: viewModel.meal, prefill: prefill, foodID: foodID, notice: notice

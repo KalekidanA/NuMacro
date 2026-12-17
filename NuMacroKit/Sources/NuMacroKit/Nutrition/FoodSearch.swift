@@ -3,7 +3,8 @@ import Foundation
 
 /// Builds its index once, so keep it and search it on every keystroke. Rules are in plan 2.9 "Search".
 public struct FoodSearch: Sendable {
-    private struct Word: Sendable {
+    /// Also used by `DescribedMeal`.
+    struct Word: Sendable {
         let text: String
         /// Without a simple plural ending, so "eggs" finds "egg".
         let stem: String
@@ -79,7 +80,7 @@ public struct FoodSearch: Sendable {
 
     private static let ignoredWords: Set<String> = ["with", "and", "or", "of", "in", "a", "the"]
 
-    private static func words(in text: String) -> [Word] {
+    static func words(in text: String) -> [Word] {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .filter { $0 != "'" && $0 != "\u{2019}" }
             .split { !$0.isLetter && !$0.isNumber }

@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P24 done. P13c, P14, P19 to P20 and P22 to P23 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P24b done. P13c, P14, P19 to P20 and P22 to P24b wait for Kal's phone test.
 
 ## Next
-P24b [Claude] Describe your meal: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P25 [DeepSeek] Weekly check-in screen: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P24: 178 Kit tests and 117 app tests pass, no code warnings. With 10 logged days in the last 14, the weekly check works out real daily burn from food and weight and moves calories half the difference, at most 150 kcal a week. Otherwise it works from weight only. The weight chart's "Your pace" now uses food and workouts. The data for the weekly check-in is ready; its screen is P25.
+P24b: 188 Kit tests and 122 app tests pass, no code warnings. Add food has "Describe it" on phones with Apple Intelligence: type or dictate a meal, check the foods and amounts, log them together. Tried with Apple's real on-device model on the Mac and in the simulator.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -123,9 +123,17 @@ P24: 178 Kit tests and 117 app tests pass, no code warnings. With 10 logged days
   - In a check-in, calories before and now both use today's weight, so they differ only by the check. Week 1 is the first full week of the plan.
   - The seen mark is the check's week number. A new goal, new onboarding and Delete all data remove it.
 
+- 2026-12-17 P24b: Describe your meal. The matching rules are in plan 2.9 "Describe a meal". Choices behind it:
+  - Changed from the plan after trying the real model: it copies the amount as words and the Kit reads the number, and anything not in the user's text is dropped.
+  - Amounts are changed right in the list, with the same `PortionDraft` as the portion sheet. "Replace" opens a food search. Items without a food show "No match yet" and aren't logged.
+  - Changing the text after reading brings back "Find foods", so the list always fits the text.
+  - Dictation is the microphone on the keyboard, so no extra permission is needed. `AppModel` takes `describer` in its init; tests pass `FakeDescriber`.
+  - `FoodSearch.words` is now internal, so matching uses the same word rules as search.
+
 ## Known issues
+- Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
+- Search shows "Egg Benedict" above "Egg, boiled" for "egg". Describe it already avoids this.
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
-- The app icon is still empty. It's needed before TestFlight.
 - The "no change" line is flat for now. Using the pre-app Health trend (plan 2.4) needs a sensible cap first, or a short trend gets stretched over a year.
 - Without food logs, after a calorie change the 14-day rate still includes a week of old data, so two changes in a row can overshoot slightly. Steps are small (100 to 150 kcal).

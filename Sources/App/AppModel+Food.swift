@@ -65,6 +65,25 @@ extension AppModel {
         return result
     }
 
+    // MARK: Describing a meal
+
+    /// False without Apple Intelligence, or while its model is still downloading.
+    var canDescribeMeals: Bool { describer.isAvailable }
+
+    /// Foods and amounts for a meal in the user's words, to confirm before logging. Empty when no food was named.
+    func describeMeal(_ text: String) async throws -> [DescribedMatch] {
+        await loadFoods()
+        let described: [DescribedItem]
+        do {
+            described = try await describer.items(in: text)
+        } catch {
+            foodLogger.error("Could not read a described meal: \(error.localizedDescription)")
+            throw error
+        }
+        let items = DescribedMeal.written(described, in: text)
+        return DescribedMeal.match(items, in: bundledSearch ?? FoodSearch(foods: []), own: ownFoodSearch)
+    }
+
     // MARK: A day of food
 
     /// A day's food, oldest first.

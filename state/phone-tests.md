@@ -92,3 +92,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P24: After 10 or more days of logged food (within 14) and 4 weigh-ins in the last 7 days, the coach note on Today says whether you burn more or less than estimated, or that your results match the estimate, and the calorie target matches it.
 - [ ] P24: After 7 or more full days of logged food, the "Your pace" line on Progress reflects days near your calories as well as workouts.
 - [ ] P24: Settings > How NuMacro calculates explains the weekly check with and without food logs.
+- [ ] P24b: With Apple Intelligence on, open Eat > Log food: "Describe it" is next to Scan barcode. Type "two eggs, a slice of toast and 200 ml oat milk" and tap Find foods: the foods show with amounts and calories, and nothing is logged yet.
+- [ ] P24b: Change one amount, use the ... menu to replace one food and remove another, then tap Log: only the foods in the list show on Eat, under the chosen meal.
+- [ ] P24b: Describe a meal with the microphone on the keyboard. Also type something that isn't food: "Couldn't read that. Try search instead." shows.
+- [ ] P24b: On a phone without Apple Intelligence (or with it turned off in iPhone Settings), "Describe it" isn't there and everything else works.

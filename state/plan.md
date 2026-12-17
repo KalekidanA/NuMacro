@@ -326,6 +326,12 @@ Both USDA files are under `https://fdc.nal.usda.gov/fdc-datasets/`. The app neve
 - The weight-only check has narrower offset ranges (2.3). When the estimator already went past one, the offset stays where it is instead of jumping back.
 - Exact: TDEE 2,400, offset 0, intake 2,200, -0.35 kg a week gives observed 2,585 and offset 90. Intake 2,000 and no weight change gives -150 (capped). Intake 2,360 and no change stays 0.
 
+**Describe a meal** (built in P24b, `DescribedMeal` and `DescribedAmount` in the Kit, `MealDescriber` in the app)
+- The on-device model copies words only: an amount text ("half a cup") and a food text per item. `DescribedItem(amountText:food:)` reads the number and unit. Asked for numbers itself, the model read "200 g" as 2.
+- `DescribedMeal.written(_:in:)` drops items and units whose words aren't in the user's text. For "salad" the model otherwise lists 15 foods.
+- Food: the user's own food when its full name was said, then the first common food whose name before the comma has no other words ("eggs" is "Egg, boiled", not "Egg Benedict"), then the first search result, then any own food. "small", "medium", "large" and "big" count as the unit when the name isn't found with them.
+- Amount, always one of `amountChoices`: g, kg, lb, oz, ml, l and fl oz directly (ml uses the food's own fl oz weight); else a portion label with the unit, medium first; spoons and cups convert into each other; else quantity x `defaultAmount`. Without a unit, "5 strawberries" are 5 fruits, not 5 servings. A single tiny item ("grapes") means a serving. Over 5,000 g falls back to `defaultAmount`.
+
 **Storage** (built in P21c)
 | Model | Fields |
 |---|---|
@@ -646,7 +652,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Tests: the three exact examples in 2.9; 9 logged days fall back to the weight-only check; a 500 kcal day is left out; two weeks in a row move toward the truth and stop; calories never go under the floor or over a doctor cap; without food logs every existing weekly check test still passes unchanged.
 - Done when: app and Kit tests pass and the app builds with zero warnings.
 
-#### [ ] P24b [Claude] Describe your meal
+#### [x] P24b [Claude] Describe your meal
 - Files: `Sources/Intelligence/MealDescriber.swift`, `NuMacroKit/Sources/NuMacroKit/Nutrition/DescribedMeal.swift`, `Sources/App/AppModel+Food.swift`, `AppModel.swift`, `Sources/Features/Eat/DescribeMealSheet.swift`, `AddFoodView.swift`, tests.
 - Steps:
   1. `MealDescriber` sits behind a protocol, so tests use a fake. It uses Apple Foundation Models with a `@Generable` list of items: `food`, `quantity`, `unit`. The model only splits the text. It never gives calories.

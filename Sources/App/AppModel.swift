@@ -53,6 +53,7 @@ final class AppModel {
 
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored let lookup: any BarcodeLookup
+    @ObservationIgnored let describer: any MealDescribing
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored let calendar: Calendar
@@ -75,6 +76,7 @@ final class AppModel {
         container: ModelContainer,
         health: any HealthProviding,
         lookup: any BarcodeLookup = OpenFoodFactsClient(),
+        describer: any MealDescribing = MealDescriber(),
         defaults: UserDefaults = .standard,
         calendar: Calendar = .current,
         now: Date = .now
@@ -82,6 +84,7 @@ final class AppModel {
         self.container = container
         self.health = health
         self.lookup = lookup
+        self.describer = describer
         self.defaults = defaults
         self.calendar = calendar
         if !health.isAvailable {
