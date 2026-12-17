@@ -610,7 +610,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Tests: amount text (`2 x cup, cooked`, `150 g`); "left" and "over" text; quick add limits; Today's primary action in each state.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: quick add a meal and see Eat and Today change; delete and undo; yesterday's log opens.
 
-#### [ ] P22b [DeepSeek] Food search, portions, recents and favorites
+#### [x] P22b [DeepSeek] Food search, portions, recents and favorites
 - Files: `Sources/Features/Eat/AddFoodView.swift`, `AddFoodViewModel.swift`, `PortionSheet.swift`, `CustomFoodSheet.swift`, `EatView.swift`, `Sources/Features/Settings/AboutView.swift`, `Tests/AddFoodViewModelTests.swift`.
 - Steps:
   1. "Log food" now opens `AddFoodView`: a search field with the keyboard open, the meal at the top (can be changed), and before typing Favorites, then Recents. Each row shows name, brand, amount and calories. Quick add is a quiet button here.

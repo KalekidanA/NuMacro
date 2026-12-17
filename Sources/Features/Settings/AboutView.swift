@@ -51,6 +51,9 @@ struct AboutView: View {
                 )
 
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    Text("Food data: USDA FoodData Central.")
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
                     Text("NuMacro gives science-based estimates to help you plan your training and nutrition. It isn't medical advice, so check with your doctor if you have a health condition.")
                         .font(.system(size: 13, weight: .regular))
                         .foregroundStyle(Theme.textSecondary)

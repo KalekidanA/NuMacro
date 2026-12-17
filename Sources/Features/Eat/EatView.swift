@@ -2,10 +2,10 @@
 //
 // 1. Objective: see how the day is going and log food.
 // 2. Most important: calories left, then calories, protein, carbs and fat eaten against their targets, then the meals.
-// 3. Primary action: Log food, which opens quick add until food search arrives in P22b.
-// 4. Removed: food search, barcode, meal ideas and charts; the day arrows keep the log to one day at a time.
+// 3. Primary action: Log food, which opens Add food (search, favorites, recents, quick add).
+// 4. Removed: barcode, meal ideas and charts; the day arrows keep the log to one day at a time.
 // 5. Feedback: bars fill as food is logged, each meal shows its calorie sum, new food appears right away,
-//    and a deleted entry can be undone for 5 seconds.
+//    tapping an entry opens its portion sheet, and a deleted entry can be undone for 5 seconds.
 import NuMacroKit
 import SwiftUI
 
@@ -20,7 +20,7 @@ struct EatView: View {
 private struct EatScreen: View {
     let model: AppModel
     @State private var selectedDay: Date
-    @State private var showingQuickAdd = false
+    @State private var sheet: EatSheet?
     @State private var errorMessage: String?
     @State private var pendingUndo: PendingUndo?
     @State private var undoTask: Task<Void, Never>?
@@ -28,6 +28,18 @@ private struct EatScreen: View {
     private struct PendingUndo: Identifiable {
         let entry: FoodEntry
         let id: UUID
+    }
+
+    private enum EatSheet: Identifiable {
+        case addFood(meal: Meal)
+        case editEntry(FoodEntry)
+
+        var id: String {
+            switch self {
+            case .addFood: "addFood"
+            case .editEntry(let entry): entry.id.uuidString
+            }
+        }
     }
 
     init(model: AppModel, today: Date = .now) {
@@ -66,6 +78,7 @@ private struct EatScreen: View {
                     MealSection(
                         meal: meal,
                         entries: entries.filter { $0.meal == meal },
+                        onTap: { sheet = .editEntry($0) },
                         onDelete: delete
                     )
                 }
@@ -78,9 +91,8 @@ private struct EatScreen: View {
         .task {
             await model.loadFoods()
         }
-        .sheet(isPresented: $showingQuickAdd) {
-            QuickAddSheet(day: selectedDay, meal: Meal.suggested(at: .now, calendar: calendar))
-                .environment(model)
+        .sheet(item: $sheet) { item in
+            eatSheet(item)
         }
         .onDisappear {
             undoTask?.cancel()
@@ -105,7 +117,7 @@ private struct EatScreen: View {
     private var sheetTop: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             PrimaryButton("Log food", systemImage: "fork.knife") {
-                showingQuickAdd = true
+                sheet = .addFood(meal: Meal.suggested(at: .now, calendar: calendar))
             }
             if let errorMessage {
                 Text(errorMessage)
@@ -138,6 +150,25 @@ private struct EatScreen: View {
             )
             .fill(Theme.background)
         )
+    }
+
+    @ViewBuilder private func eatSheet(_ item: EatSheet) -> some View {
+        switch item {
+        case .addFood(let meal):
+            AddFoodView(day: selectedDay, meal: meal)
+                .environment(model)
+        case .editEntry(let entry):
+            if let food = entry.food {
+                PortionSheet(
+                    food: food, day: selectedDay, meal: entry.meal,
+                    initialAmount: entry.amount, editing: entry
+                )
+                .environment(model)
+            } else {
+                QuickAddSheet(editing: entry)
+                    .environment(model)
+            }
+        }
     }
 
     // MARK: Day switcher

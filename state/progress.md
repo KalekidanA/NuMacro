@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P22 done. P13c, P14, P19 to P20 and P22 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P22b done. P13c, P14, P19 to P20 and P22 to P22b wait for Kal's phone test.
 
 ## Next
-P22b [DeepSeek] Food search, portions, recents and favorites: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P23 [DeepSeek] Barcode scanning and Open Food Facts: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P22: 149 Kit tests and 98 app tests pass, no code warnings. The Eat tab is live with quick add, day arrows, progress bars and swipe-to-delete with Undo. Today shows calories and protein left and puts Log food in the primary slot after the weigh-in and a finished workout.
+P22b: 149 Kit tests and 107 app tests pass, no code warnings. Log food opens Add food with search, favorites and recents (one-tap + with "Logged"), portion sheet with live calories and favorite star, custom food form saved per 100 g, and tap an entry on Eat to change its amount, meal or quick add numbers. About credits USDA FoodData Central.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -103,6 +103,13 @@ P22: 149 Kit tests and 98 app tests pass, no code warnings. The Eat tab is live 
   - Quick add: calories required from 0 to 5,000, macros optional from 0 to 500 g (blank counts as 0), name defaults to "Quick add". A past-day quick add is saved at a meal-fitting time on that day.
   - Eat bars: calories and protein use the day's saved target; carbs and fat use `targets(on:)`, because `DayTarget` stores only calories and protein. Past days show the current plan for those two bars.
   - Amount text: portion labels read like "2 × cup, cooked"; plain units read "150 g", and a "100 g" portion reads as total grams.
+
+- 2026-12-17 P22b: Food search, portions, recents and favorites (`Sources/Features/Eat/`, `AddFoodView`, `AddFoodViewModel`, `PortionSheet`, `CustomFoodSheet`). Choices behind it:
+  - `AddFoodViewModel` holds the query, meal, one-tap logging and an injectable `now` for tests. `PortionDraft` and `CustomFoodDraft` live in the same file so portion and per-100 g rules are tested without UI.
+  - `PortionSheet` handles both logging a new food ("Log") and editing an entry ("Save"): quantity typing or steppers of 0.5 (10 for g and ml), portion picker from `amountChoices`, live calories and macros, favorite star, meal chips, amount over 0 and at most 5,000 g total.
+  - One-tap + on favorites logs the default amount, on recents the last amount, and shows "Logged" for 2 seconds with a haptic.
+  - Quick add entries open `QuickAddSheet` filled in and save with `updateQuickAdd`; food entries open `PortionSheet` with `updateEntry`. Tapping rows needed `MealSection` to take an `onTap` closure.
+  - A custom food is saved with a `custom:<uuid>` id and a "serving" portion at the typed grams, so a 30 g serving with 120 kcal stores 400 kcal per 100 g.
 
 ## Known issues
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.

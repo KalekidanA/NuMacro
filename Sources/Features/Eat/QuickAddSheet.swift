@@ -18,6 +18,21 @@ struct QuickAddDraft: Equatable {
         self.meal = meal
     }
 
+    /// Fills the form from a saved quick add, so it can be edited.
+    init(editing entry: FoodEntry) {
+        let defaultName = String(localized: "Quick add")
+        name = entry.name == defaultName ? "" : entry.name
+        calories = Self.text(for: entry.nutrients.kcal)
+        protein = Self.text(for: entry.nutrients.protein)
+        carbs = Self.text(for: entry.nutrients.carbs)
+        fat = Self.text(for: entry.nutrients.fat)
+        meal = entry.meal
+    }
+
+    private static func text(for value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...2)))
+    }
+
     /// The name to show, or "Quick add" when left empty.
     var displayName: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -77,6 +92,7 @@ struct QuickAddSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let day: Date
+    let editing: FoodEntry?
     @State private var draft: QuickAddDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
@@ -86,9 +102,14 @@ struct QuickAddSheet: View {
         case calories, protein, carbs, fat, name
     }
 
-    init(day: Date, meal: Meal) {
+    init(day: Date = .now, meal: Meal = .snack, editing: FoodEntry? = nil) {
         self.day = day
-        _draft = State(initialValue: QuickAddDraft(meal: meal))
+        self.editing = editing
+        if let editing {
+            _draft = State(initialValue: QuickAddDraft(editing: editing))
+        } else {
+            _draft = State(initialValue: QuickAddDraft(meal: meal))
+        }
     }
 
     var body: some View {
@@ -105,7 +126,11 @@ struct QuickAddSheet: View {
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                PrimaryButton("Log food", systemImage: "checkmark", action: save)
+                PrimaryButton(
+                    editing == nil ? LocalizedStringKey("Log food") : LocalizedStringKey("Save"),
+                    systemImage: "checkmark",
+                    action: save
+                )
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.s)
@@ -131,7 +156,7 @@ struct QuickAddSheet: View {
     private var header: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.m) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                SectionLabel("Quick add")
+                SectionLabel(editing == nil ? LocalizedStringKey("Quick add") : LocalizedStringKey("Edit quick add"))
                 Text("Quick add")
                     .font(Fonts.display(size: 32, relativeTo: .title))
                     .textCase(.uppercase)
@@ -284,10 +309,16 @@ struct QuickAddSheet: View {
         guard let problem = draft.problem else {
             guard let nutrients = draft.nutrients else { return }
             do {
-                try model.quickAdd(
-                    name: draft.displayName, nutrients: nutrients, meal: draft.meal,
-                    on: logDate(for: draft.meal)
-                )
+                if let editing {
+                    try model.updateQuickAdd(
+                        editing, name: draft.displayName, nutrients: nutrients, meal: draft.meal
+                    )
+                } else {
+                    try model.quickAdd(
+                        name: draft.displayName, nutrients: nutrients, meal: draft.meal,
+                        on: logDate(for: draft.meal)
+                    )
+                }
                 saveSucceeded = true
                 dismiss()
             } catch {

@@ -1,0 +1,238 @@
+// Sources/Features/Eat/AddFoodViewModel.swift — search, one-tap logging and the portion and custom food drafts.
+import Foundation
+import NuMacroKit
+import Observation
+
+/// State for AddFoodView: the query, meal and one-tap logging.
+@MainActor
+@Observable
+final class AddFoodViewModel {
+    let model: AppModel
+    let day: Date
+    var meal: Meal
+    var query = ""
+    /// The food just logged with one tap, for the short "Logged" feedback.
+    var loggedFoodID: String?
+    var errorMessage: String?
+    @ObservationIgnored private let now: () -> Date
+
+    init(model: AppModel, day: Date, meal: Meal, now: @escaping () -> Date = { .now }) {
+        self.model = model
+        self.day = day
+        self.meal = meal
+        self.now = now
+    }
+
+    /// The typed text without surrounding spaces.
+    var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Bundled and own foods that match the typed text. Empty before typing.
+    var results: [Food] {
+        let trimmed = trimmedQuery
+        guard !trimmed.isEmpty else { return [] }
+        return model.searchFoods(trimmed)
+    }
+
+    var favorites: [Food] {
+        model.favoriteFoods
+    }
+
+    var recents: [RecentFood] {
+        model.recentFoods(on: now())
+    }
+
+    /// Where a food logged now should be saved: right now on today, or a time that fits the meal on a past day.
+    var logDate: Date {
+        FoodLogTime.date(on: day, meal: meal, calendar: model.calendar, now: now())
+    }
+
+    /// Logs a known amount with one tap from a recent or favorite row.
+    @discardableResult
+    func quickLog(_ food: Food, amount: FoodAmount) -> Bool {
+        errorMessage = nil
+        do {
+            try model.logFood(food, amount: amount, meal: meal, on: logDate)
+            loggedFoodID = food.id
+            return true
+        } catch {
+            errorMessage = String(localized: "We couldn't save this food. Please try again.")
+            return false
+        }
+    }
+}
+
+/// When food was eaten: now on today, or a time that fits the meal on a past day.
+enum FoodLogTime {
+    static func date(on day: Date, meal: Meal, calendar: Calendar, now: Date) -> Date {
+        if calendar.isDate(day, inSameDayAs: now) { return now }
+        let hour: Int = switch meal {
+        case .breakfast: 8
+        case .lunch: 12
+        case .dinner: 18
+        case .snack: 15
+        }
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+    }
+}
+
+/// The chosen portion and quantity for one food, with live calories and checks.
+struct PortionDraft: Equatable {
+    static let maxGrams: Double = 5_000
+
+    let food: Food
+    var portionIndex: Int
+    var quantityText: String
+
+    init(food: Food, amount: FoodAmount? = nil) {
+        self.food = food
+        let choices = food.amountChoices
+        let start = amount ?? food.defaultAmount
+        if let index = choices.firstIndex(where: {
+            $0.label == start.portion.label && abs($0.grams - start.portion.grams) < 0.001
+        }) {
+            portionIndex = index
+        } else {
+            portionIndex = 0
+        }
+        quantityText = Self.text(for: start.quantity)
+    }
+
+    var choices: [FoodPortion] {
+        food.amountChoices
+    }
+
+    var portion: FoodPortion {
+        let options = choices
+        return options.indices.contains(portionIndex) ? options[portionIndex] : food.defaultAmount.portion
+    }
+
+    var quantity: Double? {
+        guard let value = QuickAddDraft.number(from: quantityText), value.isFinite else { return nil }
+        return value
+    }
+
+    /// The total weight of the chosen amount.
+    var grams: Double {
+        (quantity ?? 0) * portion.grams
+    }
+
+    /// The amount to save, or nil while the quantity has a problem.
+    var amount: FoodAmount? {
+        guard problem == nil, let quantity else { return nil }
+        return FoodAmount(quantity: quantity, portion: portion)
+    }
+
+    /// Live calories and macros for the chosen amount. Zero while the quantity has a problem.
+    var nutrients: Nutrients {
+        guard let amount else { return .zero }
+        return food.nutrients(for: amount)
+    }
+
+    /// A plain line when the quantity needs fixing, otherwise nil.
+    var problem: String? {
+        guard let quantity, quantity > 0 else {
+            return String(localized: "Enter an amount over 0.")
+        }
+        guard quantity * portion.grams <= Self.maxGrams else {
+            return String(localized: "Enter an amount up to 5,000 g.")
+        }
+        return nil
+    }
+
+    /// How much one step changes the quantity: 10 for g and ml, otherwise 0.5.
+    var step: Double {
+        let label = portion.label
+        return label == "g" || label == "ml" ? 10 : 0.5
+    }
+
+    /// Steps the quantity up or down by one step, never below zero.
+    mutating func adjust(by direction: Int) {
+        let current = quantity ?? 0
+        let next = max(0, current + Double(direction) * step)
+        quantityText = Self.text(for: next)
+    }
+
+    static func text(for value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...2)))
+    }
+}
+
+/// The typed fields for a custom food: per serving, saved per 100 g.
+struct CustomFoodDraft: Equatable {
+    static let maxServingGrams: Double = 5_000
+    static let maxCalories: Double = 5_000
+    static let maxMacroGrams: Double = 500
+
+    var name = ""
+    var servingGrams = ""
+    var calories = ""
+    var protein = ""
+    var carbs = ""
+    var fat = ""
+
+    var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var serving: Double? {
+        QuickAddDraft.number(from: servingGrams)
+    }
+
+    /// A plain line when a field needs fixing, otherwise nil.
+    var problem: String? {
+        if trimmedName.isEmpty {
+            return String(localized: "Enter a name.")
+        }
+        guard let grams = serving, grams.isFinite, grams > 0 else {
+            return String(localized: "Enter the serving size in grams, for example 30.")
+        }
+        guard grams <= Self.maxServingGrams else {
+            return String(localized: "Enter a serving up to 5,000 g.")
+        }
+        guard let kcal = QuickAddDraft.number(from: calories), kcal.isFinite else {
+            return String(localized: "Enter calories per serving, for example 120.")
+        }
+        guard (0...Self.maxCalories).contains(kcal) else {
+            return String(localized: "Enter calories from 0 to 5,000.")
+        }
+        let fields = [
+            (protein, String(localized: "protein")),
+            (carbs, String(localized: "carbs")),
+            (fat, String(localized: "fat"))
+        ]
+        for (text, field) in fields {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty { continue }
+            guard let value = QuickAddDraft.number(from: trimmed), value.isFinite,
+                  (0...Self.maxMacroGrams).contains(value) else {
+                return String(localized: "Enter \(field) from 0 to 500 g.")
+            }
+        }
+        return nil
+    }
+
+    /// Calories and macros for 100 g, or nil while a field has a problem.
+    var per100g: Nutrients? {
+        guard problem == nil, let serving, let kcal = QuickAddDraft.number(from: calories) else { return nil }
+        let factor = 100 / serving
+        func grams(_ text: String) -> Double {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? 0 : (QuickAddDraft.number(from: trimmed) ?? 0)
+        }
+        return Nutrients(
+            kcal: kcal * factor, protein: grams(protein) * factor,
+            carbs: grams(carbs) * factor, fat: grams(fat) * factor
+        )
+    }
+
+    /// The food to save, or nil while a field has a problem.
+    func makeFood(id: String = "custom:\(UUID().uuidString)") -> Food? {
+        guard let per100g, let serving else { return nil }
+        return Food(
+            id: id, name: trimmedName, per100g: per100g,
+            portions: [FoodPortion(label: "serving", grams: serving)]
+        )
+    }
+}

@@ -5,6 +5,7 @@ import SwiftUI
 struct MealSection: View {
     let meal: Meal
     let entries: [FoodEntry]
+    var onTap: (FoodEntry) -> Void = { _ in }
     let onDelete: (FoodEntry) -> Void
 
     var body: some View {
@@ -56,6 +57,8 @@ struct MealSection: View {
         .padding(.vertical, Theme.Spacing.s)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
+        .onTapGesture { onTap(entry) }
+        .accessibilityAction(named: Text("Change amount or meal")) { onTap(entry) }
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
@@ -67,5 +70,6 @@ struct MealSection: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Opens the portion sheet to change the amount or meal."))
     }
 }
