@@ -17,6 +17,10 @@ public enum AdjusterReason: String, Codable, Sendable, CaseIterable {
     /// Calories already sit at a safety floor or doctor limit, so today's target stays the same.
     /// The returned offset can still differ from the current one and must be saved.
     case atSafeLimit
+    /// Logged food and weight show a higher expenditure than estimated, so calories went up.
+    case expenditureHigher
+    /// The same, but lower, so calories went down.
+    case expenditureLower
 
     /// True when this week's check is finished and should be saved. The others can be retried
     /// later in the same week, once there is more data.
@@ -25,7 +29,8 @@ public enum AdjusterReason: String, Codable, Sendable, CaseIterable {
         case .alreadyAdjusted, .needMoreWeighIns, .noRateData, .missingBodyWeight:
             return false
         case .eatThePlanFirst, .movingWrongWay, .progressingSlowly, .progressingQuickly,
-             .maintainCorrection, .onTrack, .invalidTarget, .atSafeLimit:
+             .maintainCorrection, .onTrack, .invalidTarget, .atSafeLimit,
+             .expenditureHigher, .expenditureLower:
             return true
         }
     }
@@ -137,7 +142,7 @@ public enum WeeklyAdjuster {
         }
 
         let range = goalDirection > 0 ? gainOffsetRange : lossOffsetRange
-        let newOffset = min(max(currentOffsetKcal + delta, range.lowerBound), range.upperBound)
+        let newOffset = limited(currentOffsetKcal + delta, to: range, from: currentOffsetKcal)
         return WeeklyAdjustment(offsetKcal: newOffset, reason: reason)
     }
 
@@ -155,10 +160,13 @@ public enum WeeklyAdjuster {
         }
         // Counteract the drift: gaining too fast -> eat less; losing too fast -> eat more.
         let delta = actual > 0 ? -100 : 100
-        let newOffset = min(
-            max(currentOffsetKcal + delta, maintainOffsetRange.lowerBound),
-            maintainOffsetRange.upperBound
-        )
+        let newOffset = limited(currentOffsetKcal + delta, to: maintainOffsetRange, from: currentOffsetKcal)
         return WeeklyAdjustment(offsetKcal: newOffset, reason: .maintainCorrection)
+    }
+
+    /// `ExpenditureEstimator` may have moved the current offset past these narrower ranges. It then stays
+    /// where it is at most, so the limit never turns a raise into a cut or the other way round.
+    private static func limited(_ offset: Int, to range: ClosedRange<Int>, from current: Int) -> Int {
+        min(max(offset, min(range.lowerBound, current)), max(range.upperBound, current))
     }
 }

@@ -204,7 +204,7 @@ struct ProgressTab: View {
             profile: profile,
             samples: model.samples,
             targets: targets,
-            adherence: model.trainingAdherence(on: now),
+            adherence: model.planAdherence(on: now),
             today: now,
             calendar: calendar
         )

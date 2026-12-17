@@ -89,3 +89,6 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P23: With Airplane Mode on and a never-scanned barcode: "Can't look this up offline" shows with Try again and Quick add.
 - [ ] P23: Add an allergen (for example milk) in Settings > Your answers > Food, then open a scanned food that contains it: the portion sheet shows "Contains milk". A food without allergen data shows no such line.
 - [ ] P23: Settings > About shows the Open Food Facts credit linking to openfoodfacts.org and the line that a scan sends only the barcode number.
+- [ ] P24: After 10 or more days of logged food (within 14) and 4 weigh-ins in the last 7 days, the coach note on Today says whether you burn more or less than estimated, or that your results match the estimate, and the calorie target matches it.
+- [ ] P24: After 7 or more full days of logged food, the "Your pace" line on Progress reflects days near your calories as well as workouts.
+- [ ] P24: Settings > How NuMacro calculates explains the weekly check with and without food logs.

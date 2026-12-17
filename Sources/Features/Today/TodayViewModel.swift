@@ -180,7 +180,7 @@ final class TodayViewModel {
         case .maintainCorrection:
             String(localized: "Your weight drifted a little, so your target shifted to steady it.")
         case .onTrack:
-            String(localized: "Your weight is on track for your goal. Your target stays the same.")
+            String(localized: "Your results match the plan's estimate. Your target stays the same.")
         case .noRateData:
             String(localized: "Keep logging weigh-ins. The plan needs a few more days of data to check your pace.")
         case .invalidTarget:
@@ -189,6 +189,10 @@ final class TodayViewModel {
             String(localized: "Log a weigh-in so the plan can check your progress.")
         case .atSafeLimit:
             String(localized: "Calories are already at a safe limit. Your target stays the same this week.")
+        case .expenditureHigher:
+            String(localized: "Your food log and weight show you burn more than estimated, so your target went up to match.")
+        case .expenditureLower:
+            String(localized: "Your food log and weight show you burn less than estimated, so your target came down to match.")
         }
     }
 

@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P23 done. P13c, P14, P19 to P20 and P22 to P23 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P24 done. P13c, P14, P19 to P20 and P22 to P23 wait for Kal's phone test.
 
 ## Next
-P24 [Claude] Adaptive expenditure, food adherence and check-in data: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P24b [Claude] Describe your meal: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P23: 165 Kit tests and 112 app tests pass, no code warnings. Add food has Scan barcode (VisionKit scanner for EAN-13, EAN-8 and UPC-E, stops at the first valid code with a haptic) and Type the number. Open Food Facts lookups save found foods under the barcode id so a second scan works offline; incomplete data opens the custom food form filled in with "Some values are missing. Check the label."; not found offers Create a food saved under the barcode; offline shows Try again and Quick add. Portion sheet shows "Contains milk" when a food's known allergens meet the profile's. About credits Open Food Facts (ODL) and says a scan sends the barcode number; camera sentence updated.
+P24: 178 Kit tests and 117 app tests pass, no code warnings. With 10 logged days in the last 14, the weekly check works out real daily burn from food and weight and moves calories half the difference, at most 150 kcal a week. Otherwise it works from weight only. The weight chart's "Your pace" now uses food and workouts. The data for the weekly check-in is ready; its screen is P25.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -117,9 +117,15 @@ P23: 165 Kit tests and 112 app tests pass, no code warnings. Add food has Scan b
   - `AppModel` takes `lookup` in its init (defaulting to `OpenFoodFactsClient` so existing call sites and previews don't change); tests pass `FakeBarcodeLookup`. A found food is saved under `barcode:<13 digits>` and answers locally next time. Incomplete and not-found foods are saved under the barcode id when the user saves the form.
   - The scanner stops at the first code that normalizes and plays a success haptic. Camera permission is requested up front; when unsupported or denied the screen offers Type the number, and the manual card validates the check digit with a plain error.
 
+- 2026-12-17 P24: Learning from real intake (`Intake`, `ExpenditureEstimator`, `WeeklyCheckIn` in the Kit). Choices behind it:
+  - The estimator may move the correction to plus or minus 600, past the weight-only ranges. If someone then stops logging food, the weight-only check keeps the offset at most where it is. Without this, "losing too fast" could have cut calories.
+  - The `onTrack` note on Today now says the results match the plan's estimate. With food logged, the estimate can be right while the weight isn't moving, because the person ate above target.
+  - In a check-in, calories before and now both use today's weight, so they differ only by the check. Week 1 is the first full week of the plan.
+  - The seen mark is the check's week number. A new goal, new onboarding and Delete all data remove it.
+
 ## Known issues
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
 - The app icon is still empty. It's needed before TestFlight.
 - The "no change" line is flat for now. Using the pre-app Health trend (plan 2.4) needs a sensible cap first, or a short trend gets stretched over a year.
-- After a calorie change, the 14-day rate still includes a week of old data, so two changes in a row can overshoot slightly. Steps are small (100 to 150 kcal).
+- Without food logs, after a calorie change the 14-day rate still includes a week of old data, so two changes in a row can overshoot slightly. Steps are small (100 to 150 kcal).

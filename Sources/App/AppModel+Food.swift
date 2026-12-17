@@ -1,4 +1,4 @@
-// Sources/App/AppModel+Food.swift — the food log, food search, recents and favorites.
+// Sources/App/AppModel+Food.swift — the food log, food search, recents, favorites and the weekly check-in.
 import Foundation
 import NuMacroKit
 import OSLog
@@ -234,6 +234,50 @@ extension AppModel {
         try reloadSavedFoods()
     }
 
+    // MARK: Following the plan
+
+    /// Each day with food in the last 60 days, oldest first, up to and including `today`.
+    func intakeDays(on today: Date = .now) -> [DayIntake] {
+        let last = dayKey(today)
+        return foodLog.keys.sorted().compactMap { key in
+            guard key <= last, let entries = foodLog[key], let target = entries.last?.target,
+                  let day = date(forDayKey: key) else { return nil }
+            let total = entries.reduce(Nutrients.zero) { $0 + $1.nutrients }
+            return DayIntake(day: day, kcal: total.kcal, proteinGrams: total.protein, target: target)
+        }
+    }
+
+    /// Average of food and workout adherence, or whichever can be judged. For the weight chart;
+    /// strength uses `trainingAdherence`.
+    func planAdherence(on today: Date = .now) -> Double? {
+        guard let profile else { return nil }
+        let food = Intake.adherence(
+            intakeDays(on: today), planStart: profile.startDate, today: today, calendar: calendar
+        )
+        let known = [food, trainingAdherence(on: today)].compactMap { $0 }
+        return known.isEmpty ? nil : known.reduce(0, +) / Double(known.count)
+    }
+
+    /// The week before the newest weekly check. Nil once seen, when over 7 days old, or with no check yet.
+    func weeklyCheckIn(on today: Date = .now) -> WeeklyCheckIn? {
+        guard let profile, let currentWeightKg, let latestAdjustment, let latestCheck,
+              latestCheck.weekIndex != seenCheckInWeek else { return nil }
+        return WeeklyCheckIn.make(
+            result: latestAdjustment,
+            weekIndex: latestCheck.weekIndex,
+            checkedOn: latestCheck.checkedOn,
+            previousOffsetKcal: latestCheck.previousOffsetKcal,
+            profile: profile,
+            weightKg: currentWeightKg,
+            samples: samples,
+            intake: intakeDays(on: today),
+            workouts: workouts.map(\.startedAt),
+            workoutsPerWeek: program(on: today)?.days.count ?? 0,
+            today: today,
+            calendar: calendar
+        )
+    }
+
     // MARK: Storage
 
     /// Reads all food again. Only needed at launch and after deleting everything.
@@ -277,6 +321,13 @@ extension AppModel {
     }
 
     private func dayKey(_ date: Date) -> Int { FoodEntryRecord.dayKey(for: date, calendar: calendar) }
+
+    /// The start of a saved day, in the user's current time zone.
+    private func date(forDayKey key: Int) -> Date? {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian.date(from: DateComponents(year: key / 10_000, month: key / 100 % 100, day: key % 100))
+    }
 
     private func firstRecentDay(before today: Date) -> Int {
         dayKey(calendar.date(byAdding: .day, value: 1 - Self.recentDays, to: today) ?? today)

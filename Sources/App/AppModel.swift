@@ -12,12 +12,22 @@ final class AppModel {
         case unavailable, notConnected, connected
     }
 
+    struct SavedCheck: Equatable {
+        let weekIndex: Int
+        let checkedOn: Date
+        let previousOffsetKcal: Int
+    }
+
     /// nil until onboarding is finished.
     private(set) var profile: UserProfile?
     /// Every weigh-in, oldest first.
     private(set) var samples: [WeightSample] = []
     /// The newest finished weekly check.
     private(set) var latestAdjustment: WeeklyAdjustment?
+    /// When that check ran, and what it started from.
+    private(set) var latestCheck: SavedCheck?
+    /// Week index of the last check-in the user closed.
+    private(set) var seenCheckInWeek: Int?
     private(set) var healthStatus: HealthStatus
     /// Finished workouts, oldest first.
     private(set) var workouts: [Workout] = []
@@ -46,7 +56,6 @@ final class AppModel {
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored let calendar: Calendar
-    @ObservationIgnored private var lastAdjustedWeekIndex: Int?
     @ObservationIgnored private let logger = Logger(subsystem: "com.upbeamtech.numacro", category: "app")
 
     /// Only for `AppModel` and its extensions.
@@ -55,6 +64,7 @@ final class AppModel {
     private enum Key {
         static let healthConnected = "healthConnected"
         static let weightAnchor = "healthWeightAnchor"
+        static let seenCheckInWeek = "seenCheckInWeek"
     }
 
     /// Scales also weigh luggage and pets, so values outside this range are not imported.
@@ -79,6 +89,7 @@ final class AppModel {
         } else {
             healthStatus = defaults.bool(forKey: Key.healthConnected) ? .connected : .notConnected
         }
+        seenCheckInWeek = defaults.object(forKey: Key.seenCheckInWeek) as? Int
         try reload()
         try reloadFood(now: now)
     }
@@ -128,6 +139,7 @@ final class AppModel {
             try context.delete(model: AdjustmentRecord.self)
             context.insert(try ProfileRecord(newProfile, termsVersion: termsVersion, now: now))
         }
+        setSeenCheckInWeek(nil)
     }
 
     /// Saves profile edits. A new goal restarts the plan from today's weight.
@@ -144,6 +156,8 @@ final class AppModel {
             if restarts { try context.delete(model: AdjustmentRecord.self) }
             try record.update(updated, now: now)
         }
+        // Week numbers start again with the new plan.
+        if restarts { setSeenCheckInWeek(nil) }
     }
 
     /// Holds the current weight from today. Like any goal change, this restarts the plan.
@@ -183,7 +197,8 @@ final class AppModel {
             profile: profile,
             samples: samples,
             currentOffsetKcal: latestAdjustment?.offsetKcal ?? 0,
-            lastAdjustedWeekIndex: lastAdjustedWeekIndex,
+            lastAdjustedWeekIndex: latestCheck?.weekIndex,
+            intake: intakeDays(on: today),
             today: today,
             calendar: calendar
         )
@@ -192,6 +207,21 @@ final class AppModel {
             try commit { context.insert(AdjustmentRecord(result, weekIndex: week, now: today)) }
         }
         return result
+    }
+
+    /// Closes the check-in of the newest weekly check for good.
+    func markCheckInSeen() {
+        guard let latestCheck else { return }
+        setSeenCheckInWeek(latestCheck.weekIndex)
+    }
+
+    private func setSeenCheckInWeek(_ week: Int?) {
+        seenCheckInWeek = week
+        if let week {
+            defaults.set(week, forKey: Key.seenCheckInWeek)
+        } else {
+            defaults.removeObject(forKey: Key.seenCheckInWeek)
+        }
     }
 
     // MARK: Apple Health
@@ -245,6 +275,7 @@ final class AppModel {
             try context.delete(model: SavedFoodRecord.self)
         }
         try reloadFood()
+        setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)
         defaults.removeObject(forKey: Key.healthConnected)
         if healthStatus == .connected {
@@ -301,10 +332,15 @@ final class AppModel {
         profile = try context.fetch(FetchDescriptor<ProfileRecord>()).first?.kit
         samples = try context.fetch(FetchDescriptor<WeightRecord>(sortBy: [SortDescriptor(\.date)])).map(\.kit)
         var newest = FetchDescriptor<AdjustmentRecord>(sortBy: [SortDescriptor(\.weekIndex, order: .reverse)])
-        newest.fetchLimit = 1
-        let adjustment = try context.fetch(newest).first
-        latestAdjustment = adjustment?.kit
-        lastAdjustedWeekIndex = adjustment?.weekIndex
+        newest.fetchLimit = 2
+        let checks = try context.fetch(newest)
+        latestAdjustment = checks.first?.kit
+        latestCheck = checks.first.map {
+            SavedCheck(
+                weekIndex: $0.weekIndex, checkedOn: $0.createdAt,
+                previousOffsetKcal: checks.count > 1 ? checks[1].offsetKcal : 0
+            )
+        }
         let saved = try context.fetch(FetchDescriptor<WorkoutRecord>(sortBy: [SortDescriptor(\.startedAt)])).map { try $0.workout }
         workouts = saved.filter { $0.finishedAt != nil }
         activeWorkout = saved.first { $0.finishedAt == nil }

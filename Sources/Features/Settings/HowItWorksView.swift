@@ -11,7 +11,7 @@ struct HowItWorksView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                Text("NuMacro uses established formulas, then adjusts them from your own weigh-ins. Every number is an estimate, not a promise.")
+                Text("NuMacro uses established formulas, then adjusts them from your own weigh-ins and food log. Every number is an estimate, not a promise.")
                     .font(.system(size: 15, weight: .regular))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -64,7 +64,7 @@ struct HowItWorksView: View {
                 )
 
                 section(
-                    title: "Learning from weigh-ins",
+                    title: "Learning from your results",
                     groups: [
                         FormulaGroup(
                             heading: "Trend weight",
@@ -76,8 +76,10 @@ struct HowItWorksView: View {
                         FormulaGroup(
                             heading: "Weekly check",
                             lines: [
-                                "Once a week, with at least 4 weigh-ins in the last 7 days, the plan compares your actual rate with the planned rate and nudges calories by 100 to 150 kcal.",
-                                "It waits when you have not followed the plan on a gain or loss goal, and it never passes a safe limit."
+                                "The plan checks your calories once a week, with at least 4 weigh-ins in the last 7 days. It never passes a safe limit.",
+                                "With 10 days of food logged in the last 14, it works out your real daily burn: average calories eaten − weekly weight change (kg) × 1,100. Your calories move half the difference, at most 150 kcal a week.",
+                                "With less food logged, it compares your actual rate with the planned rate and nudges calories by 100 to 150 kcal.",
+                                "A day counts as logged from 60% of its calorie target, so a half-finished log never lowers your calories."
                             ]
                         )
                     ]
@@ -93,7 +95,7 @@ struct HowItWorksView: View {
                         FormulaGroup(
                             heading: "Your pace",
                             lines: [
-                                "Built from your logged weigh-ins and the share of planned workouts you finish. Before 14 days of weigh-ins, it follows the plan."
+                                "Built from your logged weigh-ins, the share of planned workouts you finish and the share of logged days near your calorie target. Before 14 days of weigh-ins, it follows the plan."
                             ]
                         ),
                         FormulaGroup(

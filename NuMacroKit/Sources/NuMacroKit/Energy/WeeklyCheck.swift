@@ -1,4 +1,4 @@
-// NuMacroKit/Sources/NuMacroKit/Energy/WeeklyCheck.swift — runs the weekly adjuster from a profile and weigh-in log.
+// NuMacroKit/Sources/NuMacroKit/Energy/WeeklyCheck.swift — runs the weekly check from a profile, weigh-ins and logged food.
 import Foundation
 
 public enum WeeklyCheck {
@@ -11,13 +11,14 @@ public enum WeeklyCheck {
 
     /// The app's entry point for the weekly check. Only weigh-ins since the plan started count,
     /// so weight history imported from Apple Health can't trigger a change.
+    /// With 10 logged days in the last 14 it learns from real intake, otherwise from weight only.
     /// Save the result only when `reason.completesWeek` is true.
     public static func run(
         profile: UserProfile,
         samples: [WeightSample],
         currentOffsetKcal: Int,
         lastAdjustedWeekIndex: Int?,
-        adherentDaysLast7: Int? = nil,
+        intake: [DayIntake] = [],
         today: Date,
         calendar: Calendar = .current
     ) -> WeeklyAdjustment {
@@ -37,6 +38,23 @@ public enum WeeklyCheck {
             Targets.make(profile: profile, weightKg: weight, offsetKcal: offset, on: today, calendar: calendar)
         }
         let current = targets(offset: currentOffsetKcal)
+        let week = weekIndex(startDate: profile.startDate, today: today, calendar: calendar)
+        let rate = RateOfChange.observed(samples: planSamples, calendar: calendar)?.kgPerWeek
+
+        if week > lastAdjustedWeekIndex ?? -1, recentDays >= WeeklyAdjuster.minimumWeighIns, let rate,
+           let observed = ExpenditureEstimator.observedKcal(
+               intake: intake, kgPerWeek: rate, planStart: start, today: today, calendar: calendar
+           ) {
+            let learned = ExpenditureEstimator.adjust(
+                observedKcal: observed, tdee: current.tdee, currentOffsetKcal: currentOffsetKcal
+            )
+            // The offset is measured, not pushed, so it is kept even while a limit holds calories still.
+            if learned.reason != .onTrack, targets(offset: learned.offsetKcal).calories == current.calories {
+                return WeeklyAdjustment(offsetKcal: learned.offsetKcal, reason: .atSafeLimit)
+            }
+            return learned
+        }
+
         let direction = profile.goal.direction
         // A limit can cancel the planned change entirely; then the target is 0 and nothing is adjusted.
         let target = max(0, current.plannedKgPerWeek * Double(direction))
@@ -44,11 +62,13 @@ public enum WeeklyCheck {
         let result = WeeklyAdjuster.adjust(
             direction: direction,
             targetKgPerWeek: target,
-            actualKgPerWeek: RateOfChange.observed(samples: planSamples, calendar: calendar)?.kgPerWeek,
+            actualKgPerWeek: rate,
             weighInsLast7Days: recentDays,
-            adherentDaysLast7: adherentDaysLast7,
+            adherentDaysLast7: Intake.nearDaysLast7(
+                intake, planStart: start, today: today, calendar: calendar
+            ),
             currentOffsetKcal: currentOffsetKcal,
-            weekIndex: weekIndex(startDate: profile.startDate, today: today, calendar: calendar),
+            weekIndex: week,
             lastAdjustedWeekIndex: lastAdjustedWeekIndex,
             bodyWeightKg: weight
         )

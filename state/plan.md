@@ -132,8 +132,8 @@ Every main progress chart (weight or body composition toward the goal, and key s
 |---|---|
 | Current weight | `TrendWeight.latest(from:calendar:)?.kg`, else `profile.startWeightKg` |
 | Daily targets | `Targets.make(profile:weightKg:offsetKcal:on:calendar:)`, offset = newest AdjustmentRecord's `offsetKcal`, else 0 |
-| Weekly check | `WeeklyCheck.run(profile:samples:currentOffsetKcal:lastAdjustedWeekIndex:today:calendar:)`. Save an AdjustmentRecord (week from `WeeklyCheck.weekIndex`) only when `reason.completesWeek` is true, and always save the returned offset |
-| Weight chart | `ThreePathProjection.make(profile:samples:targets:adherence:today:calendar:)`, adherence from `AppModel.trainingAdherence(on:)` (workouts only until P24 adds food) |
+| Weekly check | `WeeklyCheck.run(profile:samples:currentOffsetKcal:lastAdjustedWeekIndex:intake:today:calendar:)`. Save an AdjustmentRecord (week from `WeeklyCheck.weekIndex`) only when `reason.completesWeek` is true, and always save the returned offset |
+| Weight chart | `ThreePathProjection.make(profile:samples:targets:adherence:today:calendar:)`, adherence from `AppModel.planAdherence(on:)` (food and workouts) |
 | Strength chart | `StrengthProjection.make(...)`, through `AppModel.strengthLifts(on:)` |
 | Goal weight reached | `GoalReached.check(profile:samples:today:calendar:)` |
 | Height in feet | `UnitConverter.cmToFeetAndWholeInches(_:)` |
@@ -323,6 +323,7 @@ Both USDA files are under `https://fdc.nal.usda.gov/fdc-datasets/`. The app neve
 - Observed expenditure = average calories of the logged days - observed kg per week x 1,100.
 - Gap = observed - (formula TDEE + current offset). Under 50 kcal: no change, `onTrack`. Otherwise the offset moves half the gap, rounded to 10, at most 150 a week, and stays within -600 to 600. Reasons: new `expenditureHigher` and `expenditureLower`. If a floor or doctor limit keeps calories the same, save the offset and say `atSafeLimit`.
 - The offset already means "correction to the expenditure estimate" in `Targets`, so floors, doctor limits and projections need no change. The "eat the plan first" gate isn't needed here, because real intake is already in the math.
+- The weight-only check has narrower offset ranges (2.3). When the estimator already went past one, the offset stays where it is instead of jumping back.
 - Exact: TDEE 2,400, offset 0, intake 2,200, -0.35 kg a week gives observed 2,585 and offset 90. Intake 2,000 and no weight change gives -150 (capped). Intake 2,360 and no change stays 0.
 
 **Storage** (built in P21c)
@@ -636,7 +637,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Tests: the UPC-E example in 2.9; a wrong check digit is refused; `012000161155` becomes `0012000161155`; 0.0428 g sodium is 42.8 mg; only kJ given is converted; numbers as text work; all zeros is a real food; a missing protein value is incomplete; status 0 is not found; a second scan of the same code doesn't call the lookup.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: scan a product and log it; scan it again in Airplane Mode; deny the camera and type the number.
 
-#### [ ] P24 [Claude] Adaptive expenditure, food adherence and check-in data
+#### [x] P24 [Claude] Adaptive expenditure, food adherence and check-in data
 - Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/Intake.swift`, `NuMacroKit/Sources/NuMacroKit/Energy/ExpenditureEstimator.swift`, `WeeklyCheck.swift`, `WeeklyAdjuster.swift`, `WeeklyCheckIn.swift`, `Sources/App/AppModel.swift`, `AppModel+Food.swift`, `Sources/Features/Progress/` (weight chart adherence only), `Sources/Features/Today/TodayViewModel.swift` (notes for the two new reasons), `Sources/Features/Settings/HowItWorksView.swift`, tests.
 - Steps:
   1. `Intake` and `ExpenditureEstimator` from 2.9. `WeeklyCheck.run` takes `intake: [DayIntake] = []` in place of `adherentDaysLast7` and picks the estimator or the weight-only check.
@@ -660,7 +661,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Steps:
   1. When `weeklyCheckIn(on:)` isn't nil, Today shows a quiet card "Your week is ready" that opens the check-in. It never takes the primary slot.
   2. The check-in: title "Week X", what was done (workouts, days near calories, protein days, weight change in the user's units), then calories before and after, and one sentence on why, from `reason`. Leave out a row without data instead of showing 0. The primary button "Continue" calls `markCheckInSeen()`.
-  3. Text follows `context/05-coaching-voice.md`. With fewer than 5 logged days: "Log food on 5 or more days and your calories adapt to what you really eat." No missed-day counts.
+  3. Text follows `context/05-coaching-voice.md`. `onTrack` means the calorie estimate fits the results, so don't say the weight is on track. With fewer than 5 logged days: "Log food on 5 or more days and your calories adapt to what you really eat." No missed-day counts.
   4. Progress: a row with the newest calorie change and its reason.
 - Tests: one sentence for every `AdjusterReason`; rows without data are left out; no em-dash and no "missed" in any text.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: after a full week the card shows, opens, and is gone after Continue.
