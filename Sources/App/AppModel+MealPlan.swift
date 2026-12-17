@@ -1,0 +1,176 @@
+// Sources/App/AppModel+MealPlan.swift — the saved meal plan: reading, swapping and logging planned meals.
+import Foundation
+import NuMacroKit
+import OSLog
+import SwiftData
+
+private let mealPlanLogger = Logger(subsystem: "com.upbeamtech.numacro", category: "mealplan")
+
+extension AppModel {
+    /// Where a day sits in its calendar week.
+    private struct WeekPosition {
+        let firstDay: Date
+        let weekKey: Int
+        /// 0 for the first day of the week.
+        let dayIndex: Int
+    }
+
+    // MARK: Recipes
+
+    /// Loads foods and recipes off the main thread. Safe to call often.
+    func loadMealPlanner() async {
+        guard !mealPlannerIsReady else { return }
+        let task = mealPlannerLoading ?? Task {
+            async let catalog = Self.loadRecipes()
+            await loadFoods()
+            guard let search = bundledSearch, let recipes = await catalog else { return nil }
+            return await Self.makePlanner(recipes, search)
+        }
+        mealPlannerLoading = task
+        let planner = await task.value
+        guard !mealPlannerIsReady else { return }
+        mealPlanner = planner
+        mealPlannerIsReady = true
+        mealPlannerLoading = nil
+    }
+
+    @concurrent private nonisolated static func loadRecipes() async -> RecipeCatalog? {
+        do {
+            return try RecipeCatalog.load()
+        } catch {
+            mealPlanLogger.fault("Could not load recipes: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Nil without foods. An empty planner would throw every saved meal away.
+    @concurrent private nonisolated static func makePlanner(
+        _ catalog: RecipeCatalog, _ search: FoodSearch
+    ) async -> MealPlanner? {
+        let foods = search.foods
+        return foods.isEmpty ? nil : MealPlanner(catalog: catalog, foods: foods)
+    }
+
+    func recipe(_ id: String) -> Recipe? { mealPlanner?.recipe(id) }
+    func ingredient(_ id: String) -> Ingredient? { mealPlanner?.ingredient(id) }
+
+    // MARK: The plan
+
+    /// A day's meals in meal order. Empty until the planner is ready, before onboarding, and for past weeks without a plan.
+    func plannedMeals(on day: Date = .now, now: Date = .now) -> [PlannedMeal] {
+        guard let position = weekPosition(of: day), let week = mealWeek(at: position, now: now),
+              week.days.indices.contains(position.dayIndex) else { return [] }
+        return week.days[position.dayIndex]
+    }
+
+    /// Up to 5 other meals with about the same calories and macros, best first.
+    func mealSwaps(for planned: PlannedMeal, on day: Date = .now, now: Date = .now) -> [PlannedMeal] {
+        guard let mealPlanner, let profile else { return [] }
+        return mealPlanner.swaps(for: planned, on: plannedMeals(on: day, now: now), profile: profile)
+    }
+
+    /// Changes this meal on this day only.
+    func swapMeal(_ planned: PlannedMeal, with other: PlannedMeal, on day: Date = .now, now: Date = .now) throws {
+        guard let position = weekPosition(of: day), var week = mealWeek(at: position, now: now),
+              week.swap(planned, with: other, on: position.dayIndex) else { return }
+        try saveMealWeek(week, key: position.weekKey, now: now)
+        mealWeeks[position.weekKey] = week
+        mealPlanRevision += 1
+    }
+
+    // MARK: Logging
+
+    /// Logs the whole meal as one entry. Does nothing when it is already logged, so a double tap can't count twice.
+    func logPlannedMeal(_ planned: PlannedMeal, on date: Date = .now, now: Date = .now) throws {
+        guard let food = mealPlanner?.food(for: planned), !isLogged(planned, on: date) else { return }
+        try logFood(food, amount: food.defaultAmount, meal: planned.meal, on: date, now: now)
+    }
+
+    func isLogged(_ planned: PlannedMeal, on day: Date = .now) -> Bool {
+        foodEntries(on: day).contains {
+            $0.meal == planned.meal && $0.food?.id.hasPrefix("recipe:\(planned.recipeID):") == true
+        }
+    }
+
+    // MARK: Storage
+
+    /// Only needed after deleting everything.
+    func forgetMealWeeks() {
+        mealWeeks = [:]
+        mealPlanRevision += 1
+    }
+
+    /// The saved week, made on first read and kept in line with the targets, diets and allergies of `now`.
+    /// Screens call this while drawing, so it must not change any observed value.
+    private func mealWeek(at position: WeekPosition, now: Date) -> MealWeek? {
+        _ = mealPlanRevision
+        guard let mealPlanner, let profile, let targets = targets(on: now),
+              let today = weekPosition(of: now) else { return nil }
+        let key = position.weekKey
+        let index = MealWeek.rotationIndex(firstDay: position.firstDay, calendar: calendar)
+        var week: MealWeek
+        if let known = mealWeeks[key] ?? savedMealWeek(key) {
+            week = known
+            mealWeeks[key] = known
+            guard key >= today.weekKey else { return known }
+            let changed = week.follow(
+                profile: profile, targets: targets, from: key == today.weekKey ? today.dayIndex : 0,
+                index: index, planner: mealPlanner
+            ) { planned, dayIndex in
+                guard let day = calendar.date(byAdding: .day, value: dayIndex, to: position.firstDay) else { return false }
+                return isLogged(planned, on: day)
+            }
+            guard changed else { return known }
+        } else {
+            guard key >= today.weekKey else { return nil }
+            week = MealWeek(index: index, planner: mealPlanner, profile: profile, targets: targets)
+        }
+        mealWeeks[key] = week
+        do {
+            try saveMealWeek(week, key: key, now: now)
+        } catch {
+            // The same inputs give the same week again at the next launch.
+            mealPlanLogger.error("Could not save the meal plan of week \(key): \(error.localizedDescription)")
+        }
+        return week
+    }
+
+    private func savedMealWeek(_ key: Int) -> MealWeek? {
+        do {
+            return try mealPlanRecord(key)?.kit
+        } catch {
+            mealPlanLogger.error("Could not read the meal plan of week \(key): \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Also deletes plans and grocery ticks from before last week.
+    private func saveMealWeek(_ week: MealWeek, key: Int, now: Date) throws {
+        let oldest = calendar.date(byAdding: .day, value: -7, to: now).flatMap { weekPosition(of: $0) }?.weekKey ?? 0
+        let record = try mealPlanRecord(key)
+        let oldChecks = try context.fetch(FetchDescriptor<GroceryCheckRecord>()).filter { ($0.weekKey ?? 0) < oldest }
+        let oldWeeks = try context.fetch(FetchDescriptor<MealPlanRecord>(predicate: #Predicate { $0.weekKey < oldest }))
+        try save {
+            if let record {
+                try record.update(week)
+            } else {
+                context.insert(try MealPlanRecord(week, weekKey: key))
+            }
+            oldWeeks.forEach(context.delete)
+            oldChecks.forEach(context.delete)
+        }
+    }
+
+    private func mealPlanRecord(_ key: Int) throws -> MealPlanRecord? {
+        try context.fetch(FetchDescriptor<MealPlanRecord>(predicate: #Predicate { $0.weekKey == key })).first
+    }
+
+    private func weekPosition(of day: Date) -> WeekPosition? {
+        guard let firstDay = calendar.dateInterval(of: .weekOfYear, for: day)?.start,
+              let dayIndex = calendar.dateComponents([.day], from: firstDay, to: calendar.startOfDay(for: day)).day
+        else { return nil }
+        return WeekPosition(
+            firstDay: firstDay, weekKey: FoodEntryRecord.dayKey(for: firstDay, calendar: calendar), dayIndex: dayIndex
+        )
+    }
+}

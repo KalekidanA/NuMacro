@@ -107,3 +107,4 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P26b: On the card, tap Swap exercise: the swap sheet opens. Tap Done on the card: it closes. On Train, the swap button at the end of the row still opens the swap sheet directly.
 - [ ] P26b: Open "Other days" and tap an exercise: the card opens without a Swap exercise button. Expand and collapse still work.
 - [ ] P26b: During a workout, tap the exercise name or the small info icon next to it: the card opens without Swap exercise. Sets, the rest timer and the menu still work.
+- [ ] P27b: Install the update over the current app (don't delete it first). It opens normally, and your profile, weigh-ins, workouts and food are still there. There is nothing new to see yet.

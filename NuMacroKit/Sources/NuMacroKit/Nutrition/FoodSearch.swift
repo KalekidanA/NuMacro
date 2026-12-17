@@ -44,6 +44,9 @@ public struct FoodSearch: Sendable {
         }
     }
 
+    /// Everything it searches, in the order it was given.
+    public var foods: [Food] { items.map(\.food) }
+
     public func results(for query: String, limit: Int = 50) -> [Food] {
         let queryWords = Self.words(in: query)
         guard !queryWords.isEmpty, limit > 0 else { return [] }

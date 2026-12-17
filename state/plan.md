@@ -378,10 +378,10 @@ Previews with food use `PreviewData.modelWithFood()`. Food data isn't written to
 - Good fit: within 10% of the meal's calories and at least 85% of its protein. Order: good fits, then most liked foods, then id.
 - A week uses 2 breakfasts, 2 lunches, 3 dinners and 2 snacks, so shopping and cooking stay simple. The next `weekIndex` takes the next ones. Liked recipes rotate alone once there are enough for 2 weeks.
 - `swaps(for:on:profile:)`: up to 5 other recipes fitted to the planned meal's own calories and macros.
-- `updated(_:profile:targets:)`: same recipes, new portions. Only recipes that no longer fit the diet or allergies are replaced.
+- `updated(_:keeping:profile:targets:)`: same recipes, new portions. Meals in `keeping` (already logged) stay, and the others fill what is left of the day. Only recipes that no longer fit the diet or allergies are replaced.
 - `food(for:)`: the meal as one food with one `serving`, to log with `logFood`. Its id holds the amounts, so a saved favorite never changes.
 
-**Storage** (P27b). `MealPlanRecord`: `weekKey: Int` (unique, the day key of the first day of the calendar week), `payload: Data` (encoded `MealWeek`: `days: [[PlannedMeal]]`, `calories`, `proteinGrams`, the numbers it was made for). The plan is saved, unlike the training program, so the grocery list doesn't change while shopping. Rotation index = whole weeks between Sunday 2026-01-04 and the week's first day, never under 0. `GroceryCheckRecord`: `key: String` (unique, `<weekKey>:<ingredient id>`). Both are cleared by delete all data, and weeks older than the last one are deleted.
+**Storage** (P27b). `MealPlanRecord`: `weekKey: Int` (unique, the day key of the first day of the calendar week), `payload: Data` (encoded `MealWeek`: `days: [[PlannedMeal]]`, and what it was made for: `calories`, `proteinGrams`, `dietTags`, `allergens`). The plan is saved, unlike the training program, so the grocery list doesn't change while shopping. Rotation index = whole weeks between Sunday 2026-01-04 and the week's first day, never under 0. `GroceryCheckRecord`: `key: String` (unique, `<weekKey>:<ingredient id>`). Both are cleared by delete all data, and weeks older than the last one are deleted.
 
 **App layer** (P27b, `Sources/App/AppModel+MealPlan.swift`)
 | Need | Use on `AppModel` |
@@ -394,7 +394,7 @@ Previews with food use `PreviewData.modelWithFood()`. Food data isn't written to
 | Grocery list from a day to the end of its week, ticks (P28) | `groceryList(from:)`, `setBought(_:ingredient:from:)` |
 | Batches to cook (P28) | `prepPlan(from:)` |
 
-When calories moved 50 or more, protein 10 g or more, or the diet or allergies changed, today and the later days go through `updated`. Past days and everything already logged stay.
+When calories moved 50 or more, protein 10 g or more, or the diet or allergies changed, today and the later days go through `updated`. Past days and everything already logged stay. This happens inside `plannedMeals(on:)`, so screens only read it. `plannedMeals`, `mealSwaps` and `swapMeal` also take `now:` for tests.
 
 **Grocery list** (P28, `GroceryList` in the Kit). Add up each ingredient over the days, leaving out meals already logged. Grouped by `Aisle` in its own order, then by name. Amount to buy:
 1. `isStaple`: no amount. Goes in a last group, "Check you have".
@@ -760,7 +760,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests: `problems` is empty; `coverageProblems` is empty; the counts in step 1; the protein rule in step 5; the planner test "every day adds up" also for a vegan (2,000 kcal, 130 g), a vegetarian, a pescatarian and a dairy-free and gluten-free profile, all for 4 weeks.
 - Done when: Kit tests pass.
 
-#### [ ] P27b [Claude] Save the meal plan and connect it to AppModel
+#### [x] P27b [Claude] Save the meal plan and connect it to AppModel
 - Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/MealWeek.swift`, `Sources/Store/MealPlanRecord.swift`, `GroceryCheckRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+MealPlan.swift`, `AppModel.swift`, `PreviewData.swift`, `Tests/MealPlanModelTests.swift`.
 - Steps: build 2.10 "Storage" and every "App layer" call not marked P28. The plan for a week is made when it's first read and the planner is ready. Read recipes from a second task next to the foods, without loading `foods.json` twice. Check that a database saved before this phase still opens.
 - Tests: the plan is the same after a relaunch; a swap stays and changes only that meal; logging a planned meal gives one entry with its calories and `isLogged` turns true, and false again after deleting it; calories changed by 100 keep the recipes and change the portions from today on, not yesterday's; a change of 20 does nothing; a new allergy replaces only the meals that contain it; delete all data clears everything.

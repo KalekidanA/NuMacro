@@ -51,6 +51,16 @@ final class AppModel {
     /// The day each deleted entry was on, for undo.
     @ObservationIgnored var deletedEntryDays: [UUID: Int] = [:]
 
+    // Meal plan. Screens use the calls in `AppModel+MealPlan`, never these values.
+    /// nil until the recipes are loaded, and when they can't be read.
+    var mealPlanner: MealPlanner?
+    var mealPlannerIsReady = false
+    /// Goes up when a plan changes without its inputs changing, like a swap.
+    var mealPlanRevision = 0
+    /// Saved weeks read so far, by week key. Not observed, because a week is made while a screen reads it.
+    @ObservationIgnored var mealWeeks: [Int: MealWeek] = [:]
+    @ObservationIgnored var mealPlannerLoading: Task<MealPlanner?, Never>?
+
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored let lookup: any BarcodeLookup
     @ObservationIgnored let describer: any MealDescribing
@@ -276,7 +286,10 @@ final class AppModel {
             try context.delete(model: SwapRecord.self)
             try context.delete(model: FoodEntryRecord.self)
             try context.delete(model: SavedFoodRecord.self)
+            try context.delete(model: MealPlanRecord.self)
+            try context.delete(model: GroceryCheckRecord.self)
         }
+        forgetMealWeeks()
         try reloadFood()
         setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)

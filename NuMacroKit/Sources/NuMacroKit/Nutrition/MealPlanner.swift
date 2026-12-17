@@ -103,15 +103,33 @@ public struct MealPlanner: Sendable {
     }
 
     /// The same recipes with portions for new targets. Recipes that no longer fit the diet or allergies are
-    /// replaced by their best swap.
-    public func updated(_ day: [PlannedMeal], profile: UserProfile, targets: Targets) -> [PlannedMeal] {
-        let recipes = day.compactMap { planned -> (Meal, Recipe)? in
-            if let recipe = recipe(planned.recipeID), isAllowed(recipe, for: profile) { return (planned.meal, recipe) }
-            return swaps(for: planned, on: day, profile: profile).first
-                .flatMap { recipe($0.recipeID) }
-                .map { (planned.meal, $0) }
+    /// replaced by their best swap. Meals in `kept` (already logged) stay as they are, and the others fill what is left.
+    public func updated(
+        _ day: [PlannedMeal], keeping kept: [PlannedMeal] = [], profile: UserProfile, targets: Targets
+    ) -> [PlannedMeal] {
+        var open = day
+        for planned in day where !isAllowed(planned, for: profile) {
+            guard let index = open.firstIndex(of: planned) else { continue }
+            // Against the meals chosen so far, so two replacements on a day are never the same recipe.
+            if let swap = swaps(for: planned, on: kept + open, profile: profile).first {
+                open[index] = swap
+            } else {
+                open.remove(at: index)
+            }
         }
-        return portions(recipes, of: Self.nutrients(targets))
+        let goal = Self.nutrients(targets)
+        let eaten = kept.reduce(Nutrients.zero) { $0 + $1.nutrients }
+        let fitted = portions(
+            open.compactMap { planned in recipe(planned.recipeID).map { (planned.meal, $0) } },
+            of: Self.missing(from: goal, after: eaten)
+        )
+        let meals = kept + fitted
+        return Meal.allCases.flatMap { meal in meals.filter { $0.meal == meal } }
+    }
+
+    /// False when the recipe breaks a diet or allergy, or no longer exists.
+    func isAllowed(_ planned: PlannedMeal, for profile: UserProfile) -> Bool {
+        recipe(planned.recipeID).map { isAllowed($0, for: profile) } ?? false
     }
 
     /// Other recipes for the same meal with about the same calories and macros, best first.
@@ -188,14 +206,18 @@ public struct MealPlanner: Sendable {
         for _ in 0..<2 {
             for index in planned.indices {
                 let others = planned.indices.filter { $0 != index }.reduce(Nutrients.zero) { $0 + planned[$1].nutrients }
-                let missing = Nutrients(
-                    kcal: max(0, day.kcal - others.kcal), protein: max(0, day.protein - others.protein),
-                    carbs: max(0, day.carbs - others.carbs), fat: max(0, day.fat - others.fat)
-                )
+                let missing = Self.missing(from: day, after: others)
                 planned[index] = fit(meals[index].1, as: meals[index].0, to: missing)
             }
         }
         return planned
+    }
+
+    private static func missing(from day: Nutrients, after eaten: Nutrients) -> Nutrients {
+        Nutrients(
+            kcal: max(0, day.kcal - eaten.kcal), protein: max(0, day.protein - eaten.protein),
+            carbs: max(0, day.carbs - eaten.carbs), fat: max(0, day.fat - eaten.fat)
+        )
     }
 
     private static func nutrients(_ targets: Targets) -> Nutrients {
