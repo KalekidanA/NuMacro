@@ -1,10 +1,10 @@
-// Sources/Features/Settings/SettingsView.swift — Settings: appearance, units, profile basics, About and delete all data.
+// Sources/Features/Settings/SettingsView.swift — Settings: appearance, units, your answers, About and delete all data.
 //
-// 1. Objective: change how the app looks, adjust the basics of the plan, or start over safely.
-// 2. Most important: the profile summary and the appearance choice.
-// 3. Primary action: editing the profile (a pushed screen with its own Save button); deleting data stays quiet.
+// 1. Objective: change how the app looks, correct any onboarding answer, or start over safely.
+// 2. Most important: your answers and the appearance choice.
+// 3. Primary action: editing an answer (a pushed screen with its own Save button); deleting data stays quiet.
 // 4. Removed: every setting not used yet; new settings join as their features arrive.
-// 5. Feedback: the appearance and units switches apply at once, a saved profile shows its new summary, and a deleted profile returns to onboarding.
+// 5. Feedback: the appearance and units switches apply at once, saved answers update their summary with a calorie note, and a deleted profile returns to onboarding.
 import NuMacroKit
 import SwiftUI
 
@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var isDeleting = false
     @State private var errorMessage: String?
     @State private var unitsErrorMessage: String?
+    @State private var calorieNote: String?
 
     var body: some View {
         NavigationStack {
@@ -23,7 +24,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                     appearanceSection
                     unitsSection
-                    profileSection
+                    answersSection
                     aboutSection
                     deleteSection
                 }
@@ -114,54 +115,159 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: Profile
+    // MARK: Your answers
 
-    private var profileSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            SectionLabel("Profile")
-            if let profile = model.profile {
-                NavigationLink {
-                    ProfileEditView()
-                } label: {
-                    HStack(spacing: Theme.Spacing.m) {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                            Text(profile.name.isEmpty ? String(localized: "Your plan") : profile.name)
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(Theme.textPrimary)
-                            Text(profileSummary(profile))
-                                .font(.system(size: 13, weight: .regular))
-                                .foregroundStyle(Theme.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: Theme.Spacing.s)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.textSecondary)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+    @ViewBuilder private var answersSection: some View {
+        if let profile = model.profile {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                SectionLabel("Your answers")
+                VStack(spacing: Theme.Spacing.s) {
+                    answerRow("Goal", summary: goalSummary(profile), step: .goal)
+                    Divider().background(Theme.surfaceBorder)
+                    answerRow("About you", summary: aboutYouSummary(profile), step: .aboutYou)
+                    Divider().background(Theme.surfaceBorder)
+                    answerRow("Apple Health", summary: healthSummary, step: .health)
+                    Divider().background(Theme.surfaceBorder)
+                    answerRow("Training", summary: trainingSummary(profile), step: .training)
+                    Divider().background(Theme.surfaceBorder)
+                    answerRow("Limits", summary: limitsSummary(profile), step: .limits)
+                    Divider().background(Theme.surfaceBorder)
+                    answerRow("Food", summary: foodSummary(profile), step: .food)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Opens your goal, pace and goal weight."))
-            } else {
-                Text("No profile yet.")
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(Theme.textSecondary)
+                if let calorieNote {
+                    Text(calorieNote)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .settingsCard()
         }
-        .settingsCard()
     }
 
-    private func profileSummary(_ profile: UserProfile) -> String {
+    private func answerRow(_ title: LocalizedStringKey, summary: String, step: OnboardingStep) -> some View {
+        NavigationLink {
+            EditAnswersView(step: step) { note in
+                calorieNote = note
+            }
+        } label: {
+            HStack(spacing: Theme.Spacing.m) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(summary)
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: Theme.Spacing.s)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Opens these answers."))
+    }
+
+    private func goalSummary(_ profile: UserProfile) -> String {
         var parts = [profile.goal.title]
         if profile.goal.direction != 0 {
-            parts.append(String(localized: "\(profile.pace.title) pace"))
+            parts.append(profile.pace.title)
+            if let target = profile.targetWeightKg {
+                let text = profile.unitSystem.weightText(kg: target, trimmed: true)
+                parts.append(String(localized: "goal \(text)"))
+            }
         }
-        if let target = profile.targetWeightKg, profile.goal.direction != 0 {
-            let text = profile.unitSystem.weightText(kg: target, trimmed: true)
-            parts.append(String(localized: "\(text) goal"))
+        return parts.joined(separator: ", ")
+    }
+
+    private func aboutYouSummary(_ profile: UserProfile) -> String {
+        let age = Age.years(birthDate: profile.birthDate, on: .now)
+        let height = UnitConverter.displayHeight(cm: profile.heightCm, in: profile.unitSystem)
+        return "\(age), \(profile.sex.title.lowercased()), \(height)"
+    }
+
+    private var healthSummary: String {
+        switch model.healthStatus {
+        case .connected: String(localized: "Connected")
+        case .notConnected: String(localized: "Not connected")
+        case .unavailable: String(localized: "Not available")
         }
-        return parts.joined(separator: " · ")
+    }
+
+    private func trainingSummary(_ profile: UserProfile) -> String {
+        let days = profile.trainingDaysPerWeek == 1
+            ? String(localized: "1 day")
+            : String(localized: "\(profile.trainingDaysPerWeek) days")
+        return [
+            days,
+            "\(profile.sessionMinutes) min",
+            profile.equipment.title.lowercased(),
+            profile.experience.title.lowercased(),
+            profile.lifestyle.title.lowercased()
+        ].joined(separator: ", ")
+    }
+
+    private func limitsSummary(_ profile: UserProfile) -> String {
+        var parts: [String] = []
+        let injuryTitles = Injury.allCases
+            .filter { profile.injuries.contains($0) }
+            .map(\.title)
+        if !injuryTitles.isEmpty {
+            parts.append(injuryTitles.joined(separator: ", "))
+        }
+        let limits = profile.doctorLimits
+        if let minCalories = limits.minCalories {
+            let value = minCalories.formatted(.number.grouping(.automatic))
+            parts.append(String(localized: "\(value) kcal minimum"))
+        }
+        if let maxCalories = limits.maxCalories {
+            let value = maxCalories.formatted(.number.grouping(.automatic))
+            parts.append(String(localized: "\(value) kcal maximum"))
+        }
+        if let sodium = limits.sodiumLimitMg {
+            let value = sodium.formatted(.number.grouping(.automatic))
+            parts.append(String(localized: "\(value) mg sodium"))
+        }
+        if let minutes = limits.maxSessionMinutes {
+            parts.append(String(localized: "\(minutes) min sessions"))
+        }
+        if limits.avoidHighImpact {
+            parts.append(String(localized: "Avoid high-impact exercise"))
+        }
+        if limits.avoidHeavyLifting {
+            parts.append(String(localized: "Avoid heavy lifting"))
+        }
+        let notes = limits.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !notes.isEmpty {
+            parts.append(notes)
+        }
+        return parts.isEmpty ? String(localized: "No injuries or doctor limits") : parts.joined(separator: ", ")
+    }
+
+    private func foodSummary(_ profile: UserProfile) -> String {
+        var parts: [String] = []
+        let diets = DietTag.allCases
+            .filter { profile.dietTags.contains($0) }
+            .map(\.title)
+        if !diets.isEmpty {
+            parts.append(diets.joined(separator: ", "))
+        }
+        let allergens = Allergen.allCases
+            .filter { profile.allergens.contains($0) }
+            .map(\.title)
+        if !allergens.isEmpty {
+            parts.append(String(localized: "Avoids \(allergens.joined(separator: ", "))"))
+        }
+        if !profile.likedFoods.isEmpty {
+            let count = profile.likedFoods.count
+            parts.append(count == 1 ? String(localized: "1 liked food") : String(localized: "\(count) liked foods"))
+        }
+        return parts.isEmpty ? String(localized: "No diet, allergies or liked foods") : parts.joined(separator: ", ")
     }
 
     // MARK: About
@@ -243,178 +349,6 @@ struct SettingsView: View {
             dismiss()
         } catch {
             errorMessage = String(localized: "We couldn't delete your data. Please try again.")
-        }
-    }
-}
-
-// MARK: Profile edit
-
-private struct ProfileEditView: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
-    @State private var goal: Goal = .maintain
-    @State private var pace: Pace = .standard
-    @State private var targetWeightText = ""
-    /// The goal weight text as first shown, so saving it unchanged keeps the exact stored value.
-    @State private var loadedTargetText = ""
-    @State private var loaded = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-                OnboardingStepHeader(
-                    title: "Your profile",
-                    subtitle: "Change your basics here. Your targets update straight away."
-                )
-
-                goalSection
-                if goal.direction != 0 {
-                    paceSection
-                    OnboardingField(
-                        label: "Goal weight (optional)",
-                        placeholder: units == .metric ? "For example 75" : "For example 165",
-                        text: $targetWeightText,
-                        unit: units.weightUnit,
-                        keyboard: .decimalPad,
-                        caption: "Leave blank if you would rather not set one."
-                    )
-                }
-                OnboardingField(
-                    label: "Name",
-                    placeholder: "Your name",
-                    text: $name,
-                    autocapitalization: .words
-                )
-
-                if let errorMessage {
-                    Text(errorMessage)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.accentText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                PrimaryButton("Save changes", systemImage: "checkmark") {
-                    save()
-                }
-            }
-            .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.vertical, Theme.Spacing.l)
-        }
-        .background(Theme.background.ignoresSafeArea())
-        .navigationTitle(Text("Profile"))
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            loadProfile()
-        }
-    }
-
-    private var units: UnitSystem {
-        model.profile?.unitSystem ?? .regionDefault()
-    }
-
-    private var goalSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            SectionLabel("Goal")
-            ForEach(Goal.allCases, id: \.self) { option in
-                OnboardingChoice(
-                    title: LocalizedStringKey(option.title),
-                    detail: LocalizedStringKey(option.detail),
-                    isSelected: goal == option
-                ) {
-                    select(option)
-                }
-            }
-            Text("A new goal restarts the plan from today at your current weight.")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var paceSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            SectionLabel("Pace")
-            Picker("Pace", selection: $pace) {
-                ForEach(Pace.allCases, id: \.self) { option in
-                    Text(option.title).tag(option)
-                }
-            }
-            .pickerStyle(.segmented)
-            .tint(Theme.accent)
-            .accessibilityLabel(Text("Pace"))
-            Text(pace.detail)
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func loadProfile() {
-        guard !loaded, let profile = model.profile else { return }
-        name = profile.name
-        goal = profile.goal
-        pace = profile.pace
-        if let target = profile.targetWeightKg, profile.goal.direction != 0 {
-            targetWeightText = OnboardingDraft.text(forKg: target, in: profile.unitSystem)
-            loadedTargetText = targetWeightText
-        }
-        loaded = true
-    }
-
-    private func select(_ newGoal: Goal) {
-        goal = newGoal
-        if newGoal.direction == 0 {
-            targetWeightText = ""
-        }
-        errorMessage = nil
-    }
-
-    private func save() {
-        guard let profile = model.profile else { return }
-        errorMessage = nil
-
-        var targetKg: Double?
-        if goal.direction != 0 {
-            let trimmed = targetWeightText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty {
-                let typed = trimmed == loadedTargetText
-                    ? profile.targetWeightKg
-                    : OnboardingDraft.weightKg(from: trimmed, in: profile.unitSystem)
-                guard let value = typed, (20...400).contains(value) else {
-                    errorMessage = OnboardingDraft.goalWeightEntryProblem(in: profile.unitSystem)
-                    return
-                }
-                let minimum = OnboardingDraft.minimumHealthyKg(heightCm: profile.heightCm)
-                if value < minimum {
-                    errorMessage = String(localized: "That goal weight is below a healthy range for your height. Choose a higher weight, or pick Maintain if you want to hold steady.")
-                    return
-                }
-                let current = model.currentWeightKg ?? profile.startWeightKg
-                if goal.direction < 0, value >= current {
-                    errorMessage = String(localized: "For losing fat, your goal weight needs to be below your current weight.")
-                    return
-                }
-                if goal.direction > 0, value <= current {
-                    errorMessage = String(localized: "For building up, your goal weight needs to be above your current weight.")
-                    return
-                }
-                targetKg = value
-            }
-        }
-
-        var edited = profile
-        edited.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.goal = goal
-        edited.pace = pace
-        edited.targetWeightKg = goal.direction == 0 ? nil : targetKg
-
-        do {
-            try model.updateProfile(edited)
-            dismiss()
-        } catch {
-            errorMessage = String(localized: "We couldn't save your changes. Please try again.")
         }
     }
 }

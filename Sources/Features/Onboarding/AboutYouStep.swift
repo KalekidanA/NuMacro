@@ -13,6 +13,8 @@ extension Sex {
 
 struct AboutYouStep: View {
     @Binding var draft: OnboardingDraft
+    /// False in Settings, where weight comes from the weigh-in log instead of this field.
+    var showsWeight = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
@@ -50,14 +52,21 @@ struct AboutYouStep: View {
 
             heightField
 
-            OnboardingField(
-                label: "Current weight",
-                placeholder: draft.unitSystem == .metric ? "For example 75.5" : "For example 165",
-                text: $draft.weightText,
-                unit: draft.unitSystem.weightUnit,
-                keyboard: .decimalPad,
-                caption: "Use your weight from this morning if you can. A smart scale can fill this in on the next step."
-            )
+            if showsWeight {
+                OnboardingField(
+                    label: "Current weight",
+                    placeholder: draft.unitSystem == .metric ? "For example 75.5" : "For example 165",
+                    text: $draft.weightText,
+                    unit: draft.unitSystem.weightUnit,
+                    keyboard: .decimalPad,
+                    caption: "Use your weight from this morning if you can. A smart scale can fill this in on the next step."
+                )
+            } else {
+                Text("Your weight comes from your weigh-ins. Log a new one on Today.")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             OnboardingField(
                 label: "Body fat % (optional)",

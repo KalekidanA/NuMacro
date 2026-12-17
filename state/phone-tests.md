@@ -43,3 +43,8 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [x] P13b: Today, the Log weight sheet and Progress (axis, dots and legend) all show lb.
 - [x] P13b: Progress > gear > Units: switch to kg, cm. Today, Log weight, Progress and the goal weight in your profile show kg right away, and Day X doesn't change.
 - [x] P13b: Log a weight in lb. Apple Health shows the same weight.
+- [ ] P13c: Settings > Your answers shows rows for Goal, About you, Apple Health, Training, Limits and Food with summaries in your units.
+- [ ] P13c: Settings > Your answers > About you: the weight field is hidden and the note says weight comes from weigh-ins.
+- [ ] P13c: Settings > Your answers > Training: change daily activity and save. The calorie note shows old and new values, Today's Calories tile matches, and Day X doesn't change.
+- [ ] P13c: Edit Training, Limits and Food and reopen them: the new answers stay.
+- [ ] P13c: Settings > Your answers > Goal: change the goal and save. The confirmation "Changing your goal starts a new plan from today." shows, then Today shows Day 1.

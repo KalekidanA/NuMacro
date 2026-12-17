@@ -320,6 +320,45 @@ struct OnboardingDraft: Equatable {
     /// Builds the profile once every required answer is present.
     func makeProfile(startDate: Date) -> UserProfile? {
         guard let goal, let sex, let birthDate, let heightCm, let weightKg else { return nil }
+        return mappedProfile(
+            startDate: startDate,
+            startWeightKg: weightKg,
+            eventDate: nil,
+            proteinPerKg: nil,
+            goal: goal,
+            sex: sex,
+            birthDate: birthDate,
+            heightCm: heightCm
+        )
+    }
+
+    /// The profile with every answer from the draft, keeping the plan's start date and weight,
+    /// the event date and the protein target from `profile`. Nil when a required answer is missing.
+    func applying(to profile: UserProfile) -> UserProfile? {
+        guard let goal, let sex, let birthDate, let heightCm, weightKg != nil else { return nil }
+        return mappedProfile(
+            startDate: profile.startDate,
+            startWeightKg: profile.startWeightKg,
+            eventDate: profile.eventDate,
+            proteinPerKg: profile.proteinPerKg,
+            goal: goal,
+            sex: sex,
+            birthDate: birthDate,
+            heightCm: heightCm
+        )
+    }
+
+    /// The shared mapping from draft answers to a profile. Used by onboarding and Settings edits.
+    private func mappedProfile(
+        startDate: Date,
+        startWeightKg: Double,
+        eventDate: Date?,
+        proteinPerKg: Double?,
+        goal: Goal,
+        sex: Sex,
+        birthDate: Date,
+        heightCm: Double
+    ) -> UserProfile {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let bodyFat = bodyFatPercent
         var limits = doctorLimits
@@ -333,7 +372,7 @@ struct OnboardingDraft: Equatable {
             sex: sex,
             birthDate: birthDate,
             heightCm: heightCm,
-            startWeightKg: weightKg,
+            startWeightKg: startWeightKg,
             bodyFatPercent: bodyFat,
             bodyFatSource: bodyFat == nil ? nil : (bodyFatSource ?? .selfEstimate),
             lifestyle: lifestyle,
@@ -341,7 +380,7 @@ struct OnboardingDraft: Equatable {
             goal: goal,
             pace: pace,
             targetWeightKg: goal.direction == 0 ? nil : targetWeightKg,
-            eventDate: nil,
+            eventDate: eventDate,
             trainingDaysPerWeek: trainingDaysPerWeek,
             sessionMinutes: sessionMinutes,
             equipment: equipment,
@@ -350,7 +389,7 @@ struct OnboardingDraft: Equatable {
             dietTags: dietTags,
             allergens: allergens,
             likedFoods: likedFoods,
-            proteinPerKg: nil,
+            proteinPerKg: proteinPerKg,
             unitSystem: unitSystem,
             startDate: startDate
         )
@@ -382,5 +421,42 @@ struct OnboardingDraft: Equatable {
     /// Reads a weight typed in the chosen unit, in kg.
     static func weightKg(from text: String, in units: UnitSystem) -> Double? {
         number(from: text).map { UnitConverter.kg(fromDisplay: $0, in: units) }
+    }
+}
+
+extension OnboardingDraft {
+    /// Fills every answer from a saved profile, with numbers shown in the profile's units.
+    init(profile: UserProfile) {
+        self.init(unitSystem: profile.unitSystem)
+        name = profile.name
+        goal = profile.goal
+        pace = profile.pace
+        if profile.goal.direction != 0, let target = profile.targetWeightKg {
+            targetWeightText = Self.text(forKg: target, in: profile.unitSystem)
+            exactTargetWeight = ExactValue(text: targetWeightText, metric: target)
+        }
+        sex = profile.sex
+        birthDate = profile.birthDate
+        setHeight(cm: profile.heightCm)
+        setWeight(kg: profile.startWeightKg)
+        if let bodyFat = profile.bodyFatPercent {
+            bodyFatText = Self.text(for: bodyFat)
+            bodyFatSource = profile.bodyFatSource ?? .selfEstimate
+        }
+        lifestyle = profile.lifestyle
+        experience = profile.experience
+        trainingDaysPerWeek = profile.trainingDaysPerWeek
+        sessionMinutes = profile.sessionMinutes
+        equipment = profile.equipment
+        injuries = profile.injuries
+        doctorLimits = profile.doctorLimits
+        doctorMaxCaloriesText = profile.doctorLimits.maxCalories.map(String.init) ?? ""
+        doctorMinCaloriesText = profile.doctorLimits.minCalories.map(String.init) ?? ""
+        doctorSodiumText = profile.doctorLimits.sodiumLimitMg.map(String.init) ?? ""
+        doctorMaxSessionText = profile.doctorLimits.maxSessionMinutes.map(String.init) ?? ""
+        dietTags = profile.dietTags
+        allergens = profile.allergens
+        likedFoods = profile.likedFoods
+        isAdult = true
     }
 }

@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2: P01 through P13 done and phone-tested by Kal (all good). P13b (units) and the hero, chart and choice card fixes phone-tested by Kal (2026-12-17, all good).
+Milestone 1 (logic core) complete. Milestone 2: P01 through P13c done. P01 to P13, P13b and the hero, chart and choice card fixes phone-tested by Kal (all good). P13c waits for Kal's phone test.
 
 ## Next
-P13c [DeepSeek] Edit every onboarding answer from Settings, then P14 [Claude] Milestone 2 review and Milestone 3 plan. Phone test is done, so run on the Mac: `caffeinate -i ./scripts/autobuild.sh --go`
+Phone test P13c on the iPhone (`state/phone-tests.md`), then P14 [Claude] Milestone 2 review and plan Milestone 3: run `claude`.
 
 ## Last build
-P13b: app builds with zero code warnings, 17 app tests and 70 Kit tests pass (this build also includes the earlier hero, chart and choice card fixes). Weights and heights show and are typed in lb, ft/in or kg, cm, chosen in onboarding and in Settings.
+P13c: app builds with zero code warnings, 23 app tests and 70 Kit tests pass. Every onboarding answer except the agreement can be edited in Settings > Your answers, with a calorie note after a save and a confirmation before a goal change.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -44,6 +44,7 @@ P13b: app builds with zero code warnings, 17 app tests and 70 Kit tests pass (th
 - 2026-12-16 P13b: Screens format weights with `UnitSystem.weightText(kg:)` and share `UnitsPicker` (both in `GoalStep.swift`). `OnboardingDraft.setUnitSystem` converts typed numbers and remembers the exact metric value behind converted text, so switching back and forth doesn't drift. Feet and inches are whole numbers. The chart plots converted values so the axis gets round numbers. On the Goal step the Units control shows with the goal weight, so not for Recomp or Maintain; About you always has it.
 - 2026-12-17: Goal reached: Today offers Maintain with one tap (or a new goal, or keep going). Nothing switches on its own. Built in P14.
 - 2026-12-17: Every onboarding answer (except the agreement) can be edited in Settings > Your answers. Weight still comes only from weigh-ins. Only a goal change restarts the plan. Built in P13c.
+- 2026-12-17 P13c: `OnboardingDraft.init(profile:)` fills the draft from a saved profile in its units; `applying(to:)` keeps the old `startDate`, `startWeightKg`, `eventDate` and `proteinPerKg` and shares the profile mapping with `makeProfile`. `EditAnswersView` reuses the onboarding step views (About you hides weight). Settings > Your answers lists the six steps with summaries; the old `ProfileEditView` is gone.
 
 ## Known issues
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.

@@ -299,7 +299,7 @@ Kal's phone feedback (2026-12-17): let people pick units during onboarding and c
   6) Show the chosen unit everywhere a weight or height is shown or typed: Today trend weight tile and its caption, Log weight sheet (pre-fill, unit label, accessibility label, error "between 44 and 880 lb" or "between 20 and 400 kg"), Summary targets and mini chart, Progress chart y-axis values, weigh-in dots and legend, Settings profile summary, HealthStep captions. Convert in the view model or view right before showing, never in Kit math. "How NuMacro calculates" keeps its formulas in kg and cm (that's how the formulas are written).
 - Done when: Kit and app tests pass and the app builds with zero warnings. Phone tests (add to `state/phone-tests.md`): pick lb, ft/in in onboarding, type 5 ft 9 in and 165 lb, switch to kg, cm and back: values convert and stay; Summary shows lb. Today, Log weight and Progress show lb. Switch Settings > Units to kg, cm: every screen shows kg right away, the plan does not restart (Day X unchanged), and Apple Health still gets the right weight when you log one.
 
-#### [ ] P13c [DeepSeek] Edit every onboarding answer from Settings
+#### [x] P13c [DeepSeek] Edit every onboarding answer from Settings
 Kal's request (2026-12-17): he wants to correct any onboarding answer later (his bulk calories were low because daily activity was set too low, and Settings could only change name, goal, pace and goal weight).
 - Files: `Sources/Features/Onboarding/OnboardingDraft.swift`, `AboutYouStep.swift`, `Sources/Features/Settings/SettingsView.swift`, new `Sources/Features/Settings/EditAnswersView.swift`, app tests for the draft (new `Tests/OnboardingDraftEditTests.swift` or the existing draft tests file).
 - Steps:
