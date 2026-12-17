@@ -766,7 +766,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests: the plan is the same after a relaunch; a swap stays and changes only that meal; logging a planned meal gives one entry with its calories and `isLogged` turns true, and false again after deleting it; calories changed by 100 keep the recipes and change the portions from today on, not yesterday's; a change of 20 does nothing; a new allergy replaces only the meals that contain it; delete all data clears everything.
 - Done when: app and Kit tests pass and the app builds with zero warnings.
 
-#### [ ] P27c [DeepSeek] Eat > Plan screen with swaps
+#### [x] P27c [DeepSeek] Eat > Plan screen with swaps
 - Files: `Sources/Features/Eat/EatView.swift`, `PlanView.swift`, `PlannedMealCard.swift`, `RecipeSheet.swift`, `MealSwapSheet.swift`, `PlanText.swift`, `Tests/PlanTextTests.swift`.
 - Steps:
   1. Eat gets a segmented control under the hero: Log and Plan. Log stays as it is and opens first.

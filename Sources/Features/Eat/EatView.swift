@@ -1,9 +1,9 @@
-// Sources/Features/Eat/EatView.swift — Eat tab: one day's food log with calories and macros.
+// Sources/Features/Eat/EatView.swift — Eat tab: the day's food log (Log) or the planned meals (Plan).
 //
-// 1. Objective: see how the day is going and log food.
+// 1. Objective: see how the day is going and log food, or open the meal plan to log a planned meal.
 // 2. Most important: calories left, then calories, protein, carbs and fat eaten against their targets, then the meals.
-// 3. Primary action: Log food, which opens Add food (search, favorites, recents, quick add).
-// 4. Removed: barcode, meal ideas and charts; the day arrows keep the log to one day at a time.
+// 3. Primary action: Log food, which opens Add food (search, favorites, recents, quick add). Plan has its own.
+// 4. Removed: barcode and charts; the segmented control keeps Log and Plan one tap apart.
 // 5. Feedback: bars fill as food is logged, each meal shows its calorie sum, new food appears right away,
 //    tapping an entry opens its portion sheet, and a deleted entry can be undone for 5 seconds.
 import NuMacroKit
@@ -27,6 +27,13 @@ private struct EatScreen: View {
     @State private var errorMessage: String?
     @State private var pendingUndo: PendingUndo?
     @State private var undoTask: Task<Void, Never>?
+    @State private var mode: EatMode = .log
+
+    private enum EatMode: String, CaseIterable, Identifiable {
+        case log, plan
+
+        var id: String { rawValue }
+    }
 
     private struct PendingUndo: Identifiable {
         let entry: FoodEntry
@@ -67,10 +74,15 @@ private struct EatScreen: View {
     }
 
     private var heroSubtitle: String {
-        guard let left = caloriesLeft else {
-            return String(localized: "Log your meals to see what is left.")
+        switch mode {
+        case .log:
+            guard let left = caloriesLeft else {
+                return String(localized: "Log your meals to see what is left.")
+            }
+            return FoodText.remainingText(left: left, unit: "kcal")
+        case .plan:
+            return String(localized: "Your meals for the week.")
         }
-        return FoodText.remainingText(left: left, unit: "kcal")
     }
 
     // MARK: Body
@@ -106,6 +118,9 @@ private struct EatScreen: View {
         .onDisappear {
             undoTask?.cancel()
         }
+        .onChange(of: mode) { _, _ in
+            errorMessage = nil
+        }
     }
 
     private var topRow: some View {
@@ -124,6 +139,37 @@ private struct EatScreen: View {
     }
 
     private var sheetTop: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            modePicker
+            if mode == .log {
+                logControls
+            } else {
+                PlanView(model: model)
+            }
+        }
+        .padding(.top, Theme.Spacing.xxl + 8)
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.bottom, Theme.Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            UnevenRoundedRectangle(
+                topLeadingRadius: Theme.Radius.sheet,
+                topTrailingRadius: Theme.Radius.sheet,
+                style: .continuous
+            )
+            .fill(Theme.background)
+        )
+    }
+
+    private var modePicker: some View {
+        Picker("Eat view", selection: $mode) {
+            Text("Log").tag(EatMode.log)
+            Text("Plan").tag(EatMode.plan)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var logControls: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             PrimaryButton("Log food", systemImage: "fork.knife") {
                 sheet = .addFood(meal: Meal.suggested(at: .now, calendar: calendar))
@@ -147,18 +193,6 @@ private struct EatScreen: View {
                     .padding(.bottom, Theme.Spacing.l)
             }
         }
-        .padding(.top, Theme.Spacing.xxl + 8)
-        .padding(.horizontal, Theme.Spacing.xl)
-        .padding(.bottom, Theme.Spacing.s)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            UnevenRoundedRectangle(
-                topLeadingRadius: Theme.Radius.sheet,
-                topTrailingRadius: Theme.Radius.sheet,
-                style: .continuous
-            )
-            .fill(Theme.background)
-        )
     }
 
     @ViewBuilder private func eatSheet(_ item: EatSheet) -> some View {

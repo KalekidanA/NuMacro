@@ -108,3 +108,9 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P26b: Open "Other days" and tap an exercise: the card opens without a Swap exercise button. Expand and collapse still work.
 - [ ] P26b: During a workout, tap the exercise name or the small info icon next to it: the card opens without Swap exercise. Sets, the rest timer and the menu still work.
 - [ ] P27b: Install the update over the current app (don't delete it first). It opens normally, and your profile, weigh-ins, workouts and food are still there. There is nothing new to see yet.
+- [ ] P27c: On Eat, Log and Plan sit in a segmented control under the hero, with Log open first.
+- [ ] P27c: Open Plan: four cards show breakfast, lunch, dinner and snack with the recipe name, calories, protein and minutes, and the main button says "Log breakfast". Tap it: breakfast gets a checkmark and "Logged", the button changes to "Log lunch", and the meal shows on Log and Today.
+- [ ] P27c: On Plan, tap the right arrow: a later day this week shows no main button, and the right arrow is off on the last day of the week. The left arrow is off on Today.
+- [ ] P27c: On Plan, tap a card: the recipe sheet shows amounts per ingredient (for example "3 eggs" or "150 g", or oz when you use lb), then the numbered steps, and Done closes it.
+- [ ] P27c: On Plan, tap Swap on dinner: up to 5 choices show with calories and protein. Tap one: the sheet closes and the new dinner shows. Close and reopen the app: the swap is still there.
+- [ ] P27c: Add an allergy in Settings > Your answers > Food, then reopen Plan: no meal shown contains it, and recipes show "Check labels for your allergies." With halal or kosher selected and a meat meal open, the recipe sheet says to choose certified meat.

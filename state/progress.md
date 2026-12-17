@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27 and P27b done. P13c, P14, P19 to P20 and P22 to P27b wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b and P27c done. P13c, P14, P19 to P20 and P22 to P27c wait for Kal's phone test.
 
 ## Next
-P27c [DeepSeek] Eat > Plan screen with swaps: run `cds`.
+P28 [DeepSeek] Grocery list and prep plan: run `cds`.
 
 ## Last build
-P27b: 212 Kit tests and 145 app tests pass on the simulator, and the app builds with zero warnings.
+P27c: 212 Kit tests and 152 app tests pass on the simulator, and the app builds with zero warnings.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -151,6 +151,13 @@ P27b: 212 Kit tests and 145 app tests pass on the simulator, and the app builds 
   - Logging the same planned meal twice does nothing, so a double tap can't count twice.
   - If the recipes or foods can't be read, saved plans are left alone and the day shows no meals.
   - `PreviewData` needed no change: the Plan screen can use `modelWithFood` and load the planner itself.
+
+- 2026-12-17 P27c: Eat > Plan screen in `Sources/Features/Eat/` (`PlanView`, `PlannedMealCard`, `RecipeSheet`, `MealSwapSheet`, `PlanText`). Choices behind it:
+  - `EatView` keeps one hero and puts a Log/Plan segmented control under it; Log content is unchanged and opens first. Plan lives inside the same sheet so the layout matches Log.
+  - Plan covers today to the last day of the week (calendar week of the model), with day arrows off at both ends.
+  - The primary button is the first planned meal in meal order that isn't logged, and disappears on later days and once every planned meal is logged.
+  - Amounts round to half units when an ingredient has a `unit` ("3 eggs", "0.5 avocado", plural over one); otherwise grams in metric and oz to one decimal in lb.
+  - Recipe notes show "Check labels for your allergies." when the profile has allergens, and halal or kosher meat certification where the recipe has meat.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
