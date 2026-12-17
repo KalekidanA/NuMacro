@@ -458,7 +458,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 - Tests: an unfinished workout survives a relaunch; finishing moves `nextWorkoutDay` on by one and wraps around; discarding deletes it; a swap survives a relaunch; delete all data clears both models.
 - Done when: app and Kit tests pass and the app builds with zero warnings.
 
-#### [ ] P19b [DeepSeek] Train tab and Today's workout
+#### [x] P19b [DeepSeek] Train tab and Today's workout
 - Files: `Sources/Features/Train/TrainView.swift`, `WorkoutDayCard.swift`, `SwapExerciseSheet.swift`, `TrainingText.swift` (titles for splits, muscles and prescriptions), `Sources/App/RootView.swift`, `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `Tests/TrainingTextTests.swift`.
 - Steps:
   1. Add the Train tab between Today and Progress (`dumbbell` symbol).

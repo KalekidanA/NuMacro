@@ -53,3 +53,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P14: On the note, tap Set a new goal: the Goal screen opens. A goal weight on the wrong side of today's weight is refused; a good one saves and the note goes away.
 - [ ] P14: On the note, tap Switch to Maintain: Today shows Maintain, Day 1 and the calories the note promised.
 - [ ] P19: Install over the current app (don't delete it first). It opens normally, and your profile, Day X and weigh-ins are still there. There is nothing new to see yet.
+- [ ] P19b: The Train tab is between Today and Progress with a dumbbell icon. It shows your next workout, "Workout X of Y", and exercises with sets, reps and target loads in your units.
+- [ ] P19b: The program fits your training days, equipment and injuries. Change training days in Settings > Your answers > Training: the Train tab updates.
+- [ ] P19b: Tap an exercise on Train: the swap sheet shows its cue and safe replacements. Pick one: the exercise changes right away and is still there after closing and reopening the app.
+- [ ] P19b: On Today, log a weigh-in: Start workout becomes the main button and opens the Train tab. Tap Start workout on Train: it shows the workout in progress with a Discard option that asks first.

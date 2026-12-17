@@ -2,9 +2,9 @@
 //
 // 1. Objective: see today's targets and take the one next step, logging a weigh-in.
 // 2. Most important: the next action, calorie and protein targets, and trend weight.
-// 3. Primary action: Log weight when today's weigh-in is missing; once weighed in, a quiet completion state.
-//    When the goal weight is reached, Switch to Maintain stands out and Log weight turns quiet.
-//    Start workout joins as the primary action when training arrives in P19.
+// 3. Primary action: Log weight when today's weigh-in is missing. Once weighed in, Start workout takes
+//    the primary slot (unless a workout is done today or the goal-reached card shows, where Switch to
+//    Maintain stands out).
 // 4. Removed: extra dashboards, weigh-in history and Health detail; two target tiles, one note.
 // 5. Feedback: the hero shows Day X, a checkmark confirms today's weigh-in, and tiles update the moment a weight is saved.
 import NuMacroKit
@@ -12,21 +12,24 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    var onStartWorkout: () -> Void = {}
 
     var body: some View {
-        TodayScreen(model: model)
+        TodayScreen(model: model, onStartWorkout: onStartWorkout)
     }
 }
 
 private struct TodayScreen: View {
     let model: AppModel
+    let onStartWorkout: () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: TodayViewModel
     @State private var showingLogSheet = false
     @State private var showingGoalEditor = false
 
-    init(model: AppModel) {
+    init(model: AppModel, onStartWorkout: @escaping () -> Void) {
         self.model = model
+        self.onStartWorkout = onStartWorkout
         _viewModel = State(initialValue: TodayViewModel(model: model))
     }
 
@@ -96,13 +99,44 @@ private struct TodayScreen: View {
     // MARK: Primary action
 
     @ViewBuilder private var primaryArea: some View {
-        if viewModel.hasWeighedInToday {
-            weighInRow("Weighed in today", systemImage: "checkmark.circle.fill", tint: Theme.positive, action: "Log another")
-        } else if viewModel.goalReached != nil {
-            weighInRow("Today's weigh-in", systemImage: "scalemass", tint: Theme.textSecondary, action: "Log weight")
-        } else {
-            PrimaryButton("Log weight", systemImage: "scalemass", action: openLogSheet)
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            if viewModel.hasWeighedInToday {
+                weighInRow("Weighed in today", systemImage: "checkmark.circle.fill", tint: Theme.positive, action: "Log another")
+                if viewModel.hasFinishedWorkoutToday {
+                    completionRow("Workout done today")
+                } else if viewModel.showsStartWorkout {
+                    PrimaryButton("Start workout", systemImage: "play.fill", action: onStartWorkout)
+                }
+            } else if viewModel.goalReached != nil {
+                weighInRow("Today's weigh-in", systemImage: "scalemass", tint: Theme.textSecondary, action: "Log weight")
+            } else {
+                PrimaryButton("Log weight", systemImage: "scalemass", action: openLogSheet)
+            }
         }
+    }
+
+    private func completionRow(_ title: LocalizedStringKey) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Theme.positive)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.vertical, Theme.Spacing.m)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     private func openLogSheet() {

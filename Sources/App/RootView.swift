@@ -3,16 +3,24 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var selectedTab: AppTab = .today
+
+    private enum AppTab: Hashable {
+        case today, train, progress
+    }
 
     var body: some View {
         if model.profile == nil {
             OnboardingFlow()
         } else {
-            TabView {
-                Tab("Today", systemImage: "sun.max") {
-                    TodayView()
+            TabView(selection: $selectedTab) {
+                Tab("Today", systemImage: "sun.max", value: AppTab.today) {
+                    TodayView(onStartWorkout: { selectedTab = .train })
                 }
-                Tab("Progress", systemImage: "chart.line.uptrend.xyaxis") {
+                Tab("Train", systemImage: "dumbbell", value: AppTab.train) {
+                    TrainView()
+                }
+                Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
                     ProgressTab()
                 }
             }

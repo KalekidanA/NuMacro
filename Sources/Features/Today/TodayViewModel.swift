@@ -82,6 +82,21 @@ final class TodayViewModel {
         return model.samples.contains { calendar.isDate($0.date, inSameDayAs: today) }
     }
 
+    /// True once a workout was finished today, so Start workout turns into a quiet completion row.
+    var hasFinishedWorkoutToday: Bool {
+        let today = now()
+        return model.workouts.contains { workout in
+            guard let finishedAt = workout.finishedAt else { return false }
+            return calendar.isDate(finishedAt, inSameDayAs: today)
+        }
+    }
+
+    /// Start workout is the primary action after today's weigh-in, unless a workout is already done
+    /// today or the goal-reached card is taking the primary slot.
+    var showsStartWorkout: Bool {
+        hasWeighedInToday && !hasFinishedWorkoutToday && goalReached == nil
+    }
+
     var trendCaption: String {
         if hasWeighedInToday {
             return String(localized: "Weighed in today.")

@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P19 done. P13c and P14 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P19b done. P13c, P14, P19 and P19b wait for Kal's phone test.
 
 ## Next
-P19b [DeepSeek] Train tab and Today's workout: run `cds`. Phone tests for P13c, P14 and P19 are in `state/phone-tests.md`.
+P19c [DeepSeek] Workout logger: run `cds`. Phone tests for P13c, P14, P19 and P19b are in `state/phone-tests.md`.
 
 ## Last build
-P19: 121 Kit tests and 42 app tests pass, no code warnings. Workouts and swaps are saved; no new screens yet.
+P19b: 121 Kit tests and 51 app tests pass, no code warnings. Train tab with next workout targets, swaps and Today's Start workout action.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -60,6 +60,8 @@ P19: 121 Kit tests and 42 app tests pass, no code warnings. Workouts and swaps a
   - A running workout keeps its own copy of the plan and its deload flag, so Settings changes don't alter it. Finishing with no logged set discards it.
   - Swapping a replacement again updates the first swap; swapping back removes it. A swap for good also applies to the running workout if that exercise has no sets yet.
   - `ProgramBuilder.prescription(for:profile:)` is now public, so a swapped exercise gets the right sets and reps.
+
+- 2026-12-16 P19b: Train tab in `Sources/Features/Train/` (`TrainView`, `WorkoutDayCard`, `SwapExerciseSheet`, `TrainingText`). Hero shows the next workout's name, split and "Workout X of Y"; exercise rows show sets, reps (or seconds) and load via `AppModel.setTarget` in the user's units. In lb, barbell and dumbbell targets snap to the nearest 5 lb (shared with P19c). Swaps from Train call `swapExercise` so they stay everywhere and after a relaunch. Until P19c, Start/Continue shows the active workout's planned exercises in place with Discard (asks first). Today makes Start workout the primary action after a weigh-in unless a workout was finished today or the goal-reached card shows; it switches to the Train tab through a closure from `RootView`. After 7+ days since the last finished workout, Train shows the pick-up line; new users with no workouts don't see it.
 
 ## Known issues
 - Losing fat without a goal weight has no stop at a healthy weight yet (only the calorie floor). Worth deciding in the P20 review.
