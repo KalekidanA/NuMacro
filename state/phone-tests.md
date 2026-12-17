@@ -34,3 +34,4 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [x] P13: Settings > Profile: change name, pace or goal weight and save: the summary updates. Change the goal: the plan restarts from today (Today shows Day 1) and the chart restarts.
 - [x] P13: Settings > About: Terms of Use opens in a sheet and Done closes it. How NuMacro calculates shows the formulas.
 - [x] P13: Settings > Delete all data shows the confirmation saying Apple Health data stays there. Confirm: the app returns to onboarding, and Apple Health still has your old weights.
+- [ ] Onboarding fix: on Goal, every choice card shows its whole description (Build muscle wraps to two full lines). Also try with a larger text size in iPhone Settings > Display & Brightness > Text Size.
