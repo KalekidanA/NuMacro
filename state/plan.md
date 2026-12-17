@@ -439,7 +439,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
   4. Tests: same input twice gives an equal program; 4 days, beginner, build muscle gives Upper/Lower with 4 days; 60 minutes gives 6 exercises and 30 minutes gives 3; a doctor limit of 30 minutes wins over 60; with a shoulder injury no exercise has `shoulder` in `avoidFor`; bodyweight only never returns an exercise that needs more; `avoidHeavyLifting` removes every `isHeavy` exercise; no exercise appears twice in one day; a swap is used, and an unsafe swap is ignored; every injury alone, with every equipment level and 1 to 7 days, gives at least 2 exercises on every day.
 - Done when: all Kit tests pass.
 
-#### [ ] P18 [DeepSeek] Progression, deloads and personal records
+#### [x] P18 [DeepSeek] Progression, deloads and personal records
 - Files: `NuMacroKit/Sources/NuMacroKit/Training/Progression.swift`, `Deload.swift`, `PersonalRecords.swift`, `NuMacroKit/Tests/NuMacroKitTests/ProgressionTests.swift`.
 - Steps:
   1. `Progression.next(exercise:prescription:history:bodyWeightKg:today:isDeload:calendar:) -> SetTarget`, where `history` is `[LoggedExercise]` for that exercise, oldest first. Apply 2.8 "Progression" from top to bottom.

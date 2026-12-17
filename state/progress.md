@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training) started: P15, P16 and P17 done. P13c and P14 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P18 done. P13c and P14 wait for Kal's phone test.
 
 ## Next
-P18 [DeepSeek] Progression, deloads and personal records: run `cds`. Phone tests for P13c and P14 are in `state/phone-tests.md`.
+P19 [Claude] Save workouts and connect training to AppModel: run `claude`. Phone tests for P13c and P14 are in `state/phone-tests.md`.
 
 ## Last build
-P17: 99 Kit tests pass. Program builder and exercise filter built; all test profiles (every injury, equipment level and 1 to 7 days) get at least 2 exercises per day. App untouched since the P15 build.
+P18: 121 Kit tests pass. Progression, deloads and personal records built. App untouched since the P15 build.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -52,6 +52,7 @@ P17: 99 Kit tests pass. Program builder and exercise filter built; all test prof
   - Training rules and types are in plan 2.8. P19 is split into P19 [Claude] storage, P19b Train tab and P19c workout logger.
 - 2026-12-16 P15: Training types live in `NuMacroKit/Sources/NuMacroKit/Training/`. The fallback muscles are code (`MovementPattern.fallbackMuscles`), shared by the coverage check and the P17 builder. Added one catalog rule: anything doable with no equipment is also listed for home and gym, so the equipment filter never hides it. Bands count as home equipment, as onboarding says.
 - 2026-12-16 P16: Catalog filled to 150 exercises in `exercises.json`, 4 to 11 per pattern, keeping the 10 samples. Bodyweight and home settings have safe options for every non-exempt pattern, and a check of all injuries, settings, days and session lengths found at least 2 exercises per day. `band-pull-apart` is the shoulder-safe shoulders exercise used by the lateral raise and rear delt fallback.
+- 2026-12-16 P18: `Progression.next` takes an optional `experience: Experience = .beginner` after `calendar` for the 2.8 start-load multiplier. `Deload.isDeload` takes `sessions: [Date]` (one date per finished workout). A gap of 7+ days between sessions, or 7+ days since the last one, resets the training-week count.
 - 2026-12-16 P17: `ExerciseFilter.allowed` (equipment, experience, injuries, doctor heavy/impact limits) and `ProgramBuilder` in `NuMacroKit/Sources/NuMacroKit/Training/`. Patterns cycle through ranked exercises across the week and skip exercises already used that day; when a pattern runs out, `fallbackMuscles` picks the best unused exercise by primary muscle. `ProgramBuilder.make` also sets prescriptions from the 2.8 table and the lose-fat non-compound set reduction. The beginner first-14-days set reduction needs today's date, so it belongs in the app layer (P19). The bundled catalog already covers all cases; no exercise entries were added.
 
 ## Known issues
