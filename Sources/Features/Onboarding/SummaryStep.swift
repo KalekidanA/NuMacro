@@ -84,7 +84,7 @@ struct SummaryStep: View {
                     .foregroundStyle(Theme.textSecondary)
             }
 
-            MiniThreePathChart(points: plan.points)
+            MiniThreePathChart(points: plan.points, units: draft.unitSystem)
                 .frame(height: 170)
 
             VStack(spacing: Theme.Spacing.s) {
@@ -161,8 +161,7 @@ struct SummaryStep: View {
 
     private func weightText(_ kg: Double?) -> String {
         guard let kg else { return "—" }
-        let rounded = (kg * 10).rounded() / 10
-        return "\(rounded.formatted(.number.precision(.fractionLength(1)))) kg"
+        return draft.unitSystem.weightText(kg: kg)
     }
 }
 
@@ -174,6 +173,7 @@ private struct SummaryPlan {
 
 private struct MiniThreePathChart: View {
     let points: [ThreePathPoint]
+    let units: UnitSystem
 
     var body: some View {
         Chart {
@@ -234,11 +234,11 @@ private struct MiniThreePathChart: View {
         guard let last = points.last else {
             return String(localized: "No projection available.")
         }
-        let noChange = last.noChangeKg.formatted(.number.precision(.fractionLength(1)))
-        let pace = last.yourPaceKg.formatted(.number.precision(.fractionLength(1)))
-        let full = last.fullPlanKg.formatted(.number.precision(.fractionLength(1)))
+        let noChange = units.weightText(kg: last.noChangeKg)
+        let pace = units.weightText(kg: last.yourPaceKg)
+        let full = units.weightText(kg: last.fullPlanKg)
         return String(
-            localized: "At week \(last.week): no change \(noChange) kg, your pace \(pace) kg, full plan \(full) kg."
+            localized: "At week \(last.week): no change \(noChange), your pace \(pace), full plan \(full)."
         )
     }
 }
@@ -272,7 +272,8 @@ private struct LineSwatch: View {
         sex: .male,
         birthDate: Calendar.current.date(byAdding: .year, value: -30, to: .now) ?? .now,
         heightText: "180",
-        weightText: "84"
+        weightText: "84",
+        unitSystem: .metric
     )
     if let model = PreviewData.model() {
         ScrollView {
@@ -292,7 +293,8 @@ private struct LineSwatch: View {
         sex: .female,
         birthDate: Calendar.current.date(byAdding: .year, value: -28, to: .now) ?? .now,
         heightText: "168",
-        weightText: "64.5"
+        weightText: "64.5",
+        unitSystem: .metric
     )
     if let model = PreviewData.model() {
         ScrollView {

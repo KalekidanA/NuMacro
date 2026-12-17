@@ -37,3 +37,9 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] Onboarding fix: on Goal, every choice card shows its whole description (Build muscle wraps to two full lines). Also try with a larger text size in iPhone Settings > Display & Brightness > Text Size.
 - [ ] Hero fix: on Today and Progress, the goal line under the big title shows in full, above the dark sheet.
 - [ ] Chart fix: on Progress, the orange fill stays inside the Weight path card (nothing below the legend or behind the tab bar), and the orange Your pace line is visible.
+- [ ] P13b: Delete all data to start onboarding again. Pick Lose fat or Build muscle: a Units control (lb, ft/in or kg, cm) shows above the goal weight, already set for your region. It shows again at the top of About you.
+- [ ] P13b: With lb, ft/in, type 5 ft 9 in and 165 lb. Switch to kg, cm (about 175.3 cm and 74.8 kg) and back: it shows 5 ft 9 in and 165 lb again.
+- [ ] P13b: Connect Apple Health in onboarding: empty height and weight fill in the unit you picked. Summary shows lb in the chart legend.
+- [ ] P13b: Today, the Log weight sheet and Progress (axis, dots and legend) all show lb.
+- [ ] P13b: Progress > gear > Units: switch to kg, cm. Today, Log weight, Progress and the goal weight in your profile show kg right away, and Day X doesn't change.
+- [ ] P13b: Log a weight in lb. Apple Health shows the same weight.

@@ -99,7 +99,7 @@ struct ProgressTab: View {
             }
 
             if let data = chartData {
-                ThreePathChart(points: data.points, logged: data.logged)
+                ThreePathChart(points: data.points, logged: data.logged, units: data.units)
             } else {
                 emptyState
             }
@@ -154,7 +154,7 @@ struct ProgressTab: View {
             let days = calendar.dateComponents([.day], from: start, to: day).day ?? 0
             return LoggedWeightPoint(id: index, week: Double(max(days, 0)) / 7.0, kg: sample.kg)
         }
-        return ProgressChartData(points: points, logged: logged)
+        return ProgressChartData(points: points, logged: logged, units: profile.unitSystem)
     }
 
     private var chartData: ProgressChartData? {
@@ -165,6 +165,7 @@ struct ProgressTab: View {
 private struct ProgressChartData {
     let points: [ThreePathPoint]
     let logged: [LoggedWeightPoint]
+    let units: UnitSystem
 }
 
 // MARK: Previews

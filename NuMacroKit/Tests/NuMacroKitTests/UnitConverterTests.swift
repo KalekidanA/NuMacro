@@ -44,3 +44,23 @@ private let tolerance = 1e-9
     #expect(UnitConverter.roundToStep(2684, step: 10) == 2680)
     #expect(UnitConverter.roundToStep(2685, step: 10) == 2690)
 }
+
+@Test func weightUnitNames() {
+    #expect(UnitSystem.imperial.weightUnit == "lb")
+    #expect(UnitSystem.metric.weightUnit == "kg")
+}
+
+@Test func displayWeightInChosenUnit() {
+    #expect(UnitConverter.displayWeight(kg: 80, in: .imperial) == 176.4)
+    #expect(UnitConverter.displayWeight(kg: 80.04, in: .metric) == 80.0)
+    #expect(abs(UnitConverter.kg(fromDisplay: 176.4, in: .imperial) - 80) < 0.05)
+    #expect(UnitConverter.kg(fromDisplay: 80.5, in: .metric) == 80.5)
+}
+
+@Test func displayHeightInChosenUnit() {
+    #expect(UnitConverter.displayHeight(cm: 175, in: .imperial) == "5 ft 9 in")
+    #expect(UnitConverter.displayHeight(cm: 175.26, in: .metric) == "175 cm")
+    #expect(UnitConverter.roundHalfUp(UnitConverter.cm(feet: 5, inches: 9), decimals: 1) == 175.3)
+    #expect(UnitConverter.displayHeight(cm: 182.5, in: .imperial) == "6 ft 0 in")
+    #expect(UnitConverter.displayHeight(cm: UnitConverter.cm(feet: 6, inches: 0), in: .imperial) == "6 ft 0 in")
+}

@@ -2,7 +2,15 @@
 import Foundation
 import NuMacroKit
 
-/// Everything the onboarding steps edit. Values stay in metric; views convert only for display.
+extension UnitSystem {
+    /// Starting choice for a new user, from the phone's region.
+    static func regionDefault(for locale: Locale = .current) -> UnitSystem {
+        locale.measurementSystem == .us ? .imperial : .metric
+    }
+}
+
+/// Everything the onboarding steps edit. Weight and height texts are in the chosen unit;
+/// `weightKg`, `heightCm` and `targetWeightKg` are always metric.
 struct OnboardingDraft: Equatable {
     var name = ""
     var goal: Goal?
@@ -11,7 +19,11 @@ struct OnboardingDraft: Equatable {
 
     var sex: Sex?
     var birthDate: Date?
+    /// Height in cm, used with metric units.
     var heightText = ""
+    /// Height in feet and whole inches, used with imperial units.
+    var heightFeetText = ""
+    var heightInchesText = ""
     var weightText = ""
     var bodyFatText = ""
     /// Set to `.smartScale` when a value comes from Apple Health; typing a value makes it `.selfEstimate`.
@@ -33,7 +45,19 @@ struct OnboardingDraft: Equatable {
     var allergens: Set<Allergen> = []
     var likedFoods: [String] = []
     var isAdult = false
-    var unitSystem: UnitSystem = .imperial
+    /// Change it with `setUnitSystem`, which also converts numbers already typed.
+    var unitSystem: UnitSystem = .regionDefault()
+
+    /// The exact metric value behind a text the app wrote itself. It applies only while the text is unchanged,
+    /// so switching units back and forth never drifts (165 lb stays 165 lb, not 164.9).
+    struct ExactValue: Equatable {
+        let text: String
+        let metric: Double
+    }
+
+    private(set) var exactTargetWeight: ExactValue?
+    private(set) var exactWeight: ExactValue?
+    private(set) var exactHeight: ExactValue?
 
     /// About 30 years ago, used when the user starts entering a birth date by hand.
     var defaultBirthDate: Date {
@@ -42,10 +66,41 @@ struct OnboardingDraft: Equatable {
 
     // MARK: Parsed values
 
-    var heightCm: Double? { Self.number(from: heightText) }
-    var weightKg: Double? { Self.number(from: weightText) }
+    var heightCm: Double? {
+        if let exactHeight, exactHeight.text == shownHeightText { return exactHeight.metric }
+        switch unitSystem {
+        case .metric:
+            return Self.number(from: heightText)
+        case .imperial:
+            let inchesText = heightInchesText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let feet = Int(heightFeetText.trimmingCharacters(in: .whitespacesAndNewlines)),
+                  let inches = inchesText.isEmpty ? 0 : Int(inchesText),
+                  feet >= 0, (0..<12).contains(inches) else { return nil }
+            return UnitConverter.cm(feet: feet, inches: Double(inches))
+        }
+    }
+
+    var weightKg: Double? {
+        if let exactWeight, exactWeight.text == weightText { return exactWeight.metric }
+        return Self.weightKg(from: weightText, in: unitSystem)
+    }
+
     var bodyFatPercent: Double? { Self.number(from: bodyFatText) }
-    var targetWeightKg: Double? { Self.number(from: targetWeightText) }
+
+    var targetWeightKg: Double? {
+        if let exactTargetWeight, exactTargetWeight.text == targetWeightText { return exactTargetWeight.metric }
+        return Self.weightKg(from: targetWeightText, in: unitSystem)
+    }
+
+    private var isHeightBlank: Bool {
+        let typed = unitSystem == .metric ? heightText : heightFeetText + heightInchesText
+        return typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The height as typed, in one string, to compare with `exactHeight`.
+    private var shownHeightText: String {
+        unitSystem == .metric ? heightText : "\(heightFeetText)|\(heightInchesText)"
+    }
 
     var isLoseFatBlocked: Bool {
         guard goal == .loseFat, let height = heightCm, (100...250).contains(height),
@@ -54,6 +109,48 @@ struct OnboardingDraft: Equatable {
     }
 
     // MARK: Edits
+
+    /// Switches units and converts every number already typed.
+    mutating func setUnitSystem(_ units: UnitSystem) {
+        guard units != unitSystem else { return }
+        let target = targetWeightKg
+        let weight = weightKg
+        let height = heightCm
+        unitSystem = units
+        exactTargetWeight = nil
+        exactWeight = nil
+        if let target { setTargetWeight(kg: target) }
+        if let weight { setWeight(kg: weight) }
+        setHeight(cm: height)
+    }
+
+    private mutating func setTargetWeight(kg: Double) {
+        targetWeightText = Self.text(forKg: kg, in: unitSystem)
+        exactTargetWeight = ExactValue(text: targetWeightText, metric: kg)
+    }
+
+    private mutating func setWeight(kg: Double) {
+        weightText = Self.text(forKg: kg, in: unitSystem)
+        exactWeight = ExactValue(text: weightText, metric: kg)
+    }
+
+    /// Fills the height fields of the chosen unit and clears the other ones.
+    private mutating func setHeight(cm: Double?) {
+        heightText = ""
+        heightFeetText = ""
+        heightInchesText = ""
+        exactHeight = nil
+        guard let cm, (0...1_000).contains(cm) else { return }
+        switch unitSystem {
+        case .metric:
+            heightText = Self.text(for: cm)
+        case .imperial:
+            let height = UnitConverter.cmToFeetAndWholeInches(cm)
+            heightFeetText = String(height.feet)
+            heightInchesText = String(height.inches)
+        }
+        exactHeight = ExactValue(text: shownHeightText, metric: cm)
+    }
 
     mutating func setBodyFatText(_ value: String) {
         bodyFatText = value
@@ -73,11 +170,11 @@ struct OnboardingDraft: Equatable {
             filled += 1
         }
         if heightCm == nil, let value = snapshot.heightCm, (100...250).contains(value) {
-            heightText = Self.text(for: value)
+            setHeight(cm: value)
             filled += 1
         }
         if weightKg == nil, let value = snapshot.weightKg, (20...400).contains(value) {
-            weightText = Self.text(for: value)
+            setWeight(kg: value)
             filled += 1
         }
         if bodyFatPercent == nil, let value = snapshot.bodyFatPercent, (3...60).contains(value) {
@@ -104,19 +201,23 @@ struct OnboardingDraft: Equatable {
             }
             if !targetWeightText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 guard let target = targetWeightKg, (20...400).contains(target) else {
-                    return String(localized: "Enter your goal weight in kg, for example 75, or leave it blank.")
+                    return Self.goalWeightEntryProblem(in: unitSystem)
                 }
             }
             return goalWeightProblem
         case .aboutYou:
-            if !heightText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if !isHeightBlank {
                 guard let height = heightCm, (100...250).contains(height) else {
-                    return String(localized: "Enter your height in cm, for example 175.")
+                    return unitSystem == .metric
+                        ? String(localized: "Enter your height in cm, for example 175.")
+                        : String(localized: "Enter your height in feet and inches, for example 5 ft 9 in.")
                 }
             }
             if !weightText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 guard let weight = weightKg, (20...400).contains(weight) else {
-                    return String(localized: "Enter your weight in kg, for example 75.5.")
+                    return unitSystem == .metric
+                        ? String(localized: "Enter your weight in kg, for example 75.5.")
+                        : String(localized: "Enter your weight in lb, for example 165.")
                 }
             }
             if !bodyFatText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -140,6 +241,13 @@ struct OnboardingDraft: Equatable {
                 ? String(localized: "Some answers are missing. Go back and check each step.")
                 : nil
         }
+    }
+
+    /// Shown when a typed goal weight can't be used, in onboarding and in Settings.
+    static func goalWeightEntryProblem(in units: UnitSystem) -> String {
+        units == .metric
+            ? String(localized: "Enter your goal weight in kg, for example 75, or leave it blank.")
+            : String(localized: "Enter your goal weight in lb, for example 165, or leave it blank.")
     }
 
     private var limitsProblem: String? {
@@ -261,12 +369,18 @@ struct OnboardingDraft: Equatable {
     static func text(for value: Double) -> String {
         let rounded = UnitConverter.roundHalfUp(value, decimals: 1)
         if rounded == rounded.rounded() {
-            return String(Int(rounded))
+            return String(format: "%.0f", rounded)
         }
         return String(format: "%.1f", rounded)
     }
 
-    static func text(forKg value: Double) -> String {
-        text(for: value)
+    /// Field text for a stored weight, in the chosen unit with at most one decimal.
+    static func text(forKg value: Double, in units: UnitSystem) -> String {
+        text(for: UnitConverter.displayWeight(kg: value, in: units))
+    }
+
+    /// Reads a weight typed in the chosen unit, in kg.
+    static func weightKg(from text: String, in units: UnitSystem) -> Double? {
+        number(from: text).map { UnitConverter.kg(fromDisplay: $0, in: units) }
     }
 }

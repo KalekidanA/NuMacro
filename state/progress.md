@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2: P01 through P13 done and phone-tested by Kal (2026-12-17, all good). Kal asked for a units choice before Milestone 3, added as P13b.
+Milestone 1 (logic core) complete. Milestone 2: P01 through P13 done and phone-tested by Kal (all good). P13b (units) built and tested in the simulator, not yet on the iPhone.
 
 ## Next
-P13b [Claude] Units (lb, ft/in or kg, cm) in onboarding and Settings. Then P14 [Claude] Milestone 2 review (STOP: phone test units first). Run on the Mac: `caffeinate -i ./scripts/autobuild.sh`
+Phone test P13b and the three small fixes in `state/phone-tests.md`, then P14 [Claude] Milestone 2 review and Milestone 3 plan. After testing, run on the Mac: `caffeinate -i ./scripts/autobuild.sh --go`
 
 ## Last build
-P13: app builds with zero warnings, 8 app tests and 67 Kit tests pass. Progress tab has the three-path weight chart with logged weigh-ins on top and a legend, plus a gear button that opens Settings (Appearance, profile basics editor, About with Terms and How NuMacro calculates, Delete all data). Not yet run on the iPhone (see `state/phone-tests.md`).
+P13b: app builds with zero code warnings, 17 app tests and 70 Kit tests pass (this build also includes the earlier hero, chart and choice card fixes). Weights and heights show and are typed in lb, ft/in or kg, cm, chosen in onboarding and in Settings.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -41,6 +41,7 @@ P13: app builds with zero warnings, 8 app tests and 67 Kit tests pass. Progress 
 - 2026-12-16 P13: Progress tab in `Sources/Features/Progress/` (`ProgressTab`, `ThreePathChart`). Chart uses `ThreePathProjection.make` through the 2.7 entry point; logged weigh-ins since the plan start are plotted as dots on the week axis (days since start / 7). Legend shows No change, Your pace, Full plan and Logged weigh-ins with end values. Settings lives in `Sources/Features/Settings/` (`SettingsView`, `AboutView`, `HowItWorksView`) and opens from a gear button on the Progress hero for now, because `TodayView` wasn't in P13's file list. Appearance uses `@AppStorage("appearance")`. Profile editor edits name, goal, pace and goal weight with the same goal-weight validation as onboarding; saving calls `model.updateProfile`, so a new goal restarts the plan automatically. Delete all data confirms first, says Apple Health data stays there, and returns to onboarding. About has the bundled Terms sheet and the formulas from 2.3.
 
 - 2026-12-17: Units are display only. Everything is stored in kg and cm; `UserProfile.unitSystem` picks lb, ft/in or kg, cm for showing and typing. Default follows the phone's region.
+- 2026-12-16 P13b: Screens format weights with `UnitSystem.weightText(kg:)` and share `UnitsPicker` (both in `GoalStep.swift`). `OnboardingDraft.setUnitSystem` converts typed numbers and remembers the exact metric value behind converted text, so switching back and forth doesn't drift. Feet and inches are whole numbers. The chart plots converted values so the axis gets round numbers. On the Goal step the Units control shows with the goal weight, so not for Recomp or Maintain; About you always has it.
 
 ## Known issues
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.

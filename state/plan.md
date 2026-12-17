@@ -287,7 +287,7 @@ Each milestone starts with a [Claude] planning phase that rewrites that mileston
 - Steps: three-path weight chart (Swift Charts) from `ThreePathProjection.make`, with logged weigh-ins on top and legend; Settings with Appearance, profile basics (changing the goal restarts the plan as in 2.7), About (Terms, "How NuMacro calculates" listing formulas from 2.3), Delete all data (confirmation, says that data in Apple Health stays there).
 - Done when: chart shows on the phone with the three labeled lines; Appearance switch works; Delete all data returns to onboarding.
 
-#### [ ] P13b [Claude] Units: imperial (lb, ft/in) or metric (kg, cm), in onboarding and Settings
+#### [x] P13b [Claude] Units: imperial (lb, ft/in) or metric (kg, cm), in onboarding and Settings
 Kal's phone feedback (2026-12-17): let people pick units during onboarding and change them any time in Settings, before Milestone 3.
 - Files: `NuMacroKit/Sources/NuMacroKit/Units/UnitConverter.swift`, `NuMacroKit/Tests/NuMacroKitTests/UnitConverterTests.swift`, `Sources/Features/Onboarding/OnboardingDraft.swift`, `GoalStep.swift`, `AboutYouStep.swift`, `HealthStep.swift`, `SummaryStep.swift`, `Sources/Features/Today/TodayViewModel.swift`, `LogWeightSheet.swift`, `Sources/Features/Progress/ThreePathChart.swift`, `ProgressTab.swift`, `Sources/Features/Settings/SettingsView.swift`, plus app tests that cover the draft and Today view model.
 - Rules:

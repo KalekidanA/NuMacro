@@ -13,6 +13,7 @@ struct LoggedWeightPoint: Identifiable, Equatable, Sendable {
 struct ThreePathChart: View {
     let points: [ThreePathPoint]
     let logged: [LoggedWeightPoint]
+    let units: UnitSystem
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
@@ -22,7 +23,7 @@ struct ThreePathChart: View {
                     AreaMark(
                         x: .value("Week", Double(point.week)),
                         yStart: .value("Weight", yDomain.lowerBound),
-                        yEnd: .value("Weight", point.yourPaceKg)
+                        yEnd: .value("Weight", shown(point.yourPaceKg))
                     )
                     .foregroundStyle(
                         LinearGradient(
@@ -37,7 +38,7 @@ struct ThreePathChart: View {
                 ForEach(points, id: \.week) { point in
                     LineMark(
                         x: .value("Week", Double(point.week)),
-                        y: .value("Weight", point.noChangeKg),
+                        y: .value("Weight", shown(point.noChangeKg)),
                         series: .value("Path", "No change")
                     )
                     .foregroundStyle(Theme.textSecondary)
@@ -45,7 +46,7 @@ struct ThreePathChart: View {
 
                     LineMark(
                         x: .value("Week", Double(point.week)),
-                        y: .value("Weight", point.fullPlanKg),
+                        y: .value("Weight", shown(point.fullPlanKg)),
                         series: .value("Path", "Full plan")
                     )
                     .foregroundStyle(Theme.positive)
@@ -53,7 +54,7 @@ struct ThreePathChart: View {
 
                     LineMark(
                         x: .value("Week", Double(point.week)),
-                        y: .value("Weight", point.yourPaceKg),
+                        y: .value("Weight", shown(point.yourPaceKg)),
                         series: .value("Path", "Your pace")
                     )
                     .foregroundStyle(Theme.accent)
@@ -63,7 +64,7 @@ struct ThreePathChart: View {
                 if let last = points.last {
                     PointMark(
                         x: .value("Week", Double(last.week)),
-                        y: .value("Weight", last.yourPaceKg)
+                        y: .value("Weight", shown(last.yourPaceKg))
                     )
                     .foregroundStyle(Theme.accent)
                     .symbolSize(70)
@@ -72,7 +73,7 @@ struct ThreePathChart: View {
                 ForEach(logged) { point in
                     PointMark(
                         x: .value("Week", point.week),
-                        y: .value("Weight", point.kg)
+                        y: .value("Weight", shown(point.kg))
                     )
                     .foregroundStyle(Theme.textPrimary)
                     .symbol {
@@ -103,8 +104,8 @@ struct ThreePathChart: View {
                     AxisGridLine()
                         .foregroundStyle(Theme.track)
                     AxisValueLabel {
-                        if let kg = value.as(Double.self) {
-                            Text(kg.formatted(.number.precision(.fractionLength(0...1))))
+                        if let weight = value.as(Double.self) {
+                            Text(weight.formatted(.number.precision(.fractionLength(0...1))))
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(Theme.textSecondary)
                         }
@@ -187,11 +188,16 @@ struct ThreePathChart: View {
         return max(lastWeek, loggedWeek.rounded(.up), 1)
     }
 
+    /// Chart position of a stored weight, in the chosen unit so the axis gets round numbers.
+    private func shown(_ kg: Double) -> Double {
+        UnitConverter.weight(kg: kg, in: units)
+    }
+
     private var yDomain: ClosedRange<Double> {
         let projected = points.flatMap { [$0.noChangeKg, $0.yourPaceKg, $0.fullPlanKg] }
-        let values = projected + logged.map(\.kg)
+        let values = (projected + logged.map(\.kg)).map(shown)
         guard let low = values.min(), let high = values.max() else { return 0...1 }
-        let padding = max((high - low) * 0.12, 0.5)
+        let padding = max((high - low) * 0.12, shown(0.5))
         return (low - padding)...(high + padding)
     }
 
@@ -204,20 +210,19 @@ struct ThreePathChart: View {
 
     private func weightText(_ kg: Double?) -> String {
         guard let kg else { return String(localized: "None") }
-        let rounded = (kg * 10).rounded() / 10
-        return "\(rounded.formatted(.number.precision(.fractionLength(1)))) kg"
+        return units.weightText(kg: kg)
     }
 
     private var accessibilitySummary: String {
         guard let last = points.last else {
             return String(localized: "No projection available.")
         }
-        let noChange = last.noChangeKg.formatted(.number.precision(.fractionLength(1)))
-        let pace = last.yourPaceKg.formatted(.number.precision(.fractionLength(1)))
-        let full = last.fullPlanKg.formatted(.number.precision(.fractionLength(1)))
+        let noChange = units.weightText(kg: last.noChangeKg)
+        let pace = units.weightText(kg: last.yourPaceKg)
+        let full = units.weightText(kg: last.fullPlanKg)
         let loggedCount = logged.count
         return String(
-            localized: "At week \(last.week): no change \(noChange) kg, your pace \(pace) kg, full plan \(full) kg. \(loggedCount) logged weigh-ins."
+            localized: "At week \(last.week): no change \(noChange), your pace \(pace), full plan \(full). \(loggedCount) logged weigh-ins."
         )
     }
 }

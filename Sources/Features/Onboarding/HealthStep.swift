@@ -167,13 +167,12 @@ struct HealthStep: View {
 
     private var heightText: String? {
         guard let cm = draft.heightCm, (100...250).contains(cm) else { return nil }
-        let height = UnitConverter.cmToFeetAndWholeInches(cm)
-        return "\(OnboardingDraft.text(for: cm)) cm (\(height.feet) ft \(height.inches) in)"
+        return UnitConverter.displayHeight(cm: cm, in: draft.unitSystem)
     }
 
     private var weightText: String? {
         guard let kg = draft.weightKg, (20...400).contains(kg) else { return nil }
-        return "\(OnboardingDraft.text(forKg: kg)) kg"
+        return draft.unitSystem.weightText(kg: kg, trimmed: true)
     }
 
     private var bodyFatText: String? {
@@ -247,7 +246,8 @@ private struct BodyDataRow: View {
         heightText: "168",
         weightText: "64.5",
         bodyFatText: "27",
-        bodyFatSource: .selfEstimate
+        bodyFatSource: .selfEstimate,
+        unitSystem: .metric
     )
     if let model = PreviewData.model() {
         ScrollView {

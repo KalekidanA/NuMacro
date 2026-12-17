@@ -42,6 +42,55 @@ extension Pace {
     }
 }
 
+extension UnitSystem {
+    /// Order in the units control.
+    static let choices: [UnitSystem] = [.imperial, .metric]
+
+    var title: String {
+        switch self {
+        case .imperial: String(localized: "lb, ft/in")
+        case .metric: String(localized: "kg, cm")
+        }
+    }
+
+    /// A stored weight with its unit, for example "176.4 lb". `trimmed` drops a trailing ".0".
+    func weightText(kg: Double, trimmed: Bool = false) -> String {
+        let value = UnitConverter.displayWeight(kg: kg, in: self)
+        let number = trimmed
+            ? value.formatted(.number.precision(.fractionLength(0...1)))
+            : value.formatted(.number.precision(.fractionLength(1)))
+        return "\(number) \(weightUnit)"
+    }
+}
+
+/// The units choice, shared by onboarding and Settings.
+struct UnitsPicker: View {
+    @Binding var selection: UnitSystem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel("Units")
+            Picker("Units", selection: $selection) {
+                ForEach(UnitSystem.choices, id: \.self) { units in
+                    Text(units.title).tag(units)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel(Text("Units"))
+        }
+    }
+}
+
+extension Binding where Value == OnboardingDraft {
+    /// Units choice that also converts the numbers already typed.
+    @MainActor var units: Binding<UnitSystem> {
+        Binding<UnitSystem>(
+            get: { wrappedValue.unitSystem },
+            set: { wrappedValue.setUnitSystem($0) }
+        )
+    }
+}
+
 struct GoalStep: View {
     @Binding var draft: OnboardingDraft
 
@@ -110,11 +159,13 @@ struct GoalStep: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                UnitsPicker(selection: $draft.units)
+
                 OnboardingField(
                     label: "Goal weight (optional)",
-                    placeholder: "For example 75",
+                    placeholder: draft.unitSystem == .metric ? "For example 75" : "For example 165",
                     text: $draft.targetWeightText,
-                    unit: "kg",
+                    unit: draft.unitSystem.weightUnit,
                     keyboard: .decimalPad,
                     caption: "Leave blank if you would rather not set one. A goal weight lets your progress chart show the path ahead."
                 )

@@ -23,6 +23,8 @@ struct AboutYouStep: View {
 
             WhyWeAsk("Your age, sex, height and weight set your starting calories. Everything stays on your phone.")
 
+            UnitsPicker(selection: $draft.units)
+
             OnboardingField(
                 label: "Name (optional)",
                 placeholder: "What should we call you?",
@@ -46,20 +48,13 @@ struct AboutYouStep: View {
 
             birthDateField
 
-            OnboardingField(
-                label: "Height",
-                placeholder: "For example 175",
-                text: $draft.heightText,
-                unit: "cm",
-                keyboard: .decimalPad,
-                caption: heightCaption
-            )
+            heightField
 
             OnboardingField(
                 label: "Current weight",
-                placeholder: "For example 75.5",
+                placeholder: draft.unitSystem == .metric ? "For example 75.5" : "For example 165",
                 text: $draft.weightText,
-                unit: "kg",
+                unit: draft.unitSystem.weightUnit,
                 keyboard: .decimalPad,
                 caption: "Use your weight from this morning if you can. A smart scale can fill this in on the next step."
             )
@@ -77,6 +72,36 @@ struct AboutYouStep: View {
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var heightField: some View {
+        switch draft.unitSystem {
+        case .metric:
+            OnboardingField(
+                label: "Height",
+                placeholder: "For example 175",
+                text: $draft.heightText,
+                unit: "cm",
+                keyboard: .decimalPad
+            )
+        case .imperial:
+            HStack(alignment: .bottom, spacing: Theme.Spacing.m) {
+                OnboardingField(
+                    label: "Height, feet",
+                    placeholder: "5",
+                    text: $draft.heightFeetText,
+                    unit: "ft",
+                    keyboard: .numberPad
+                )
+                OnboardingField(
+                    label: "Height, inches",
+                    placeholder: "9",
+                    text: $draft.heightInchesText,
+                    unit: "in",
+                    keyboard: .numberPad
+                )
+            }
         }
     }
 
@@ -145,12 +170,6 @@ struct AboutYouStep: View {
             set: { draft.setBodyFatText($0) }
         )
     }
-
-    private var heightCaption: LocalizedStringKey? {
-        guard let cm = draft.heightCm, (100...250).contains(cm) else { return nil }
-        let height = UnitConverter.cmToFeetAndWholeInches(cm)
-        return "That is about \(height.feet) ft \(height.inches) in."
-    }
 }
 
 #Preview("Light") {
@@ -158,7 +177,8 @@ struct AboutYouStep: View {
         sex: .male,
         birthDate: .now,
         heightText: "178",
-        weightText: "81"
+        weightText: "81",
+        unitSystem: .metric
     )
     ScrollView {
         AboutYouStep(draft: $draft)
@@ -169,7 +189,7 @@ struct AboutYouStep: View {
 }
 
 #Preview("Dark") {
-    @Previewable @State var draft = OnboardingDraft()
+    @Previewable @State var draft = OnboardingDraft(unitSystem: .imperial)
     ScrollView {
         AboutYouStep(draft: $draft)
             .padding(Theme.Spacing.xl)

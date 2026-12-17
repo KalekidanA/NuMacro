@@ -1,6 +1,16 @@
 // NuMacroKit/Sources/NuMacroKit/Units/UnitConverter.swift — metric/imperial conversions and half-up rounding.
 import Foundation
 
+extension UnitSystem {
+    /// Short weight unit for display: "lb" or "kg".
+    public var weightUnit: String {
+        switch self {
+        case .imperial: "lb"
+        case .metric: "kg"
+        }
+    }
+}
+
 public enum UnitConverter {
     public static let poundsPerKilogram = 2.2046226
     public static let centimetersPerInch = 2.54
@@ -13,6 +23,21 @@ public enum UnitConverter {
 
     public static func lbToKg(_ lb: Double) -> Double {
         lb / poundsPerKilogram
+    }
+
+    /// A stored weight in the chosen unit, not rounded (for chart positions).
+    public static func weight(kg: Double, in units: UnitSystem) -> Double {
+        units == .imperial ? kgToLb(kg) : kg
+    }
+
+    /// A stored weight in the chosen unit, rounded half-up to 1 decimal for showing.
+    public static func displayWeight(kg: Double, in units: UnitSystem) -> Double {
+        roundHalfUp(weight(kg: kg, in: units), decimals: 1)
+    }
+
+    /// Turns a weight typed in the chosen unit back into kg for storage.
+    public static func kg(fromDisplay value: Double, in units: UnitSystem) -> Double {
+        units == .imperial ? lbToKg(value) : value
     }
 
     // MARK: Height
@@ -40,6 +65,22 @@ public enum UnitConverter {
 
     public static func feetAndInchesToCm(feet: Int, inches: Double) -> Double {
         inchesToCm(Double(feet) * 12 + inches)
+    }
+
+    /// A stored height in the chosen unit: "175 cm" or "5 ft 9 in".
+    public static func displayHeight(cm: Double, in units: UnitSystem) -> String {
+        switch units {
+        case .metric:
+            return "\(roundHalfUpInt(cm)) cm"
+        case .imperial:
+            let height = cmToFeetAndWholeInches(cm)
+            return "\(height.feet) ft \(height.inches) in"
+        }
+    }
+
+    /// Turns a height typed in feet and inches into cm for storage.
+    public static func cm(feet: Int, inches: Double) -> Double {
+        feetAndInchesToCm(feet: feet, inches: inches)
     }
 
     // MARK: Rounding

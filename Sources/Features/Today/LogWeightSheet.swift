@@ -60,13 +60,13 @@ struct LogWeightSheet: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel("Weight")
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                TextField("For example 81.2", text: $viewModel.weightInput)
+                TextField(viewModel.units == .metric ? "For example 81.2" : "For example 165", text: $viewModel.weightInput)
                     .keyboardType(.decimalPad)
                     .font(Fonts.display(size: 36, relativeTo: .title))
                     .foregroundStyle(Theme.textPrimary)
                     .focused($isWeightFocused)
-                    .accessibilityLabel(Text("Weight in kg"))
-                Text("kg")
+                    .accessibilityLabel(Text("Weight in \(viewModel.units.weightUnit)"))
+                Text(verbatim: viewModel.units.weightUnit)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.textSecondary)
             }

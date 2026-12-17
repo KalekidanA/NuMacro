@@ -12,7 +12,7 @@ final class TodayViewModel {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let logger = Logger(subsystem: "com.upbeamtech.numacro", category: "today")
 
-    /// Weight typed on the log-weight sheet, in kg.
+    /// Weight typed on the log-weight sheet, in the chosen unit.
     var weightInput = ""
     private(set) var isSaving = false
     var errorMessage: String?
@@ -53,6 +53,11 @@ final class TodayViewModel {
 
     // MARK: Targets and weight
 
+    /// How weights are shown and typed. Storage stays in kg.
+    var units: UnitSystem {
+        model.profile?.unitSystem ?? .regionDefault()
+    }
+
     var calorieText: String {
         model.targets(on: now())?.calories.formatted() ?? "—"
     }
@@ -64,11 +69,11 @@ final class TodayViewModel {
 
     var trendWeightText: String {
         guard let kg = model.currentWeightKg else { return "—" }
-        return kg.formatted(.number.precision(.fractionLength(1)))
+        return UnitConverter.displayWeight(kg: kg, in: units).formatted(.number.precision(.fractionLength(1)))
     }
 
     var trendWeightUnit: String? {
-        model.currentWeightKg == nil ? nil : String(localized: "kg")
+        model.currentWeightKg == nil ? nil : units.weightUnit
     }
 
     var hasWeighedInToday: Bool {
@@ -88,7 +93,7 @@ final class TodayViewModel {
 
     var entryCaption: String {
         model.currentWeightKg == nil
-            ? String(localized: "Enter today's weight in kg.")
+            ? String(localized: "Enter today's weight in \(units.weightUnit).")
             : String(localized: "Pre-filled with your trend weight. Change it to today's reading.")
     }
 
@@ -140,16 +145,15 @@ final class TodayViewModel {
     /// Resets the sheet and pre-fills the field with the current trend weight.
     func prepareEntry() {
         errorMessage = nil
-        weightInput = Self.entryText(forKg: model.currentWeightKg)
+        weightInput = model.currentWeightKg.map { OnboardingDraft.text(forKg: $0, in: units) } ?? ""
     }
 
     /// Saves the typed weigh-in, then runs the weekly check. Returns true when saved.
     func logWeight() async -> Bool {
-        let cleaned = weightInput
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: ".")
-        guard let kg = Double(cleaned), kg.isFinite, (20...400).contains(kg) else {
-            errorMessage = String(localized: "Enter your weight in kg between 20 and 400, for example 75.5.")
+        guard let kg = OnboardingDraft.weightKg(from: weightInput, in: units), (20...400).contains(kg) else {
+            errorMessage = units == .metric
+                ? String(localized: "Enter your weight between 20 and 400 kg, for example 75.5.")
+                : String(localized: "Enter your weight between 44 and 880 lb, for example 165.")
             return false
         }
         guard !isSaving else { return false }
@@ -187,17 +191,5 @@ final class TodayViewModel {
             healthErrorMessage = String(localized: "Couldn't connect Apple Health. Please try again.")
             logger.error("Apple Health connection failed: \(error.localizedDescription)")
         }
-    }
-
-    // MARK: Helpers
-
-    /// Field text for a weight in kg, at most one decimal.
-    static func entryText(forKg kg: Double?) -> String {
-        guard let kg else { return "" }
-        let rounded = UnitConverter.roundHalfUp(kg, decimals: 1)
-        if rounded == rounded.rounded() {
-            return String(Int(rounded))
-        }
-        return String(format: "%.1f", rounded)
     }
 }
