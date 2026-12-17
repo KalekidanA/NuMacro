@@ -1,0 +1,471 @@
+fdcId,name,words
+2705385,"Milk, whole",full fat cow dairy
+2705386,"Milk, 2%",reduced fat cow dairy semi skimmed
+2705387,"Milk, 1%",low fat cow dairy
+2705388,"Milk, skim",nonfat fat free cow dairy
+2705392,"Milk, lactose free, whole",lactaid
+2705394,Kefir,
+2705404,"Soy milk, sweetened",plant dairy free
+2705405,"Soy milk, unsweetened",plant dairy free
+2705407,"Almond milk, sweetened",plant dairy free
+2705409,"Almond milk, unsweetened",plant dairy free
+2705412,Oat milk,plant dairy free oatly
+2705413,Coconut milk drink,plant dairy free carton
+2705418,"Yogurt, plain, whole milk",yoghurt
+2705420,"Yogurt, plain, nonfat",yoghurt fat free
+2705422,"Greek yogurt, plain, whole milk",yoghurt full fat
+2705423,"Greek yogurt, plain, low fat",yoghurt 2%
+2705424,"Greek yogurt, plain, nonfat",yoghurt fat free 0%
+2705427,"Yogurt with fruit, low fat",yoghurt flavored
+2705432,"Greek yogurt with fruit, nonfat",yoghurt flavored chobani
+2705448,Tzatziki,
+2705451,Frozen yogurt,froyo
+2705467,"Chocolate milk, whole",
+2705513,Fruit smoothie,shake
+2705594,Half and half,cream coffee
+2705597,Heavy cream,whipping
+2705598,Whipped cream,
+2705601,"Coffee creamer, flavored",coffeemate
+2705614,Sour cream,
+2705630,"Ice cream, vanilla",
+2705632,"Ice cream, chocolate",
+2705679,Chocolate pudding,
+2705709,Cheddar cheese,
+2705714,Feta cheese,
+2705716,Goat cheese,
+2705722,Mozzarella cheese,
+2705728,"Parmesan cheese, grated",
+2705733,Provolone cheese,
+2705735,Swiss cheese,
+2705740,Paneer,indian cheese
+2705748,Cottage cheese,full fat creamed
+2705750,Ricotta cheese,
+2705756,"Cottage cheese, low fat",
+2705760,Cream cheese,philadelphia
+2705762,"Cream cheese, light",
+2705764,American cheese,sliced
+2705801,Grilled cheese sandwich,toastie
+2705809,Alfredo sauce,
+2705827,Flank steak,beef
+2705828,Ribeye steak,beef
+2705832,Sirloin steak,beef
+2705835,Strip steak,beef new york
+2705841,Beef tenderloin steak,filet mignon
+2705845,Beef short ribs,
+2705847,Roast beef,
+2705848,Pot roast,beef
+2705851,Beef brisket,
+2705854,"Ground beef, cooked",minced hamburger
+2705855,"Beef patty, cooked",burger hamburger
+2705860,Beef jerky,
+2705863,"Ground pork, cooked",minced
+2705864,Pork carnitas,pulled
+2705867,Pork chop,
+2705868,"Pork chop, lean",
+2705877,Pork tenderloin,
+2705878,Ham,
+2705887,Bacon,pork
+2705894,Pork ribs,spare
+2705901,Pork belly,
+2705906,Lamb chop,
+2705907,"Ground lamb, cooked",minced
+2705937,Rotisserie chicken,costco skinless
+2705956,"Chicken breast, baked",skinless roasted
+2705967,"Chicken breast, grilled, with skin",
+2705968,"Chicken breast, grilled",skinless
+2705973,"Chicken breast, fried, breaded",crispy
+2706003,"Chicken drumstick, baked",skinless leg roasted
+2706029,"Chicken thigh, baked, with skin",roasted
+2706030,"Chicken thigh, baked",skinless roasted
+2706057,"Chicken wings, baked",roasted
+2706086,"Chicken, canned",
+2706091,"Ground chicken, cooked",minced
+2706092,Chicken nuggets,mcnuggets
+2706098,Chicken tenders,strips fingers
+2706105,"Turkey breast, cooked",roasted
+2706133,"Ground turkey, cooked",minced
+2706135,Turkey bacon,
+2706166,"Hot dog, no bun",frankfurter
+2706174,Bratwurst,brat
+2706179,Chorizo,
+2706185,Pepperoni,
+2706189,Italian sausage,
+2706190,Sausage,link patty
+2706195,Salami,
+2706215,"Turkey, deli slices",lunch meat sandwich
+2706227,Fried fish,
+2706231,Fish sticks,
+2706235,"Catfish, baked",fish
+2706241,"Cod, baked",fish
+2706248,"Flounder, cooked",fish sole
+2706260,"Halibut, cooked",fish
+2706286,"Salmon, baked",fish
+2706287,"Salmon, grilled",fish
+2706291,"Salmon, canned",fish
+2706292,"Salmon, smoked",fish lox
+2706293,"Sardines, canned",fish
+2706303,"Trout, baked",fish
+2706310,"Tuna steak, cooked",fish ahi
+2706311,"Tuna, canned",fish
+2706319,"Tilapia, baked",fish
+2706344,Crab,
+2706349,Lobster,
+2706356,"Scallops, baked",
+2706363,"Shrimp, cooked",prawns steamed boiled
+2706364,"Shrimp, fried",prawns
+2706375,Chili with meat and beans,con carne
+2706437,Chicken curry,
+2706443,Orange chicken,chinese panda
+2706467,Meatballs with sauce,
+2706499,Meatloaf,beef
+2706538,Chicken biryani,rice indian
+2706592,Beef stew,
+2706594,Shepherd's pie,cottage
+2706703,Chicken pot pie,
+2706738,Beef and broccoli,chinese
+2706794,General Tso's chicken,chinese
+2706828,Tuna salad with mayonnaise,fish
+2706880,Sandwich,
+2706888,Cheeseburger,burger
+2706892,"Cheeseburger, McDonald's",burger mcdonalds
+2706916,Big Mac,burger mcdonalds
+2706920,Hamburger,burger
+2706931,Whopper,burger king
+2706962,Gyro,kebab doner
+2706964,Ham sandwich,
+2706973,Cuban sandwich,
+2706981,Turkey sandwich,
+2706993,Club sandwich,
+2707003,"Chicken sandwich, fried, fast food",burger crispy
+2707005,"Chicken sandwich, grilled, fast food",burger
+2707034,Tuna salad sandwich,
+2707056,Hot dog on bun,frankfurter
+2707124,Pho with meat,soup vietnamese noodle
+2707139,Clam chowder,soup
+2707145,Beef gravy,
+2707152,"Egg, raw",whole
+2707154,"Egg, boiled",hard soft poached eggs
+2707158,"Egg, fried in oil",sunny side over easy
+2707159,"Egg, fried in butter",sunny side over easy
+2707170,"Egg white, cooked",whites
+2707180,Egg Benedict,eggs hollandaise
+2707182,Egg salad with mayonnaise,
+2707204,"Egg, scrambled, cooked with fat",omelet omelette butter oil
+2707205,"Egg, scrambled, no added fat",omelet omelette
+2707212,"Egg omelet with cheese, no added fat",omelette scrambled
+2707315,English muffin sandwich with egg,breakfast mcmuffin
+2707337,Biscuit sandwich with bacon,breakfast
+2707339,Biscuit sandwich with sausage,breakfast mcmuffin
+2707343,Breakfast burrito with egg,
+2707357,"White beans, canned",cannellini navy
+2707361,"Black beans, cooked",
+2707363,"Black beans, canned",
+2707373,"Pinto beans, cooked",
+2707383,"Kidney beans, canned",
+2707390,Baked beans,
+2707396,Refried beans,
+2707402,Hummus,
+2707408,Falafel,
+2707416,"Chickpeas, cooked",garbanzo
+2707418,"Chickpeas, canned",garbanzo
+2707425,"Lentils, cooked",
+2707427,Dal,daal lentils indian
+2707435,Tofu,bean curd soy
+2707436,Edamame,soybeans
+2707442,Soy sauce,tamari
+2707445,Teriyaki sauce,
+2707448,"Tofu, fried",bean curd soy
+2707455,Miso soup,
+2707462,Lentil soup,
+2707468,"Chicken, meatless",plant based vegan
+2707470,"Hot dog, vegetarian",meatless
+2707473,Veggie burger patty,meatless plant based
+2707485,Almonds,nuts
+2707493,Cashews,nuts
+2707504,Mixed nuts,
+2707512,Peanuts,nuts
+2707521,Pecans,nuts
+2707527,Pistachios,nuts
+2707531,Walnuts,nuts
+2707533,Almond butter,
+2707537,Peanut butter,
+2707554,Peanut butter and jelly sandwich,pbj pb j
+2707568,"Coconut milk, canned, for cooking",
+2707574,Trail mix,
+2707579,Pumpkin seeds,pepitas
+2707585,Sunflower seeds,
+2707587,Tahini,sesame
+2707588,Flax seeds,flaxseed
+2707590,Chia seeds,
+2707598,"Bread, white",toast slice
+2707610,French bread,baguette
+2707613,Naan,bread indian
+2707616,Pita bread,
+2707626,Garlic bread,
+2707646,"Bread, sourdough",toast slice
+2707656,Hot dog bun,roll
+2707657,Hamburger bun,roll
+2707668,Cinnamon roll,bun
+2707678,Croissant,
+2707684,Bagel,
+2707698,English muffin,
+2707709,"Bread, whole wheat",toast slice wholemeal brown
+2707713,Roti,chapati chappatti bread indian
+2707718,"Bread, sprouted wheat",ezekiel toast
+2707755,"Bread, rye",toast slice
+2707777,"Bread, multigrain",toast slice
+2707796,Injera,ethiopian bread
+2707797,"Bread, gluten free",toast slice
+2707801,Biscuit,buttermilk
+2707810,Cornbread,
+2707823,"Tortilla, corn",
+2707824,"Tortilla, flour",wrap
+2707825,"Tortilla, whole wheat",wrap
+2707829,"Muffin, any kind",
+2707830,Fruit muffin,blueberry
+2707849,Pumpkin bread,
+2707853,Cake,cupcake
+2707861,Cheesecake,
+2707904,Brownie,chocolate
+2707909,Chocolate chip cookie,
+2707920,Chocolate sandwich cookie,oreo
+2707945,Oatmeal cookie,
+2707995,Apple pie,
+2708011,Pumpkin pie,
+2708062,Donut,doughnut
+2708094,"Granola bar, crunchy",nature valley oats honey
+2708101,Granola bar,cereal
+2708118,Clif bar,energy nutrition
+2708127,Protein bar,nutrition quest
+2708132,Crackers,
+2708133,Graham crackers,
+2708151,Cheez-It,cheese crackers
+2708152,Goldfish,cheese crackers
+2708162,Rice cake,
+2708167,Saltine crackers,
+2708200,Cheese puffs,cheetos corn snacks
+2708202,Tortilla chips,tostitos nacho
+2708204,"Tortilla chips, flavored",doritos nacho
+2708216,Popcorn,
+2708224,"Popcorn, microwave",
+2708249,Pretzels,
+2708304,Pancakes,flapjack
+2708325,Waffle,
+2708335,French toast,
+2708352,"Egg noodles, cooked",
+2708356,"Rice noodles, cooked",vermicelli
+2708357,"Pasta, cooked",spaghetti penne macaroni noodles
+2708358,"Pasta, whole wheat, cooked",whole grain spaghetti
+2708361,"Barley, cooked",
+2708364,"Grits, cooked",
+2708381,"Oatmeal, made with water",oats porridge
+2708383,"Oatmeal, made with milk",oats porridge
+2708393,"Oatmeal, instant, maple brown sugar",oats porridge flavored
+2708400,"Quinoa, cooked",
+2708408,"Rice, white, cooked",jasmine basmati steamed
+2708414,"Rice, brown, cooked",
+2708433,Cream of wheat,farina
+2708438,"Bulgur, cooked",
+2708441,"Couscous, cooked",
+2708448,"Oat ring cereal, plain",cheerios o's
+2708450,Cinnamon toast cereal,crunch
+2708453,Corn flakes cereal,cornflakes
+2708455,Crispy rice cereal,krispies
+2708456,Bran flakes cereal,
+2708459,Fruit ring cereal,froot loops
+2708461,Granola,cereal muesli
+2708464,"Oat ring cereal, honey nut",cheerios o's
+2708479,Shredded wheat cereal,
+2708489,"Oats, dry",rolled quick uncooked porridge oatmeal
+2708514,Taco,
+2708534,Burrito,
+2708555,Burrito bowl,chipotle
+2708561,Burrito bowl with chicken and rice,chipotle
+2708565,Enchilada,
+2708570,Tamale,
+2708576,Nachos,
+2708590,Quesadilla,
+2708593,Chicken quesadilla,
+2708604,Chicken fajita,
+2708614,"Pizza, cheese",slice
+2708638,"Pizza, pepperoni",slice
+2708663,"Pizza, meat and vegetables, thin crust",slice supreme
+2708702,Egg roll,spring chinese
+2708730,Samosa,indian
+2708750,Lasagna with meat,
+2708767,"Ravioli, cheese",
+2708798,Lo mein,noodles chinese
+2708804,Pad Thai,noodles
+2708811,Macaroni and cheese,mac kraft
+2708826,Pasta with tomato sauce and cheese,spaghetti marinara
+2708838,Spaghetti with meat sauce,bolognese pasta
+2708856,Pasta with cream sauce,fettuccine alfredo
+2708952,Fried rice,chinese
+2708953,Fried rice with chicken,chinese
+2708959,Sushi,
+2708961,California roll,sushi
+2708963,Salmon roll,sushi
+2709085,Spanish rice,mexican
+2709149,Chicken noodle soup,
+2709152,"Ramen noodles, instant",soup
+2709153,Ramen bowl,noodles
+2709165,Grapefruit,fruit
+2709168,Lemon,fruit
+2709170,Lime,fruit
+2709171,Orange,fruit
+2709175,Tangerine,mandarin clementine fruit
+2709186,Orange juice,oj
+2709202,"Cranberries, dried",craisins fruit
+2709203,Dates,dried fruit medjool
+2709212,Raisins,dried fruit
+2709215,Apple,fruit
+2709217,"Applesauce, unsweetened",
+2709223,Avocado,
+2709224,Banana,fruit
+2709226,Cantaloupe,melon fruit
+2709231,Cherries,fruit
+2709237,Grapes,fruit
+2709239,Kiwi,fruit
+2709242,Mango,fruit
+2709245,Nectarine,fruit
+2709246,Papaya,fruit
+2709249,Peach,fruit
+2709254,Pear,fruit
+2709260,Pineapple,fruit
+2709265,Plum,fruit
+2709267,Pomegranate,fruit
+2709270,Watermelon,melon fruit
+2709273,Blackberries,berries fruit
+2709275,Blueberries,berries fruit
+2709281,Raspberries,berries fruit
+2709283,Strawberries,berries fruit
+2709292,"Mixed fruit, frozen",berries
+2709307,Guacamole,avocado
+2709314,Sorbet,
+2709317,"Cranberry juice blend, 100% juice",
+2709320,Apple juice,
+2709351,Vinegar,balsamic
+2709384,"Potato, baked, no skin",
+2709388,"Potato, boiled",
+2709404,"Potatoes, roasted",
+2709421,Potato chips,crisps lays
+2709456,French fries,chips
+2709461,"French fries, fast food",chips
+2709477,Hash browns,potato
+2709492,Mashed potatoes,
+2709511,Tater tots,potato
+2709524,"Potato, baked, with skin",jacket
+2709543,Potato salad,
+2709558,"Plantain, cooked",
+2709564,"Cassava, cooked",yuca
+2709590,Romaine lettuce,salad
+2709591,"Caesar salad, no dressing",
+2709599,"Kale, raw",
+2709600,"Kale, cooked",
+2709614,"Spinach, raw",
+2709615,"Spinach, cooked",
+2709643,"Broccoli, raw",
+2709645,"Broccoli, cooked",steamed
+2709660,"Carrots, raw",
+2709664,"Carrots, cooked",
+2709694,"Winter squash, cooked",butternut acorn
+2709699,"Sweet potato, baked",yam
+2709709,Sweet potato fries,
+2709719,Tomato,tomatoes
+2709733,Ketchup,catsup
+2709736,Salsa,
+2709745,Tomato pasta sauce,marinara spaghetti
+2709750,Barbecue sauce,bbq
+2709757,Tomato soup,
+2709773,"Cabbage, raw",
+2709777,"Cauliflower, raw",
+2709778,Celery,
+2709784,Cucumber,
+2709786,Garlic,
+2709789,Lettuce,iceberg salad
+2709792,Mixed salad greens,spring lettuce
+2709793,"Mushrooms, raw",
+2709795,"Onion, raw",
+2709800,"Bell pepper, green, raw",capsicum sweet
+2709801,"Bell pepper, red, raw",capsicum sweet
+2709815,Coleslaw,slaw
+2709822,"Side salad, no dressing",garden green lettuce
+2709834,"Asparagus, cooked",
+2709852,"Green beans, cooked",string
+2709872,"Beets, cooked",beetroot
+2709881,"Brussels sprouts, cooked",
+2709897,"Cauliflower, cooked",
+2709911,"Corn, cooked",sweetcorn kernels
+2709929,"Eggplant, cooked",aubergine
+2709937,"Mushrooms, cooked",
+2709950,"Onion, cooked",
+2709960,"Green peas, cooked",
+2709991,"Zucchini, cooked",summer squash courgette
+2710013,"Mixed vegetables, cooked",frozen veggies
+2710077,Kimchi,korean
+2710078,"Pickles, dill",
+2710085,Mustard,
+2710089,"Olives, green",
+2710090,"Olives, black",
+2710093,Hot sauce,tabasco sriracha pepper
+2710113,Vegetable soup,
+2710155,Butter,stick salted
+2710160,Margarine,spread
+2710168,Ghee,clarified butter
+2710175,Pesto,basil sauce
+2710180,Vegetable oil,
+2710182,Coconut oil,
+2710186,Olive oil,evoo
+2710188,Canola oil,
+2710190,Sesame oil,
+2710192,Sunflower oil,
+2710199,Caesar dressing,
+2710203,Italian dressing,
+2710204,Mayonnaise,mayo
+2710212,Ranch dressing,
+2710220,"Mayonnaise, light",mayo
+2710225,"Ranch dressing, light",
+2710258,"Sugar, white",granulated
+2710260,"Sugar, brown",
+2710273,Pancake syrup,maple
+2710281,Honey,
+2710289,Chocolate hazelnut spread,nutella
+2710301,Jam,preserves
+2710310,Gelatin dessert,jello jelly
+2710328,Milk chocolate,candy bar hershey
+2710336,Dark chocolate,candy bar
+2710359,Gummy candy,bears haribo
+2710360,Hard candy,
+2710374,"Coffee, black",brewed americano
+2710378,Espresso,coffee shot
+2710386,Latte,coffee
+2710388,Latte with plant milk,coffee oat almond soy
+2710410,Mocha,coffee
+2710472,Cappuccino,coffee
+2710488,"Tea, black, unsweetened",hot
+2710490,"Tea, green, unsweetened",hot
+2710527,"Iced tea, bottled, sweetened",
+2710536,Soda,pop sprite 7up fanta lemon lime soft drink
+2710539,Sparkling water,seltzer club soda
+2710541,Cola,coke pepsi soda pop coca soft drink
+2710542,Diet cola,coke pepsi soda pop zero sugar coca soft drink
+2710545,Pepper-type soda,dr pepper pop soft drink
+2710549,Cream soda,pop soft drink
+2710555,Ginger ale,soda pop soft drink
+2710557,Root beer,soda pop soft drink
+2710570,Lemonade,
+2710616,Beer,ale lager
+2710617,"Beer, light",lager
+2710638,Margarita,cocktail
+2710688,"Wine, red",
+2710689,"Wine, white",
+2710700,Whiskey,liquor spirits bourbon
+2710704,Vodka,liquor spirits
+2710707,Water,tap
+2710726,"Protein shake, bottled",drink premier fairlife
+2710742,Whey protein powder,shake scoop
+2710743,Soy protein powder,shake scoop plant vegan
+2710745,Protein powder,shake scoop
+2710752,Red Bull,energy drink
+2710768,"Energy drink, sugar free",monster zero celsius red bull
+2710769,Gatorade,sports drink

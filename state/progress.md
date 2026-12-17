@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food) is planned (P21). P13c, P14 and P19 to P20 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 and P21b done. P13c, P14 and P19 to P20 wait for Kal's phone test.
 
 ## Next
-P21b [Claude] Food data, types and search: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P21c [Claude] Save the food log and connect it to AppModel: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P21 was planning only, so no code changed and nothing was built. Before that, P20: 133 Kit tests and 73 app tests pass, no code warnings. Workouts save to Apple Health, strength paths on Progress, Milestone 3 fixes. Saving to the real Apple Health is only checked by the phone test.
+P21b: 149 Kit tests and 73 app tests pass, no code warnings. Food data, types and search are in the Kit; no screen uses them yet, so there is nothing new to test on the phone.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -83,6 +83,11 @@ P21 was planning only, so no code changed and nothing was built. Before that, P2
   - With 10 logged days in 14, the weekly check uses real intake (at most 150 kcal a week). Otherwise it works from weight only, as now.
   - The on-device model only splits "two eggs and toast" into items. Calories always come from the food data, and nothing is logged before the user confirms.
   - P21 split into P21b data, P21c storage; P22 into P22 and P22b; P24 into P24 and P24b.
+
+- 2026-12-17 P21b: Food data in `foods.json` (5,297 foods, 1.88 MB), types and search in `NuMacroKit/Sources/NuMacroKit/Nutrition/`. Running the script again on fresh USDA downloads gives exactly the same file. Changes from the P21 plan, all in 2.9:
+  - 470 common foods instead of about 300, to cover the everyday food groups. The 134 raw and dry ingredients aren't marked common, so "chicken breast" finds the cooked one first.
+  - Raw and dry foods start with 100 g, because people weigh them.
+  - Search ignores apostrophes, and "cookie" and "cookies" find the same foods.
 
 ## Known issues
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.

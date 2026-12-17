@@ -283,12 +283,12 @@ Both USDA files are under `https://fdc.nal.usda.gov/fdc-datasets/`. The app neve
 **Bundled file, not SQLite.** `NuMacroKit/Sources/NuMacroKit/Resources/foods.json`, built by hand with `scripts/foods/build_foods.py` (Python standard library only, not part of the app build) and committed. Tested in P21 on the Mac with 5,200 foods: 1.5 MB, about 0.1 s to load, 0.5 ms per search in memory. So SQLite adds nothing, and the Kit stays Foundation only. Load it off the main thread.
 
 **Build rules** (`build_foods.py`)
-1. Leave out FNDDS categories starting with `Baby`, `Formula` or `Human milk`, names starting with `Infant` or `Baby Toddler`, names with `as ingredient`, `for use with`, `for use on` or `school`, and foods missing any of the four main values.
+1. Leave out FNDDS categories starting with `Baby`, `Formula` or `Human milk`, names starting with `Infant`, `Toddler` or `Baby Toddler`, names with `as ingredient`, `for use with`, `for use on` or `school`, and foods missing any of the four main values.
 2. Nutrient numbers, per 100 g: 208 kcal, 203 protein, 205 carbs, 204 fat, 291 fiber, 269 sugar, 606 saturated fat, 307 sodium (mg). Missing optional values stay `null`, never 0.
-3. Name: remove `, NFS` and `, NS as to ...` (up to the next comma), and collapse double spaces. When two foods end up with the same name, keep the first by fdcId. Search words: the food's "Additional Description" attributes.
+3. Name: remove `, NFS` and `, NS as to ...` (up to the next comma), and collapse double spaces. When two foods end up with the same name, keep the first by fdcId. Search words: the food's "Additional Description" attributes, without filler words or words already in the name. Picked foods go first, so a survey food with the same name as one of them is dropped.
 4. Portions: drop labels with `Quantity not specified`, `Guideline`, `yields`, `cubic inch`, `surface inch` or `NFS`. Remove a leading `1 ` from labels. The `Quantity not specified` grams are the usual serving: move the portion within 0.6 g of it to the front, or add `serving` with those grams in front. A food never has an empty portion list (last resort: `100 g`).
-5. `scripts/foods/common_foods.csv` (`fdcId,name,words`): about 300 everyday foods with a friendly name and extra search words ("Egg, boiled"; "Cola" with `coke pepsi soda`; "Tofu"; "Oatmeal" with `oats porridge`). These get `isCommon`. Without this list, "egg" finds "Egg burrito" first and plain tofu isn't found under its own name.
-6. `scripts/foods/raw_foods.csv` (same columns): about 120 SR Legacy ingredients. Names say `raw` or `dry`, because raw and cooked weights differ a lot.
+5. `scripts/foods/common_foods.csv` (`fdcId,name,words`): 470 everyday foods with a friendly name and extra search words ("Egg, boiled"; "Cola" with `coke pepsi soda`; "Tofu"; "Oatmeal" with `oats porridge`). These get `isCommon`. Without this list, "egg" finds "Egg burrito" first and plain tofu isn't found under its own name.
+6. `scripts/foods/raw_foods.csv` (same columns): 134 SR Legacy ingredients, not marked common. Names say `raw` or `dry` where raw and cooked weights differ a lot. Raw and dry foods start with `100 g`; cooked-yield, `oz` and `lb` portions are dropped.
 7. Sorted by id, so the same input always gives the same file.
 
 **Types** (`NuMacroKit/Sources/NuMacroKit/Nutrition/`, all `public`, `Codable`, `Sendable`, `Equatable`)
@@ -300,7 +300,7 @@ Both USDA files are under `https://fdc.nal.usda.gov/fdc-datasets/`. The app neve
 - `DayIntake`: `day: Date`, `kcal`, `proteinGrams`, `target: DayTarget` (from that day's last entry).
 
 **Search** (`FoodSearch(foods:)`, then `results(for:limit:) -> [Food]`; the index is built once)
-- Words: lowercased, no accents, split on anything that isn't a letter or number. Simple plurals on both sides: over 4 letters `ies` becomes `y` and `oes` becomes `o`; over 3 letters a last `s` goes, except `ss` and `us`. Ignore with, and, or, of, in, a, the.
+- Words: lowercased, no accents, split on anything that isn't a letter or number. Simple plurals on both sides: over 4 letters `ies` becomes `y` and `oes` becomes `o`; over 3 letters a last `s` goes, except `ss` and `us`. Over 4 letters a last `ie` also becomes `y`, so `cookie` finds `cookies`. Apostrophes vanish (`McDonald's` is `mcdonalds`). Brands count as search words. Ignore with, and, or, of, in, a, the.
 - A food matches when every query word is a word in its name, a search word, or the start of a name word. For common foods, search words count as name words.
 - Order: fewest query words matched only by a search word or a word start; common first; first name word starts with a query word; fewest name words; name; id.
 
@@ -582,14 +582,14 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 #### [x] P21 [Claude] Plan Milestone 4 (STOP: phone test first)
 - Food data checked against the real USDA files and Open Food Facts, design in 2.9, P21b to P25 written out.
 
-#### [ ] P21b [Claude] Food data, types and search
+#### [x] P21b [Claude] Food data, types and search
 - Files: `scripts/foods/build_foods.py`, `common_foods.csv`, `raw_foods.csv`, `NuMacroKit/Sources/NuMacroKit/Resources/foods.json`, `NuMacroKit/Sources/NuMacroKit/Nutrition/Nutrients.swift`, `Food.swift`, `FoodEntry.swift`, `Meal.swift`, `FoodCatalog.swift`, `FoodSearch.swift`, `NuMacroKit/Tests/NuMacroKitTests/FoodCatalogTests.swift`, `FoodSearchTests.swift`, `NutrientsTests.swift`, `state/plan.md`.
 - Steps:
   1. Write the script from 2.9 "Build rules". It takes the two downloaded zips as arguments, prints how many foods it kept, and stops with an error on a CSV id that isn't in the data. Downloads stay outside the repo.
   2. Pick the common and raw foods. Cover every WWEIA group people eat often, and check names by searching for them.
   3. Write the types, `FoodCatalog.load() throws -> [Food]` and `FoodCatalog.problems(in:)`: unique ids; name not empty; no em-dash; calories 0 to 902; protein, carbs and fat 0 to 100 each and at most 105 together; portions not empty and over 0 g. Then `FoodSearch`.
   4. Correct 2.9 and the later phases if a detail changed.
-- Tests: `problems` is empty; 5,000 or more foods; about 300 common; 2 eggs (50 g each, 143 kcal per 100 g) are 143 kcal; unknown sodium stays unknown on one food and counts as 0 in a sum; `egg`, `eggs`, `chicken breast`, `rice`, `oats`, `salmon`, `tofu`, `milk`, `banana`, `coke` and `broc` each give a common food first; word order doesn't matter (`white rice`, `rice white`); the same query twice gives the same list; meal suggestions at 4:00, 11:00, 16:00, 17:00 and 22:00.
+- Tests: `problems` is empty; 5,000 or more foods; 400 to 500 common; 2 eggs (50 g each, 143 kcal per 100 g) are 143 kcal; unknown sodium stays unknown on one food and counts as 0 in a sum; `egg`, `eggs`, `chicken breast`, `rice`, `oats`, `salmon`, `tofu`, `milk`, `banana`, `coke` and `broc` each give a common food first; word order doesn't matter (`white rice`, `rice white`); the same query twice gives the same list; meal suggestions at 4:00, 11:00, 16:00, 17:00 and 22:00.
 - Done when: Kit tests pass, the app still builds, and `foods.json` is under 2.5 MB.
 
 #### [ ] P21c [Claude] Save the food log and connect it to AppModel
