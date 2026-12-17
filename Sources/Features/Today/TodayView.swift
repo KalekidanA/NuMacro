@@ -3,33 +3,37 @@
 // 1. Objective: see today's targets and take the one next step, logging a weigh-in.
 // 2. Most important: the next action, calorie and protein targets, and trend weight.
 // 3. Primary action: Log weight when today's weigh-in is missing. Once weighed in, Start workout takes
-//    the primary slot (unless a workout is done today or the goal-reached card shows, where Switch to
-//    Maintain stands out).
+//    the primary slot; after a finished workout, Log food does (unless the goal-reached card shows, where
+//    Switch to Maintain stands out). Log food is a quiet row until then.
 // 4. Removed: extra dashboards, weigh-in history and Health detail; two target tiles, one note.
-// 5. Feedback: the hero shows Day X, a checkmark confirms today's weigh-in, and tiles update the moment a weight is saved.
+// 5. Feedback: the hero shows Day X, a checkmark confirms today's weigh-in, and the tiles update the moment
+//    a weight or food is saved.
 import NuMacroKit
 import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
     var onStartWorkout: () -> Void = {}
+    var onLogFood: () -> Void = {}
 
     var body: some View {
-        TodayScreen(model: model, onStartWorkout: onStartWorkout)
+        TodayScreen(model: model, onStartWorkout: onStartWorkout, onLogFood: onLogFood)
     }
 }
 
 private struct TodayScreen: View {
     let model: AppModel
     let onStartWorkout: () -> Void
+    let onLogFood: () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: TodayViewModel
     @State private var showingLogSheet = false
     @State private var showingGoalEditor = false
 
-    init(model: AppModel, onStartWorkout: @escaping () -> Void) {
+    init(model: AppModel, onStartWorkout: @escaping () -> Void, onLogFood: @escaping () -> Void) {
         self.model = model
         self.onStartWorkout = onStartWorkout
+        self.onLogFood = onLogFood
         _viewModel = State(initialValue: TodayViewModel(model: model))
     }
 
@@ -112,7 +116,46 @@ private struct TodayScreen: View {
             } else {
                 PrimaryButton("Log weight", systemImage: "scalemass", action: openLogSheet)
             }
+            if viewModel.showsLogFoodPrimary {
+                PrimaryButton("Log food", systemImage: "fork.knife", action: onLogFood)
+            } else {
+                logFoodRow
+            }
         }
+    }
+
+    private var logFoodRow: some View {
+        Button(action: onLogFood) {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "fork.knife")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
+                Text("Log food")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens the Eat tab"))
     }
 
     private func completionRow(_ title: LocalizedStringKey) -> some View {
@@ -181,10 +224,24 @@ private struct TodayScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel("Today's targets")
             HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                StatTile(label: "Calories", value: viewModel.calorieText, unit: "kcal", caption: "per day")
-                StatTile(label: "Protein", value: viewModel.proteinText, unit: "g", caption: "per day")
+                StatTile(
+                    label: LocalizedStringKey(viewModel.calorieTileLabel),
+                    value: viewModel.calorieTileValue,
+                    unit: "kcal",
+                    caption: caption(viewModel.calorieTargetCaption)
+                )
+                StatTile(
+                    label: LocalizedStringKey(viewModel.proteinTileLabel),
+                    value: viewModel.proteinTileValue,
+                    unit: "g",
+                    caption: caption(viewModel.proteinTargetCaption)
+                )
             }
         }
+    }
+
+    private func caption(_ text: String) -> LocalizedStringKey? {
+        text.isEmpty ? nil : LocalizedStringKey(text)
     }
 
     private var trendSection: some View {

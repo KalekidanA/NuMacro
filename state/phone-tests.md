@@ -69,3 +69,8 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P20: During a workout, open the exercise menu > This hurts > Skip this exercise today: the next exercise shows, and the program on Train doesn't change.
 - [ ] P20: Change the load on the first set: the next sets keep it.
 - [ ] P21c: Install the update over the current app (don't delete it first). Your profile, weigh-ins and workouts are all still there.
+- [ ] P22: The Eat tab sits between Train and Progress with a fork and knife icon. It shows the hero with calories left, progress bars for calories, protein, carbs and fat, and the four meals.
+- [ ] P22: Tap Log food and quick add a meal (try calories only, then all fields). A blank or too-high number shows a plain error. After saving, the entry shows under its meal with its calories, the meal sum adds up, and Eat and Today update.
+- [ ] P22: Swipe an entry to delete: it disappears and an Undo row shows for 5 seconds. Tap Undo: the entry is back. Let another delete sit 5 seconds: the Undo row goes away.
+- [ ] P22: The arrows on Eat open yesterday (shows "Yesterday" and yesterday's log, or the empty message). The forward arrow is off on Today. Close and reopen the app: logged food is still there.
+- [ ] P22: On Today, the Calories and Protein tiles show what is left with the target in the caption. With no weigh-in, Log food is a quiet row under Log weight. After weighing in, Start workout is the main button and Log food stays quiet. After finishing a workout, Log food becomes the main button. Both Log food buttons open the Eat tab.

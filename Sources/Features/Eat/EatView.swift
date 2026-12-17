@@ -1,0 +1,313 @@
+// Sources/Features/Eat/EatView.swift — Eat tab: one day's food log with calories and macros.
+//
+// 1. Objective: see how the day is going and log food.
+// 2. Most important: calories left, then calories, protein, carbs and fat eaten against their targets, then the meals.
+// 3. Primary action: Log food, which opens quick add until food search arrives in P22b.
+// 4. Removed: food search, barcode, meal ideas and charts; the day arrows keep the log to one day at a time.
+// 5. Feedback: bars fill as food is logged, each meal shows its calorie sum, new food appears right away,
+//    and a deleted entry can be undone for 5 seconds.
+import NuMacroKit
+import SwiftUI
+
+struct EatView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        EatScreen(model: model)
+    }
+}
+
+private struct EatScreen: View {
+    let model: AppModel
+    @State private var selectedDay: Date
+    @State private var showingQuickAdd = false
+    @State private var errorMessage: String?
+    @State private var pendingUndo: PendingUndo?
+    @State private var undoTask: Task<Void, Never>?
+
+    private struct PendingUndo: Identifiable {
+        let entry: FoodEntry
+        let id: UUID
+    }
+
+    init(model: AppModel, today: Date = .now) {
+        self.model = model
+        _selectedDay = State(initialValue: model.calendar.startOfDay(for: today))
+    }
+
+    // MARK: Data
+
+    private var calendar: Calendar { model.calendar }
+    private var today: Date { calendar.startOfDay(for: .now) }
+    private var entries: [FoodEntry] { model.foodEntries(on: selectedDay) }
+    private var totals: Nutrients { model.foodTotals(on: selectedDay) }
+    private var dayTarget: DayTarget? { model.dayTarget(on: selectedDay) }
+    private var planTargets: Targets? { model.targets(on: selectedDay) }
+    private var caloriesLeft: Int? { model.caloriesLeft(on: selectedDay) }
+    private var canGoForward: Bool { selectedDay < today }
+    private var dayLabel: String {
+        FoodText.dayLabel(for: selectedDay, today: today, calendar: calendar)
+    }
+
+    private var heroSubtitle: String {
+        guard let left = caloriesLeft else {
+            return String(localized: "Log your meals to see what is left.")
+        }
+        return FoodText.remainingText(left: left, unit: "kcal")
+    }
+
+    // MARK: Body
+
+    var body: some View {
+        List {
+            topRow
+            if !entries.isEmpty {
+                ForEach(Meal.allCases, id: \.self) { meal in
+                    MealSection(
+                        meal: meal,
+                        entries: entries.filter { $0.meal == meal },
+                        onDelete: delete
+                    )
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Theme.background.ignoresSafeArea())
+        .ignoresSafeArea(edges: .top)
+        .task {
+            await model.loadFoods()
+        }
+        .sheet(isPresented: $showingQuickAdd) {
+            QuickAddSheet(day: selectedDay, meal: Meal.suggested(at: .now, calendar: calendar))
+                .environment(model)
+        }
+        .onDisappear {
+            undoTask?.cancel()
+        }
+    }
+
+    private var topRow: some View {
+        VStack(spacing: -Theme.Radius.sheet) {
+            HeroHeader(
+                title: "Eat",
+                subtitle: LocalizedStringKey(heroSubtitle),
+                height: 280,
+                overlap: Theme.Radius.sheet
+            )
+            sheetTop
+        }
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    private var sheetTop: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            PrimaryButton("Log food", systemImage: "fork.knife") {
+                showingQuickAdd = true
+            }
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.accentText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let pendingUndo {
+                undoRow(pendingUndo)
+            }
+            daySwitcher
+            macroBars
+            if entries.isEmpty {
+                Text("Nothing logged yet. Start with your next meal.")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, Theme.Spacing.l)
+            }
+        }
+        .padding(.top, Theme.Spacing.xxl + 8)
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.bottom, Theme.Spacing.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            UnevenRoundedRectangle(
+                topLeadingRadius: Theme.Radius.sheet,
+                topTrailingRadius: Theme.Radius.sheet,
+                style: .continuous
+            )
+            .fill(Theme.background)
+        )
+    }
+
+    // MARK: Day switcher
+
+    private var daySwitcher: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Button {
+                moveDay(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Theme.surface))
+                    .overlay(Circle().stroke(Theme.surfaceBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Previous day"))
+            Spacer(minLength: 0)
+            Text(verbatim: dayLabel)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Button {
+                moveDay(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Theme.surface))
+                    .overlay(Circle().stroke(Theme.surfaceBorder, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(!canGoForward)
+            .opacity(canGoForward ? 1 : 0.35)
+            .accessibilityLabel(Text("Next day"))
+        }
+    }
+
+    private func moveDay(_ offset: Int) {
+        errorMessage = nil
+        guard let moved = calendar.date(byAdding: .day, value: offset, to: selectedDay) else { return }
+        let start = calendar.startOfDay(for: moved)
+        if offset > 0 && start > today { return }
+        selectedDay = start
+    }
+
+    // MARK: Bars
+
+    private var macroBars: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            MacroBar(title: "Calories", eaten: totals.kcal, target: dayTarget?.calories, unit: "kcal")
+            MacroBar(title: "Protein", eaten: totals.protein, target: dayTarget?.proteinGrams, unit: "g")
+            MacroBar(title: "Carbs", eaten: totals.carbs, target: planTargets?.carbGrams, unit: "g")
+            MacroBar(title: "Fat", eaten: totals.fat, target: planTargets?.fatGrams, unit: "g")
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    // MARK: Undo
+
+    private func undoRow(_ undo: PendingUndo) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Text("Deleted \(undo.entry.name)")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+            Spacer(minLength: Theme.Spacing.s)
+            Button("Undo") {
+                restore(undo)
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Theme.accentText)
+            .frame(minHeight: 44)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.vertical, Theme.Spacing.xs)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    private func delete(_ entry: FoodEntry) {
+        errorMessage = nil
+        do {
+            try model.deleteEntry(entry)
+            showUndo(for: entry)
+        } catch {
+            errorMessage = String(localized: "We couldn't delete that entry. Please try again.")
+        }
+    }
+
+    private func showUndo(for entry: FoodEntry) {
+        undoTask?.cancel()
+        let id = UUID()
+        pendingUndo = PendingUndo(entry: entry, id: id)
+        undoTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, pendingUndo?.id == id else { return }
+            pendingUndo = nil
+        }
+    }
+
+    private func restore(_ undo: PendingUndo) {
+        undoTask?.cancel()
+        errorMessage = nil
+        do {
+            try model.restoreEntry(undo.entry)
+        } catch {
+            errorMessage = String(localized: "We couldn't put that entry back. Please try again.")
+        }
+        pendingUndo = nil
+    }
+}
+
+private struct MacroBar: View {
+    let title: LocalizedStringKey
+    let eaten: Double
+    let target: Int?
+    let unit: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: Theme.Spacing.s)
+                Text(verbatim: FoodText.progressText(eaten: eaten, target: target, unit: unit))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            ProgressBar(progress: FoodText.progress(eaten: eaten, target: target))
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview("Light") {
+    if let model = PreviewData.modelWithFood() {
+        EatView()
+            .environment(model)
+            .preferredColorScheme(.light)
+    }
+}
+
+#Preview("Dark") {
+    if let model = PreviewData.modelWithFood() {
+        EatView()
+            .environment(model)
+            .preferredColorScheme(.dark)
+    }
+}

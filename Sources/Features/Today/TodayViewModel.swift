@@ -59,15 +59,6 @@ final class TodayViewModel {
         model.profile?.unitSystem ?? .regionDefault()
     }
 
-    var calorieText: String {
-        model.targets(on: now())?.calories.formatted() ?? "—"
-    }
-
-    var proteinText: String {
-        guard let targets = model.targets(on: now()) else { return "—" }
-        return "\(targets.proteinGrams)"
-    }
-
     var trendWeightText: String {
         guard let kg = model.currentWeightKg else { return "—" }
         return UnitConverter.displayWeight(kg: kg, in: units).formatted(.number.precision(.fractionLength(1)))
@@ -75,6 +66,46 @@ final class TodayViewModel {
 
     var trendWeightUnit: String? {
         model.currentWeightKg == nil ? nil : units.weightUnit
+    }
+
+    // MARK: Food
+
+    /// Calories left today, negative when over.
+    var caloriesLeft: Int? {
+        model.caloriesLeft(on: now(), now: now())
+    }
+
+    /// Protein grams left today, negative when over.
+    var proteinLeft: Int? {
+        model.proteinLeft(on: now(), now: now())
+    }
+
+    var calorieTileLabel: String {
+        (caloriesLeft ?? 0) >= 0 ? String(localized: "Calories left") : String(localized: "Calories over")
+    }
+
+    var proteinTileLabel: String {
+        (proteinLeft ?? 0) >= 0 ? String(localized: "Protein left") : String(localized: "Protein over")
+    }
+
+    var calorieTileValue: String {
+        guard let left = caloriesLeft else { return "—" }
+        return abs(left).formatted()
+    }
+
+    var proteinTileValue: String {
+        guard let left = proteinLeft else { return "—" }
+        return abs(left).formatted()
+    }
+
+    var calorieTargetCaption: String {
+        guard let target = model.dayTarget(on: now(), now: now())?.calories else { return "" }
+        return String(localized: "of \(target.formatted()) kcal per day")
+    }
+
+    var proteinTargetCaption: String {
+        guard let target = model.dayTarget(on: now(), now: now())?.proteinGrams else { return "" }
+        return String(localized: "of \(target.formatted()) g per day")
     }
 
     var hasWeighedInToday: Bool {
@@ -95,6 +126,11 @@ final class TodayViewModel {
     /// today or the goal-reached card is taking the primary slot.
     var showsStartWorkout: Bool {
         hasWeighedInToday && !hasFinishedWorkoutToday && goalReached == nil
+    }
+
+    /// After the weigh-in and a finished workout, Log food takes the primary slot. Before that it is a quiet row.
+    var showsLogFoodPrimary: Bool {
+        hasWeighedInToday && hasFinishedWorkoutToday && goalReached == nil
     }
 
     var trendCaption: String {

@@ -6,7 +6,7 @@ struct RootView: View {
     @State private var selectedTab: AppTab = .today
 
     private enum AppTab: Hashable {
-        case today, train, progress
+        case today, train, eat, progress
     }
 
     var body: some View {
@@ -15,10 +15,16 @@ struct RootView: View {
         } else {
             TabView(selection: $selectedTab) {
                 Tab("Today", systemImage: "sun.max", value: AppTab.today) {
-                    TodayView(onStartWorkout: { selectedTab = .train })
+                    TodayView(
+                        onStartWorkout: { selectedTab = .train },
+                        onLogFood: { selectedTab = .eat }
+                    )
                 }
                 Tab("Train", systemImage: "dumbbell", value: AppTab.train) {
                     TrainView()
+                }
+                Tab("Eat", systemImage: "fork.knife", value: AppTab.eat) {
+                    EatView()
                 }
                 Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
                     ProgressTab()

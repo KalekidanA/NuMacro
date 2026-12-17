@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P21c done. P13c, P14 and P19 to P20 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P22 done. P13c, P14, P19 to P20 and P22 wait for Kal's phone test.
 
 ## Next
-P22 [DeepSeek] Eat tab, quick add and food on Today: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P22b [DeepSeek] Food search, portions, recents and favorites: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P21c: 149 Kit tests and 88 app tests pass, no code warnings. The food log is saved and connected to `AppModel`; no screen uses it yet, so there is nothing new to see on the phone. Worth one check: the update opens with all your data still there.
+P22: 149 Kit tests and 98 app tests pass, no code warnings. The Eat tab is live with quick add, day arrows, progress bars and swipe-to-delete with Undo. Today shows calories and protein left and puts Log food in the primary slot after the weigh-in and a finished workout.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -95,6 +95,14 @@ P21c: 149 Kit tests and 88 app tests pass, no code warnings. The food log is sav
   - Search shows the user's own scanned and custom foods before the bundled ones. Recents use the corrected version of a custom food; logged entries never change.
   - Removing a bundled favorite deletes its saved copy. Scanned and custom foods stay saved.
   - Day keys are always Gregorian, so changing the phone's calendar type doesn't hide old days.
+
+- 2026-12-17 P22: Eat tab (`Sources/Features/Eat/`, `EatView`, `MealSection`, `QuickAddSheet`, `FoodText`). Choices behind it:
+  - Eat is a `List` so entries get native swipe to delete; the hero and top of the sheet share one row with the same 28 pt overlap as Today and Train.
+  - Deleting shows an Undo row for 5 seconds; Undo calls `restoreEntry`, so the entry returns to the same day.
+  - Today always shows a quiet "Log food" row that opens Eat, except when it takes the primary slot (after today's weigh-in and a finished workout) or the goal-reached card owns the primary slot.
+  - Quick add: calories required from 0 to 5,000, macros optional from 0 to 500 g (blank counts as 0), name defaults to "Quick add". A past-day quick add is saved at a meal-fitting time on that day.
+  - Eat bars: calories and protein use the day's saved target; carbs and fat use `targets(on:)`, because `DayTarget` stores only calories and protein. Past days show the current plan for those two bars.
+  - Amount text: portion labels read like "2 × cup, cooked"; plain units read "150 g", and a "100 g" portion reads as total grams.
 
 ## Known issues
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.

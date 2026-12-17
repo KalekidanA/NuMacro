@@ -598,7 +598,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Tests: an entry survives a relaunch; its numbers stay the same when the saved food changes later; totals add up; an entry logged at 23:30 stays on its day after the time zone changes; editing the amount rescales; delete then restore gives the same entry; recents show each food once with the last amount; favorites survive a relaunch; delete all data clears everything.
 - Done when: app and Kit tests pass and the app builds with zero warnings.
 
-#### [ ] P22 [DeepSeek] Eat tab, quick add and food on Today
+#### [x] P22 [DeepSeek] Eat tab, quick add and food on Today
 - Files: `Sources/Features/Eat/EatView.swift`, `MealSection.swift`, `QuickAddSheet.swift`, `FoodText.swift` (titles for meals, text for amounts and nutrients), `Sources/App/RootView.swift`, `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `Tests/FoodTextTests.swift`, `Tests/TodayViewModelTests.swift`.
 - Steps:
   1. Add the Eat tab between Train and Progress (`fork.knife` symbol).
