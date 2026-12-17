@@ -7,6 +7,7 @@ Example: `- [ ] Today screen: protein ring label is cut off at large text. Wrap 
 Add "build now" to an idea if you want it done now instead of saved for later.
 
 ## Open
+- [ ] Settings (build now): let me correct every onboarding answer later, not just name, goal, pace and goal weight. Bulk calories read 2,370 because daily activity was too low and couldn't be changed. (planned as P13c in state/plan.md)
 
 ## Done
 - [x] Units (build now): choose imperial (lb, ft/in) or metric (kg, cm) during onboarding and change it any time in Settings, before Milestone 3. (built in P13b; phone checks are in `state/phone-tests.md`)
