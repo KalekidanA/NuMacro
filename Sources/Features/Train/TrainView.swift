@@ -10,14 +10,28 @@ import SwiftUI
 
 struct TrainView: View {
     @Environment(AppModel.self) private var model
-    @State private var swapTarget: SwapTarget?
+    @State private var sheetTarget: SheetTarget?
+    @State private var pendingSwapID: String?
     @State private var showingDiscardConfirmation = false
     @State private var showingWorkout = false
     @State private var errorMessage: String?
 
-    private struct SwapTarget: Identifiable {
-        let exerciseID: String
-        var id: String { exerciseID }
+    private enum SheetTarget: Identifiable {
+        case card(String)
+        case swap(String)
+
+        var id: String {
+            switch self {
+            case .card(let exerciseID): "card-\(exerciseID)"
+            case .swap(let exerciseID): "swap-\(exerciseID)"
+            }
+        }
+
+        var exerciseID: String {
+            switch self {
+            case .card(let exerciseID), .swap(let exerciseID): exerciseID
+            }
+        }
     }
 
     private var now: Date { .now }
@@ -31,9 +45,22 @@ struct TrainView: View {
         }
         .ignoresSafeArea(edges: .top)
         .background(Theme.background.ignoresSafeArea())
-        .sheet(item: $swapTarget) { target in
-            SwapExerciseSheet(exerciseID: target.exerciseID)
+        .sheet(item: $sheetTarget, onDismiss: {
+            if let pendingSwapID {
+                self.pendingSwapID = nil
+                sheetTarget = .swap(pendingSwapID)
+            }
+        }) { target in
+            switch target {
+            case .card(let exerciseID):
+                ExerciseCard(exerciseID: exerciseID, onSwap: {
+                    pendingSwapID = exerciseID
+                })
                 .environment(model)
+            case .swap(let exerciseID):
+                SwapExerciseSheet(exerciseID: exerciseID)
+                    .environment(model)
+            }
         }
         .fullScreenCover(isPresented: $showingWorkout) {
             WorkoutView()
@@ -193,7 +220,8 @@ struct TrainView: View {
             title: day.kind.title,
             subtitle: exerciseCount(dayRows.count),
             rows: dayRows,
-            onSelect: { openSwap($0) }
+            onOpen: { openCard($0) },
+            onSwap: { openSwap($0) }
         )
     }
 
@@ -204,7 +232,8 @@ struct TrainView: View {
                 title: workout.kind.title,
                 subtitle: String(localized: "In progress"),
                 rows: dayRows,
-                onSelect: { openSwap($0) }
+                onOpen: { openCard($0) },
+                onSwap: { openSwap($0) }
             )
             Button {
                 showingDiscardConfirmation = true
@@ -228,7 +257,8 @@ struct TrainView: View {
                         title: day.kind.title,
                         subtitle: exerciseCount(day.exercises.count),
                         rows: rows(for: day.exercises, on: now),
-                        isCollapsible: true
+                        isCollapsible: true,
+                        onOpen: { openCard($0) }
                     )
                 }
             }
@@ -265,8 +295,12 @@ struct TrainView: View {
         }
     }
 
+    private func openCard(_ exerciseID: String) {
+        sheetTarget = .card(exerciseID)
+    }
+
     private func openSwap(_ exerciseID: String) {
-        swapTarget = SwapTarget(exerciseID: exerciseID)
+        sheetTarget = .swap(exerciseID)
     }
 }
 

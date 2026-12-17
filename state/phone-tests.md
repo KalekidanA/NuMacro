@@ -103,3 +103,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P26: On Eat, quick add 1,250 kcal, then tap the entry: the field says 1250. Tap Save: it is still 1,250 kcal.
 - [ ] P26: Leave NuMacro open on Eat in the evening and open it the next morning: Eat shows Today, not yesterday.
 - [ ] P26: Search "egg", "bread" and "rice" in Add food: the plain food comes first (Egg, boiled; Bread; Rice).
+- [ ] P26b: On Train, every exercise row starts with a placeholder icon. Tap a row: the exercise card opens with the name, muscle and load type, Start and End placeholder images with their labels, the cue, Swap exercise and Done.
+- [ ] P26b: On the card, tap Swap exercise: the swap sheet opens. Tap Done on the card: it closes. On Train, the swap button at the end of the row still opens the swap sheet directly.
+- [ ] P26b: Open "Other days" and tap an exercise: the card opens without a Swap exercise button. Expand and collapse still work.
+- [ ] P26b: During a workout, tap the exercise name or the small info icon next to it: the card opens without Swap exercise. Sets, the rest timer and the menu still work.

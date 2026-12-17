@@ -19,7 +19,19 @@ struct WorkoutView: View {
 private struct WorkoutScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: WorkoutViewModel
-    @State private var showingHurtSwap = false
+    @State private var activeSheet: ActiveSheet?
+
+    private enum ActiveSheet: Identifiable {
+        case hurt(String)
+        case card(String)
+
+        var id: String {
+            switch self {
+            case .hurt(let id): "hurt-\(id)"
+            case .card(let id): "card-\(id)"
+            }
+        }
+    }
 
     init(model: AppModel) {
         _viewModel = State(initialValue: WorkoutViewModel(model: model))
@@ -38,14 +50,18 @@ private struct WorkoutScreen: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
-        .sheet(isPresented: $showingHurtSwap) {
-            if let id = viewModel.currentPlanned?.exerciseID {
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .hurt(let id):
                 HurtSwapSheet(
                     exerciseID: id,
                     onSwap: { viewModel.swapToday(with: $0) },
                     onSkip: { viewModel.skipToday() }
                 )
                 .environment(viewModel.model)
+            case .card(let id):
+                ExerciseCard(exerciseID: id)
+                    .environment(viewModel.model)
             }
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: viewModel.completedSets)
@@ -134,15 +150,32 @@ private struct WorkoutScreen: View {
     private func exerciseHeader(exercise: Exercise, planned: PlannedExercise) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Text(exercise.name)
-                    .font(Fonts.display(size: 32, relativeTo: .title))
-                    .textCase(.uppercase)
-                    .foregroundStyle(Theme.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    activeSheet = .card(exercise.id)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                        Text(exercise.name)
+                            .font(Fonts.display(size: 32, relativeTo: .title))
+                            .textCase(.uppercase)
+                            .foregroundStyle(Theme.textPrimary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "info.circle")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(exercise.name))
+                .accessibilityHint(Text("Opens exercise details."))
                 Spacer(minLength: Theme.Spacing.s)
                 Menu {
                     Button {
-                        showingHurtSwap = true
+                        if let id = viewModel.currentPlanned?.exerciseID {
+                            activeSheet = .hurt(id)
+                        }
                     } label: {
                         Label("This hurts", systemImage: "bandage")
                     }

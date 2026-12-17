@@ -739,7 +739,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 #### [x] P26 [Claude] (STOP: phone test first) Review Milestone 4 and plan Milestone 5
 - Review fixes, the portion solver and meal planner with tests, 16 sample recipes, and Kal's three requests placed: exercise cards in P26b, branded and shared foods in Milestone 6b.
 
-#### [ ] P26b [DeepSeek] Exercise cards with image placeholders
+#### [x] P26b [DeepSeek] Exercise cards with image placeholders
 - Files: `Sources/Features/Train/ExerciseCard.swift`, `ExerciseImage.swift`, `TrainView.swift`, `WorkoutDayCard.swift`, `WorkoutView.swift`, `Sources/Resources/ExerciseImages.xcassets/Contents.json` (an empty catalog), `Tests/ExerciseImageTests.swift`.
 - Steps:
   1. `ExerciseImage(exerciseID:kind:)`, kind `icon`, `start` or `end`. The image name is `<id>-icon`, `<id>-start` or `<id>-end`. Use `UIImage(named:)`; when it's nil show a neutral placeholder: a `Theme.track` rounded rectangle with the `figure.strengthtraining.traditional` symbol in `Theme.textSecondary`. Images Kal adds later show up with no code change. Do not make, draw, generate or download any figure images.

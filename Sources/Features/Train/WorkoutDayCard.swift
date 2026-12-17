@@ -12,7 +12,8 @@ struct WorkoutDayCard: View {
     var subtitle: String?
     let rows: [Row]
     var isCollapsible = false
-    var onSelect: ((String) -> Void)?
+    var onOpen: ((String) -> Void)?
+    var onSwap: ((String) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExpanded = false
@@ -103,21 +104,42 @@ struct WorkoutDayCard: View {
     }
 
     @ViewBuilder private func rowView(_ row: Row) -> some View {
-        if let onSelect {
-            Button {
-                onSelect(row.id)
-            } label: {
-                rowContent(row, showsSwap: true)
+        HStack(spacing: Theme.Spacing.xs) {
+            if let onOpen {
+                Button {
+                    onOpen(row.id)
+                } label: {
+                    rowContent(row)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(row.name))
+                .accessibilityValue(Text(row.detail))
+                .accessibilityHint(Text("Opens exercise details."))
+            } else {
+                rowContent(row)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Opens exercise swaps."))
-        } else {
-            rowContent(row, showsSwap: false)
+            if let onSwap {
+                Button {
+                    onSwap(row.id)
+                } label: {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                        .frame(width: 32, height: 32)
+                        .background(Theme.track, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Swap \(row.name)"))
+            }
         }
     }
 
-    private func rowContent(_ row: Row, showsSwap: Bool) -> some View {
+    private func rowContent(_ row: Row) -> some View {
         HStack(spacing: Theme.Spacing.m) {
+            ExerciseImage(exerciseID: row.id, kind: .icon, cornerRadius: 12)
+                .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(row.name)
                     .font(.system(size: 16, weight: .semibold))
@@ -129,16 +151,8 @@ struct WorkoutDayCard: View {
                     .multilineTextAlignment(.leading)
             }
             Spacer(minLength: Theme.Spacing.s)
-            if showsSwap {
-                Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.accentText)
-                    .frame(width: 30, height: 30)
-                    .background(Theme.track, in: Circle())
-                    .accessibilityHidden(true)
-            }
         }
-        .frame(minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
     }
 
@@ -159,16 +173,17 @@ struct WorkoutDayCard: View {
             title: "Upper A",
             subtitle: "2 exercises",
             rows: [
-                .init(id: "bench", name: "Barbell bench press", detail: "3 × 8 reps · 60 kg"),
-                .init(id: "row", name: "Dumbbell row", detail: "3 × 10 reps · 20 kg")
+                .init(id: "barbell-bench-press", name: "Barbell bench press", detail: "3 × 8 reps · 60 kg"),
+                .init(id: "dumbbell-row", name: "Dumbbell row", detail: "3 × 10 reps · 20 kg")
             ],
-            onSelect: { _ in }
+            onOpen: { _ in },
+            onSwap: { _ in }
         )
         WorkoutDayCard(
             title: "Lower A",
             subtitle: "2 exercises",
             rows: [
-                .init(id: "squat", name: "Barbell back squat", detail: "3 × 8 reps · 60 kg")
+                .init(id: "barbell-back-squat", name: "Barbell back squat", detail: "3 × 8 reps · 60 kg")
             ],
             isCollapsible: true
         )
@@ -183,10 +198,11 @@ struct WorkoutDayCard: View {
         title: "Upper A",
         subtitle: "2 exercises",
         rows: [
-            .init(id: "bench", name: "Barbell bench press", detail: "3 × 8 reps · 60 kg"),
-            .init(id: "row", name: "Dumbbell row", detail: "3 × 10 reps · 20 kg")
+            .init(id: "barbell-bench-press", name: "Barbell bench press", detail: "3 × 8 reps · 60 kg"),
+            .init(id: "dumbbell-row", name: "Dumbbell row", detail: "3 × 10 reps · 20 kg")
         ],
-        onSelect: { _ in }
+        onOpen: { _ in },
+        onSwap: { _ in }
     )
     .padding(Theme.Spacing.xl)
     .background(Theme.background)

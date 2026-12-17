@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26 done. P13c, P14, P19 to P20 and P22 to P26 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26 and P26b done. P13c, P14, P19 to P20 and P22 to P26b wait for Kal's phone test.
 
 ## Next
-P26b [DeepSeek] Exercise cards with image placeholders: run `cds`.
+P27 [DeepSeek] Fill the recipe catalog: run `cds`.
 
 ## Last build
-P26: 205 Kit tests and 132 app tests pass, no code warnings. Meal planner and portion solver work in the Kit with 16 sample recipes. Nothing new on screen yet except the review fixes.
+P26b: 205 Kit tests and 135 app tests pass, no code warnings. Exercise cards open from Train rows and the logger, with placeholder figures until Kal adds images; `ExerciseImages.xcassets` is an empty catalog ready for them.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -138,6 +138,8 @@ P26: 205 Kit tests and 132 app tests pass, no code warnings. Meal planner and po
   - Diets and allergies sit on ingredients, not recipes, so one correct entry covers every recipe. Ingredients are weighed as bought, so the plan and the grocery list use the same numbers.
   - Few recipes a week (2, 2, 3, 2), so shopping and cooking stay simple. The plan is saved per week, so the grocery list doesn't move while shopping.
   - Kal's requests: exercise cards are P26b, branded and shared foods are Milestone 6b before launch prep. His choices are in `state/feedback.md`.
+
+- 2026-12-17 P26b: Exercise cards with image placeholders. `ExerciseImage` looks up `<id>-icon`, `<id>-start` and `<id>-end` with `UIImage(named:)` and shows a `Theme.track` rounded placeholder with the strength-training figure when missing; `ExerciseImages.xcassets` is an empty catalog for Kal's pictures. Train rows start with a 44 pt icon, the row opens `ExerciseCard`, and the swap button stays its own 44 pt button; other days open the card too. The workout logger's exercise name and info icon open the card without swap. `ExerciseImage.imageName` and `isValidAssetName` are `nonisolated` so tests and callers can use them outside the main actor.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
