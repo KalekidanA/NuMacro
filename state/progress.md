@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b and P27c done. P13c, P14, P19 to P20 and P22 to P27c wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c and P28 done. P13c, P14, P19 to P20 and P22 to P28 wait for Kal's phone test.
 
 ## Next
-P28 [DeepSeek] Grocery list and prep plan: run `cds`.
+P29 [DeepSeek] Tips: run `cds`.
 
 ## Last build
-P27c: 212 Kit tests and 152 app tests pass on the simulator, and the app builds with zero warnings.
+P28: 222 Kit tests and 157 app tests pass on the simulator, and the app builds with zero warnings.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -158,6 +158,13 @@ P27c: 212 Kit tests and 152 app tests pass on the simulator, and the app builds 
   - The primary button is the first planned meal in meal order that isn't logged, and disappears on later days and once every planned meal is logged.
   - Amounts round to half units when an ingredient has a `unit` ("3 eggs", "0.5 avocado", plural over one); otherwise grams in metric and oz to one decimal in lb.
   - Recipe notes show "Check labels for your allergies." when the profile has allergens, and halal or kosher meat certification where the recipe has meat.
+
+- 2026-12-17 P28: Grocery list and cook-ahead plan (`GroceryList`, `PrepPlan` in `Sources/Features/Eat/GroceryView`, `PrepPlanView`). Choices behind it:
+  - `GroceryList` in the Kit sums planned meals over the days passed to it; `AppModel.groceryList(from:)` leaves out meals already logged and adds ticks from `GroceryCheckRecord`. Ticks are keyed by the week of the day the list starts on.
+  - `setBought` reuses `mealPlanRevision` so open screens redraw without adding stored state to `AppModel.swift`.
+  - Grocery list and Cook ahead both start today, or tomorrow when today is the last day of the week, so the list covers a full shop.
+  - Cook ahead also leaves out meals already logged. A batch is a recipe with `keepsDays` 1 or more that comes back within `keepsDays` days of its first day; a day past that starts a new batch, and batches with a single serving are not listed. Batches are sorted by cook day, then name.
+  - Amounts: staples have no amount and sit last under "Check you have"; pack then unit counts round up with plural labels ("2 cans", "9 eggs", "2 loaves"); weights round up to 50 g, or 100 g in kg from 1,000 g, and to a quarter pound in lb.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.

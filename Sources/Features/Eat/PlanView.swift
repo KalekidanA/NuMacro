@@ -5,7 +5,8 @@
 // 3. Primary action: Log breakfast (or the next meal today that isn't logged yet).
 // 4. Removed: food search, macros bars and past days; Plan only covers today to the end of this week.
 // 5. Feedback: a logged meal shows a checkmark and "Logged", the primary button moves to the next meal,
-//    a swap saves with a haptic and closes, and saving errors show in plain text.
+//    a swap saves with a haptic and closes, and saving errors show in plain text. Quiet rows open the
+//    grocery list and the cook-ahead plan for the rest of the week.
 import NuMacroKit
 import SwiftUI
 
@@ -20,15 +21,20 @@ struct PlanView: View {
     @State private var errorMessage: String?
     @State private var saveCount = 0
 
-    private struct PlanSheet: Identifiable {
-        enum Kind: String {
-            case recipe, swap
+    private enum PlanSheet: Identifiable {
+        case recipe(PlannedMeal)
+        case swap(PlannedMeal)
+        case grocery
+        case prep
+
+        var id: String {
+            switch self {
+            case .recipe(let planned): "recipe-\(planned.meal.rawValue)-\(planned.recipeID)"
+            case .swap(let planned): "swap-\(planned.meal.rawValue)-\(planned.recipeID)"
+            case .grocery: "grocery"
+            case .prep: "prep"
+            }
         }
-
-        let planned: PlannedMeal
-        let kind: Kind
-
-        var id: String { "\(kind.rawValue)-\(planned.meal.rawValue)-\(planned.recipeID)" }
     }
 
     init(model: AppModel, today: Date = .now) {
@@ -43,6 +49,7 @@ struct PlanView: View {
     private var calendar: Calendar { model.calendar }
     private var today: Date { calendar.startOfDay(for: .now) }
     private var lastDayOfWeek: Date { PlanText.lastDayOfWeek(containing: today, calendar: calendar) }
+    private var groceryStartDay: Date { PlanText.groceryStartDay(today: today, calendar: calendar) }
     private var canGoBackward: Bool { selectedDay > today }
     private var canGoForward: Bool { selectedDay < lastDayOfWeek }
     private var dayLabel: String {
@@ -72,6 +79,7 @@ struct PlanView: View {
                         card(for: meal, in: planned)
                     }
                 }
+                weekTools
             } else {
                 loadingCard
             }
@@ -99,12 +107,65 @@ struct PlanView: View {
             recipe: mealPlan.flatMap { model.recipe($0.recipeID) },
             isLogged: mealPlan.map { model.isLogged($0, on: selectedDay) } ?? false,
             onOpen: {
-                if let mealPlan { sheet = PlanSheet(planned: mealPlan, kind: .recipe) }
+                if let mealPlan { sheet = .recipe(mealPlan) }
             },
             onSwap: {
-                if let mealPlan { sheet = PlanSheet(planned: mealPlan, kind: .swap) }
+                if let mealPlan { sheet = .swap(mealPlan) }
             }
         )
+    }
+
+    private var weekTools: some View {
+        VStack(spacing: 0) {
+            toolRow(title: PlanText.groceryListTitle, systemImage: "cart", hint: "Opens the grocery list.") {
+                sheet = .grocery
+            }
+            Rectangle()
+                .fill(Theme.track)
+                .frame(height: 1)
+                .padding(.leading, 52)
+            toolRow(title: PlanText.cookAheadTitle, systemImage: "calendar", hint: "Opens the cook-ahead plan.") {
+                sheet = .prep
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    private func toolRow(
+        title: String, systemImage: String, hint: LocalizedStringKey, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Spacing.m) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(verbatim: title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: Theme.Spacing.s)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityHint(Text(hint))
     }
 
     private var daySwitcher: some View {
@@ -171,12 +232,18 @@ struct PlanView: View {
     }
 
     @ViewBuilder private func sheetContent(_ item: PlanSheet) -> some View {
-        switch item.kind {
-        case .recipe:
-            RecipeSheet(planned: item.planned)
+        switch item {
+        case .recipe(let planned):
+            RecipeSheet(planned: planned)
                 .environment(model)
-        case .swap:
-            MealSwapSheet(planned: item.planned, day: selectedDay)
+        case .swap(let planned):
+            MealSwapSheet(planned: planned, day: selectedDay)
+                .environment(model)
+        case .grocery:
+            GroceryView(startDay: groceryStartDay)
+                .environment(model)
+        case .prep:
+            PrepPlanView(startDay: groceryStartDay)
                 .environment(model)
         }
     }

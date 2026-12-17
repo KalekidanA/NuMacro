@@ -92,6 +92,60 @@ extension AppModel {
         }
     }
 
+    // MARK: Grocery list and prep plan
+
+    /// The grocery list from `day` to the end of its week, leaving out meals already logged, with its ticks.
+    func groceryList(from day: Date = .now, now: Date = .now) -> GroceryList {
+        _ = mealPlanRevision
+        guard let mealPlanner, let position = weekPosition(of: day) else { return .empty }
+        let prefix = "\(position.weekKey):"
+        let records = (try? context.fetch(FetchDescriptor<GroceryCheckRecord>())) ?? []
+        let bought = Set(records.compactMap { record -> String? in
+            guard record.key.hasPrefix(prefix) else { return nil }
+            return String(record.key.dropFirst(prefix.count))
+        })
+        return GroceryList(
+            days: openDays(from: day, now: now).map(\.meals),
+            planner: mealPlanner,
+            units: profile?.unitSystem ?? .metric,
+            bought: bought
+        )
+    }
+
+    /// Ticks or unticks an ingredient for the week that `day` is in.
+    func setBought(_ bought: Bool, ingredient: String, from day: Date = .now) throws {
+        guard let position = weekPosition(of: day) else { return }
+        let key = "\(position.weekKey):\(ingredient)"
+        let existing = try context.fetch(FetchDescriptor<GroceryCheckRecord>()).filter { $0.key == key }
+        if bought, existing.isEmpty {
+            try save { context.insert(GroceryCheckRecord(weekKey: position.weekKey, ingredientID: ingredient)) }
+        } else if !bought, !existing.isEmpty {
+            try save { existing.forEach(context.delete) }
+        } else {
+            return
+        }
+        mealPlanRevision += 1
+    }
+
+    /// Batches to cook from `day` to the end of its week, leaving out meals already logged.
+    func prepPlan(from day: Date = .now, now: Date = .now) -> PrepPlan {
+        _ = mealPlanRevision
+        guard let mealPlanner else { return .empty }
+        let entries = openDays(from: day, now: now).map { PrepPlan.DayPlan(day: $0.date, meals: $0.meals) }
+        return PrepPlan(days: entries, planner: mealPlanner, calendar: calendar)
+    }
+
+    /// The days from `day` to the end of its week, with the meals that aren't logged yet.
+    private func openDays(from day: Date, now: Date) -> [(date: Date, meals: [PlannedMeal])] {
+        guard let position = weekPosition(of: day) else { return [] }
+        let start = calendar.startOfDay(for: day)
+        return (0..<(7 - position.dayIndex)).compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: start) else { return nil }
+            let meals = plannedMeals(on: date, now: now).filter { !isLogged($0, on: date) }
+            return (date, meals)
+        }
+    }
+
     // MARK: Storage
 
     /// Only needed after deleting everything.

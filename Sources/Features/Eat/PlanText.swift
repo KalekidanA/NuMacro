@@ -110,4 +110,93 @@ enum PlanText {
         let end = calendar.startOfDay(for: last)
         return end >= start ? end : start
     }
+
+    // MARK: Grocery list and cook ahead
+
+    static let groceryListTitle = String(localized: "Grocery list")
+    static let cookAheadTitle = String(localized: "Cook ahead")
+    static let checkYouHave = String(localized: "Check you have")
+    static let groceryDone = String(localized: "Everything is ticked.")
+    static let groceryEmpty = String(localized: "Nothing to buy for the rest of the week.")
+    static let groceryFailure = String(localized: "We couldn't save that item. Please try again.")
+    static let prepEmpty = String(localized: "Nothing to cook ahead this week.")
+    static let shareList = String(localized: "Share list")
+
+    static func aisleTitle(_ aisle: Aisle) -> String {
+        switch aisle {
+        case .produce: String(localized: "Produce")
+        case .meatAndFish: String(localized: "Meat and fish")
+        case .dairyAndEggs: String(localized: "Dairy and eggs")
+        case .bakery: String(localized: "Bakery")
+        case .grainsAndPasta: String(localized: "Grains and pasta")
+        case .cans: String(localized: "Canned goods")
+        case .frozen: String(localized: "Frozen")
+        case .nutsAndSpreads: String(localized: "Nuts and spreads")
+        case .saucesAndOils: String(localized: "Sauces and oils")
+        case .supplements: String(localized: "Supplements")
+        }
+    }
+
+    static func sectionTitle(_ section: GroceryList.Section) -> String {
+        section.aisle.map(aisleTitle) ?? checkYouHave
+    }
+
+    /// "8 of 21".
+    static func groceryProgress(bought: Int, total: Int) -> String {
+        String(localized: "\(bought) of \(total)")
+    }
+
+    /// The list as plain text for sharing.
+    static func groceryShareText(_ list: GroceryList) -> String {
+        var lines = [groceryListTitle]
+        for section in list.sections {
+            lines.append("")
+            lines.append(sectionTitle(section))
+            for item in section.items {
+                if let amount = item.amount {
+                    lines.append("- \(item.name): \(amount)")
+                } else {
+                    lines.append("- \(item.name)")
+                }
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Today, or tomorrow when today is the last day of the week, so the list covers a whole week's shop.
+    static func groceryStartDay(today: Date, calendar: Calendar) -> Date {
+        let start = calendar.startOfDay(for: today)
+        let last = lastDayOfWeek(containing: start, calendar: calendar)
+        guard calendar.isDate(start, inSameDayAs: last),
+              let tomorrow = calendar.date(byAdding: .day, value: 1, to: start) else { return start }
+        return calendar.startOfDay(for: tomorrow)
+    }
+
+    /// "Cook today" or "Cook Mon, Jan 12".
+    static func cookDayText(_ day: Date, today: Date, calendar: Calendar) -> String {
+        if calendar.isDate(day, inSameDayAs: today) {
+            return String(localized: "Cook today")
+        }
+        let label = day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        return String(localized: "Cook \(label)")
+    }
+
+    /// "Covers today and Wed", or "Covers Mon, Wed and Fri".
+    static func coveredDaysText(_ days: [Date], today: Date, calendar: Calendar) -> String {
+        let names = days.map { day -> String in
+            if calendar.isDate(day, inSameDayAs: today) { return String(localized: "today") }
+            return day.formatted(.dateTime.weekday(.abbreviated))
+        }
+        guard !names.isEmpty else { return "" }
+        let joined: String
+        if names.count == 1 {
+            joined = names[0]
+        } else if names.count == 2 {
+            joined = String(localized: "\(names[0]) and \(names[1])")
+        } else {
+            let first = names.dropLast().joined(separator: ", ")
+            joined = String(localized: "\(first) and \(names[names.count - 1])")
+        }
+        return String(localized: "Covers \(joined)")
+    }
 }

@@ -114,3 +114,9 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P27c: On Plan, tap a card: the recipe sheet shows amounts per ingredient (for example "3 eggs" or "150 g", or oz when you use lb), then the numbered steps, and Done closes it.
 - [ ] P27c: On Plan, tap Swap on dinner: up to 5 choices show with calories and protein. Tap one: the sheet closes and the new dinner shows. Close and reopen the app: the swap is still there.
 - [ ] P27c: Add an allergy in Settings > Your answers > Food, then reopen Plan: no meal shown contains it, and recipes show "Check labels for your allergies." With halal or kosher selected and a meat meal open, the recipe sheet says to choose certified meat.
+- [ ] P28: On Eat > Plan, two quiet rows show below the meals: "Grocery list" and "Cook ahead".
+- [ ] P28: Open Grocery list: items are grouped by aisle (Produce, Meat and fish, and so on), with amounts like "2 cans", "9 eggs", "450 g" or "1.3 kg" (or lb when your units are lb). Staples like olive oil are last under "Check you have" with no amount.
+- [ ] P28: Tick a couple of items: each gets a light haptic and dims in place, and the "X of Y" line and bar move. Close and reopen the app: the ticks stay.
+- [ ] P28: Tick every item: "Everything is ticked." shows. Tap Share list and send it to Notes or Messages: a plain text list with aisles and amounts arrives.
+- [ ] P28: Open Cook ahead: each batch shows its recipe, the cook day, the days it covers and the total amount of each ingredient. An empty week says "Nothing to cook ahead this week."
+- [ ] P28: Log a planned meal on Plan, then reopen Grocery list and Cook ahead: that meal's ingredients are left out of both.

@@ -778,7 +778,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests: amount text for g, oz, units and halves; which meal the primary button logs; no em-dash.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: open Plan, log breakfast and see it on Log and Today; swap a dinner and reopen the app; a saved allergy never shows in the plan.
 
-#### [ ] P28 [DeepSeek] Grocery list and prep plan
+#### [x] P28 [DeepSeek] Grocery list and prep plan
 - Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/GroceryList.swift`, `PrepPlan.swift`, `NuMacroKit/Tests/NuMacroKitTests/GroceryListTests.swift`, `PrepPlanTests.swift`, `Sources/App/AppModel+MealPlan.swift`, `Sources/Features/Eat/GroceryView.swift`, `PrepPlanView.swift`, `PlanView.swift`, `PlanText.swift`, `Tests/MealPlanModelTests.swift`.
 - Steps:
   1. Build `GroceryList` and `PrepPlan` in the Kit from the rules in 2.10, then the three calls marked P28.

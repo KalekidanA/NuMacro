@@ -195,6 +195,118 @@ struct MealPlanModelTests {
         #expect(try container.mainContext.fetchCount(FetchDescriptor<GroceryCheckRecord>()) == 0)
     }
 
+    @Test func groceryListCoversTheRestOfTheWeekAndLeavesOutLoggedMeals() async throws {
+        let model = try await makeModel()
+        let before = model.groceryList(from: wednesday, now: wednesday)
+        // Wednesday to Saturday: the days before today in the same week aren't on the list.
+        var totals: [String: Double] = [:]
+        for offset in 0...3 {
+            for meal in meals(model, offset) {
+                for item in meal.items {
+                    totals[item.ingredient, default: 0] += item.grams
+                }
+            }
+        }
+        #expect(!before.items.isEmpty)
+        #expect(Set(before.items.map(\.ingredientID)) == Set(totals.keys))
+        for item in before.items {
+            #expect(abs(item.grams - (totals[item.ingredientID] ?? -1)) < 0.001)
+        }
+
+        let lunch = try #require(meals(model, 0).first { $0.meal == .lunch })
+        try model.logPlannedMeal(lunch, on: wednesday, now: wednesday)
+        let after = model.groceryList(from: wednesday, now: wednesday)
+        for item in lunch.items {
+            let old = try #require(before.items.first { $0.ingredientID == item.ingredient }).grams
+            let new = after.items.first { $0.ingredientID == item.ingredient }?.grams ?? 0
+            #expect(abs((old - new) - item.grams) < 0.001)
+        }
+    }
+
+    @Test func groceryListOnTheLastDayOfTheWeekCoversTomorrowsWeek() async throws {
+        let model = try await makeModel()
+        let saturday = day(3)
+        #expect(PlanText.groceryStartDay(today: wednesday, calendar: calendar) == calendar.startOfDay(for: wednesday))
+        let start = PlanText.groceryStartDay(today: saturday, calendar: calendar)
+        #expect(start == calendar.startOfDay(for: day(4)))
+
+        let list = model.groceryList(from: start, now: saturday)
+        var totals: [String: Double] = [:]
+        for offset in 4...10 {
+            for meal in model.plannedMeals(on: day(offset), now: saturday) {
+                for item in meal.items {
+                    totals[item.ingredient, default: 0] += item.grams
+                }
+            }
+        }
+        #expect(!list.items.isEmpty)
+        #expect(Set(list.items.map(\.ingredientID)) == Set(totals.keys))
+    }
+
+    @Test func aGroceryTickStaysAfterARelaunch() async throws {
+        let model = try await makeModel()
+        let item = try #require(model.groceryList(from: wednesday, now: wednesday).items.first)
+        try model.setBought(true, ingredient: item.ingredientID, from: wednesday)
+        let ticked = model.groceryList(from: wednesday, now: wednesday)
+        #expect(ticked.items.first { $0.ingredientID == item.ingredientID }?.isBought == true)
+        #expect(ticked.boughtCount == 1)
+
+        let relaunched = try await launch()
+        let after = relaunched.groceryList(from: wednesday, now: wednesday)
+        #expect(after.items.first { $0.ingredientID == item.ingredientID }?.isBought == true)
+        #expect(after.boughtCount == 1)
+
+        try relaunched.setBought(false, ingredient: item.ingredientID, from: wednesday)
+        let cleared = try await launch().groceryList(from: wednesday, now: wednesday)
+        #expect(cleared.items.first { $0.ingredientID == item.ingredientID }?.isBought == false)
+        #expect(cleared.boughtCount == 0)
+    }
+
+    @Test func prepPlanListsBatchesForTheWeek() async throws {
+        let model = try await makeModel()
+        let sunday = day(-3)
+        let plan = model.prepPlan(from: sunday, now: wednesday)
+        #expect(!plan.batches.isEmpty)
+        let firstDay = calendar.startOfDay(for: sunday)
+        let lastDay = calendar.startOfDay(for: day(3))
+        for batch in plan.batches {
+            let recipe = try #require(model.recipe(batch.recipeID))
+            #expect(recipe.keepsDays >= 1)
+            #expect(batch.days.first == batch.cookDay)
+            #expect(batch.days.allSatisfy { $0 >= firstDay && $0 <= lastDay })
+            #expect(!batch.items.isEmpty)
+            #expect(batch.items.allSatisfy { $0.grams > 0 && model.ingredient($0.ingredient) != nil })
+        }
+        // Logging every meal leaves nothing to cook ahead.
+        for offset in -3...3 {
+            for meal in model.plannedMeals(on: day(offset), now: wednesday) where !model.isLogged(meal, on: day(offset)) {
+                try model.logPlannedMeal(meal, on: day(offset), now: wednesday)
+            }
+        }
+        #expect(model.prepPlan(from: sunday, now: wednesday).batches.isEmpty)
+    }
+
+    @Test func groceryAndPrepCopyHasNoEmDash() async throws {
+        let model = try await makeModel()
+        let list = model.groceryList(from: wednesday, now: wednesday)
+        let share = PlanText.groceryShareText(list)
+        #expect(share.contains(PlanText.groceryListTitle))
+        #expect(PlanText.groceryProgress(bought: 8, total: 21) == "8 of 21")
+        var texts = [
+            PlanText.groceryListTitle, PlanText.cookAheadTitle, PlanText.checkYouHave, PlanText.groceryDone,
+            PlanText.groceryEmpty, PlanText.groceryFailure, PlanText.prepEmpty, PlanText.shareList, share,
+            PlanText.cookDayText(wednesday, today: wednesday, calendar: calendar),
+            PlanText.cookDayText(day(1), today: wednesday, calendar: calendar),
+            PlanText.coveredDaysText([wednesday, day(1)], today: wednesday, calendar: calendar),
+            PlanText.coveredDaysText([wednesday, day(1), day(2)], today: wednesday, calendar: calendar)
+        ]
+        for aisle in Aisle.allCases { texts.append(PlanText.aisleTitle(aisle)) }
+        for text in texts {
+            #expect(!text.isEmpty)
+            #expect(!text.contains("—"))
+        }
+    }
+
     @Test func databaseFromBeforeThePlanStillOpens() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "plan-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
