@@ -623,7 +623,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Tests: search results follow the typed text; changing portion and quantity gives the right calories; a recent food starts with the last amount; a custom food with 30 g and 120 kcal is 400 kcal per 100 g; one tap logs once.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: search, change the portion and log; log a recent with one tap; favorites stay after a relaunch; create a food and find it in search.
 
-#### [ ] P23 [DeepSeek] Barcode scanning and Open Food Facts
+#### [x] P23 [DeepSeek] Barcode scanning and Open Food Facts
 - Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/Barcode.swift`, `OpenFoodFactsParser.swift`, `NuMacroKit/Tests/NuMacroKitTests/BarcodeTests.swift`, `OpenFoodFactsParserTests.swift`, `Sources/FoodLookup/BarcodeLookup.swift`, `OpenFoodFactsClient.swift`, `Sources/App/AppModel+Food.swift`, `AppModel.swift` (takes the lookup in its init, like `health`), `NuMacroApp.swift`, `Sources/Features/Eat/BarcodeScannerView.swift`, `AddFoodView.swift`, `CustomFoodSheet.swift`, `PortionSheet.swift`, `Sources/Features/Settings/AboutView.swift`, `project.yml` (camera sentence), `Tests/BarcodeModelTests.swift`.
 - Steps:
   1. Kit: `Barcode.normalized` and `OpenFoodFactsParser.parse(_ data: Data, code: String) throws -> BarcodeResult` from 2.9 "Barcode rules". Test with small JSON texts written in the test file.

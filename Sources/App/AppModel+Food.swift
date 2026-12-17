@@ -48,6 +48,23 @@ extension AppModel {
         return own + bundled
     }
 
+    // MARK: Barcodes
+
+    /// A saved food answers from the phone. Otherwise asks Open Food Facts once and saves a found food.
+    func food(barcode: String) async throws -> BarcodeResult {
+        guard let code = Barcode.normalized(barcode) else { return .notFound }
+        let foodID = "barcode:\(code)"
+        if let saved = savedFoods.first(where: { $0.food.id == foodID }) {
+            return .found(saved.food)
+        }
+        let data = try await lookup.product(code: code)
+        let result = try OpenFoodFactsParser.parse(data, code: code)
+        if case .found(let food) = result {
+            try saveFood(food)
+        }
+        return result
+    }
+
     // MARK: A day of food
 
     /// A day's food, oldest first.

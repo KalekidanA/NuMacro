@@ -37,10 +37,39 @@ struct PortionSheet: View {
         draft.nutrients
     }
 
+    /// "Contains milk" when a food's known allergens share one with the profile. Nil when unknown.
+    private var allergenText: String? {
+        guard let allergens = food.allergens, !allergens.isEmpty, let profile = model.profile else { return nil }
+        let shared = Allergen.allCases.filter { allergens.contains($0) && profile.allergens.contains($0) }
+        guard !shared.isEmpty else { return nil }
+        let names = shared.map(Self.allergenName).joined(separator: ", ")
+        return String(localized: "Contains \(names)")
+    }
+
+    private static func allergenName(_ allergen: Allergen) -> String {
+        switch allergen {
+        case .peanut: String(localized: "peanuts")
+        case .treeNut: String(localized: "tree nuts")
+        case .dairy: String(localized: "milk")
+        case .egg: String(localized: "eggs")
+        case .soy: String(localized: "soy")
+        case .gluten: String(localized: "gluten")
+        case .fish: String(localized: "fish")
+        case .shellfish: String(localized: "shellfish")
+        case .sesame: String(localized: "sesame")
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 header
+                if let allergenText {
+                    Text(verbatim: allergenText)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 calorieSummary
                 MealChipPicker(meal: $meal)
                 portionCard

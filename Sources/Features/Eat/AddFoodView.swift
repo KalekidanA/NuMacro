@@ -1,11 +1,11 @@
-// Sources/Features/Eat/AddFoodView.swift — log food: search, favorites and recents.
+// Sources/Features/Eat/AddFoodView.swift — log food: search, barcode scan, favorites and recents.
 //
 // 1. Objective: find a food quickly and log it to the chosen meal.
-// 2. Most important: the search field, then the food rows with their amount and calories.
+// 2. Most important: the search field and scan button, then the food rows with their amount and calories.
 // 3. Primary action: tapping a food opens its portion sheet; favorites and recents also log in one tap.
-// 4. Removed: barcode scanning and meal descriptions (later phases), nutrient charts and filters.
+// 4. Removed: meal descriptions (later phase), nutrient charts and filters.
 // 5. Feedback: results update as you type, a loading row shows until foods are ready, one-tap rows show
-//    "Logged" with a haptic, and errors show in plain text.
+//    "Logged" with a haptic, barcode lookups say what is happening, and errors show in plain text.
 import NuMacroKit
 import SwiftUI
 
@@ -28,20 +28,30 @@ private struct AddFoodScreen: View {
     @State private var afterCustomFood: Food?
     @State private var loggedTask: Task<Void, Never>?
     @State private var logCount = 0
+    @State private var showingScanner = false
+    @State private var pendingCode: String?
+    @State private var lookupState: BarcodeLookupState?
+    @State private var lookupTask: Task<Void, Never>?
     @FocusState private var searchFocused: Bool
 
     private enum AddFoodSheet: Identifiable {
         case portion(Food, FoodAmount?)
         case quickAdd
-        case customFood
+        case customFood(prefill: FoodDraft?, foodID: String?, notice: String?)
 
         var id: String {
             switch self {
             case .portion(let food, _): "portion-\(food.id)"
             case .quickAdd: "quickAdd"
-            case .customFood: "customFood"
+            case .customFood(_, let foodID, _): "customFood-\(foodID ?? "new")"
             }
         }
+    }
+
+    private enum BarcodeLookupState: Equatable {
+        case loading(String)
+        case notFound(String)
+        case offline(String)
     }
 
     init(model: AppModel, day: Date, meal: Meal) {
@@ -60,6 +70,9 @@ private struct AddFoodScreen: View {
                 quietActions
                 if let message = viewModel.errorMessage {
                     errorText(message)
+                }
+                if let lookupState {
+                    barcodeCard(lookupState)
                 }
                 content
             }
@@ -81,9 +94,16 @@ private struct AddFoodScreen: View {
         }
         .onDisappear {
             loggedTask?.cancel()
+            lookupTask?.cancel()
         }
         .sheet(item: $sheet, onDismiss: handleSheetDismiss) { item in
             sheetContent(item)
+        }
+        .fullScreenCover(isPresented: $showingScanner, onDismiss: handleScannerDismiss) {
+            BarcodeScannerView { code in
+                pendingCode = code
+                showingScanner = false
+            }
         }
         .sensoryFeedback(.success, trigger: logCount)
     }
@@ -150,14 +170,19 @@ private struct AddFoodScreen: View {
     }
 
     private var quietActions: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            quietButton("Quick add", systemImage: "plus.circle") {
-                sheet = .quickAdd
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Theme.Spacing.s) {
+                quietButton("Scan barcode", systemImage: "barcode.viewfinder") {
+                    showingScanner = true
+                }
+                quietButton("Quick add", systemImage: "plus.circle") {
+                    sheet = .quickAdd
+                }
+                quietButton("Create a food", systemImage: "square.and.pencil") {
+                    sheet = .customFood(prefill: nil, foodID: nil, notice: nil)
+                }
+                Spacer(minLength: 0)
             }
-            quietButton("Create a food", systemImage: "square.and.pencil") {
-                sheet = .customFood
-            }
-            Spacer(minLength: 0)
         }
     }
 
@@ -183,6 +208,89 @@ private struct AddFoodScreen: View {
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(Theme.accentText)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Barcode lookup
+
+    @ViewBuilder private func barcodeCard(_ state: BarcodeLookupState) -> some View {
+        switch state {
+        case .loading:
+            HStack(spacing: Theme.Spacing.s) {
+                ProgressView()
+                Text("Looking up barcode...")
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Theme.Spacing.l)
+            .accessibilityElement(children: .combine)
+        case .notFound(let code):
+            statusCard(
+                title: "Not in the database yet",
+                message: "You can add it yourself from the label."
+            ) {
+                cardButton("Create a food") {
+                    lookupState = nil
+                    sheet = .customFood(prefill: nil, foodID: "barcode:\(code)", notice: nil)
+                }
+            }
+        case .offline(let code):
+            statusCard(
+                title: "Can't look this up offline",
+                message: "Check your connection and try again, or use quick add."
+            ) {
+                cardButton("Try again") {
+                    lookup(code)
+                }
+                cardButton("Quick add") {
+                    lookupState = nil
+                    sheet = .quickAdd
+                }
+            }
+        }
+    }
+
+    private func statusCard<Actions: View>(
+        title: LocalizedStringKey,
+        message: LocalizedStringKey,
+        @ViewBuilder actions: () -> Actions
+    ) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Text(message)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: Theme.Spacing.s) {
+                actions()
+            }
+            .padding(.top, Theme.Spacing.xs)
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    private func cardButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.horizontal, Theme.Spacing.l)
+                .frame(minHeight: 40)
+                .background(Capsule().fill(Theme.background))
+                .overlay(Capsule().stroke(Theme.surfaceBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Content
@@ -412,6 +520,41 @@ private struct AddFoodScreen: View {
         sheet = .portion(food, nil)
     }
 
+    private func handleScannerDismiss() {
+        guard let code = pendingCode else { return }
+        pendingCode = nil
+        lookup(code)
+    }
+
+    /// Looks up a normalised barcode once and opens the right next step.
+    private func lookup(_ code: String) {
+        lookupTask?.cancel()
+        viewModel.errorMessage = nil
+        lookupState = .loading(code)
+        lookupTask = Task {
+            do {
+                let result = try await model.food(barcode: code)
+                guard !Task.isCancelled else { return }
+                switch result {
+                case .found(let food):
+                    lookupState = nil
+                    sheet = .portion(food, nil)
+                case .incomplete(let draft):
+                    lookupState = nil
+                    sheet = .customFood(
+                        prefill: draft, foodID: draft.id,
+                        notice: String(localized: "Some values are missing. Check the label.")
+                    )
+                case .notFound:
+                    lookupState = .notFound(code)
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                lookupState = .offline(code)
+            }
+        }
+    }
+
     @ViewBuilder private func sheetContent(_ item: AddFoodSheet) -> some View {
         switch item {
         case .portion(let food, let amount):
@@ -420,8 +563,10 @@ private struct AddFoodScreen: View {
         case .quickAdd:
             QuickAddSheet(day: day, meal: viewModel.meal)
                 .environment(model)
-        case .customFood:
-            CustomFoodSheet(day: day, meal: viewModel.meal) { food in
+        case .customFood(let prefill, let foodID, let notice):
+            CustomFoodSheet(
+                day: day, meal: viewModel.meal, prefill: prefill, foodID: foodID, notice: notice
+            ) { food in
                 afterCustomFood = food
                 sheet = nil
             }

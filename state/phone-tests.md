@@ -81,3 +81,11 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P22b: Tap the star off a favorite: it leaves Favorites. Search "zzzz": "No match for ..." shows with Quick add and Create a food available. Tap Create a food: enter a name, serving 30 g and 120 kcal, save: the portion sheet opens showing about 400 kcal per 100 g, and the new food is found in search.
 - [ ] P22b: Tap a logged food entry on Eat: the portion sheet opens with its amount and meal. Change the amount and meal, tap Save: the entry moves and its calories update. Tap a quick add entry: the quick add form opens filled in and Save updates it.
 - [ ] P22b: Settings > About shows "Food data: USDA FoodData Central."
+- [ ] P23: On Add food, tap Scan barcode and allow the camera. Point it at a packaged food barcode: it stops at once with a haptic and opens the portion sheet for that food. Log it.
+- [ ] P23: Scan the same product again in Airplane Mode: it opens right away from the saved food with no network.
+- [ ] P23: Turn camera access off for NuMacro in iPhone Settings (or tap Type the number): the camera screen offers Type the number. Type a wrong number: a plain error shows and the card stays open. Type the real digits: the food opens.
+- [ ] P23: Scan a product with missing label data: the custom food form opens filled in with "Some values are missing. Check the label." Fill the blanks from the label and save; the portion sheet opens and a later scan in Airplane Mode finds it.
+- [ ] P23: Scan a product that isn't in Open Food Facts (or type an unknown valid barcode): "Not in the database yet" shows. Tap Create a food, save it: the portion sheet opens, and a later scan in Airplane Mode finds it.
+- [ ] P23: With Airplane Mode on and a never-scanned barcode: "Can't look this up offline" shows with Try again and Quick add.
+- [ ] P23: Add an allergen (for example milk) in Settings > Your answers > Food, then open a scanned food that contains it: the portion sheet shows "Contains milk". A food without allergen data shows no such line.
+- [ ] P23: Settings > About shows the Open Food Facts credit linking to openfoodfacts.org and the line that a scan sends only the barcode number.

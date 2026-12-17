@@ -42,6 +42,7 @@ final class AppModel {
     @ObservationIgnored var deletedEntryDays: [UUID: Int] = [:]
 
     @ObservationIgnored let health: any HealthProviding
+    @ObservationIgnored let lookup: any BarcodeLookup
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored let calendar: Calendar
@@ -63,12 +64,14 @@ final class AppModel {
     init(
         container: ModelContainer,
         health: any HealthProviding,
+        lookup: any BarcodeLookup = OpenFoodFactsClient(),
         defaults: UserDefaults = .standard,
         calendar: Calendar = .current,
         now: Date = .now
     ) throws {
         self.container = container
         self.health = health
+        self.lookup = lookup
         self.defaults = defaults
         self.calendar = calendar
         if !health.isAvailable {

@@ -3,7 +3,7 @@
 // 1. Objective: add a food that isn't in the database so it can be logged with any amount.
 // 2. Most important: name, serving size and calories per serving.
 // 3. Primary action: Save food, which stores it per 100 g and opens its portion sheet.
-// 4. Removed: barcode and label scanning (P23), allergens and other details; typing the label is enough now.
+// 4. Removed: label scanning, allergens and other details; typing the label or a barcode's known values is enough.
 // 5. Feedback: plain field errors, a haptic on save, and the portion sheet opens right after.
 import NuMacroKit
 import SwiftUI
@@ -13,8 +13,11 @@ struct CustomFoodSheet: View {
     @Environment(\.dismiss) private var dismiss
     let day: Date
     let meal: Meal
+    let prefill: FoodDraft?
+    let foodID: String?
+    let notice: String?
     let onSaved: (Food) -> Void
-    @State private var draft = CustomFoodDraft()
+    @State private var draft: CustomFoodDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
     @FocusState private var focusedField: Field?
@@ -23,10 +26,56 @@ struct CustomFoodSheet: View {
         case name, serving, calories, protein, carbs, fat
     }
 
+    init(
+        day: Date,
+        meal: Meal,
+        prefill: FoodDraft? = nil,
+        foodID: String? = nil,
+        notice: String? = nil,
+        onSaved: @escaping (Food) -> Void
+    ) {
+        self.day = day
+        self.meal = meal
+        self.prefill = prefill
+        self.foodID = foodID
+        self.notice = notice
+        self.onSaved = onSaved
+        _draft = State(initialValue: Self.initialDraft(from: prefill))
+    }
+
+    /// Fills the per-serving form from what a scan knew per 100 g.
+    private static func initialDraft(from prefill: FoodDraft?) -> CustomFoodDraft {
+        var draft = CustomFoodDraft()
+        guard let prefill else { return draft }
+        let serving = prefill.servingGrams ?? 100
+        let factor = serving / 100
+        draft.name = prefill.name
+        draft.servingGrams = numberText(serving)
+        draft.calories = prefill.caloriesPer100g.map { numberText($0 * factor) } ?? ""
+        draft.protein = prefill.proteinPer100g.map { numberText($0 * factor) } ?? ""
+        draft.carbs = prefill.carbsPer100g.map { numberText($0 * factor) } ?? ""
+        draft.fat = prefill.fatPer100g.map { numberText($0 * factor) } ?? ""
+        return draft
+    }
+
+    private static func numberText(_ value: Double) -> String {
+        let rounded = (value * 100).rounded() / 100
+        var text = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), rounded)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 header
+                if let notice {
+                    Text(verbatim: notice)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 nameField
                 servingField
                 calorieField
@@ -196,7 +245,12 @@ struct CustomFoodSheet: View {
 
     private func save() {
         guard let problem = draft.problem else {
-            guard let food = draft.makeFood() else { return }
+            guard var food = draft.makeFood(id: foodID ?? "custom:\(UUID().uuidString)") else { return }
+            if let prefill {
+                food.brand = prefill.brand
+                food.allergens = prefill.allergens
+                food.isLiquid = prefill.isLiquid
+            }
             do {
                 try model.saveFood(food)
                 saveSucceeded = true

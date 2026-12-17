@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P22b done. P13c, P14, P19 to P20 and P22 to P22b wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P23 done. P13c, P14, P19 to P20 and P22 to P23 wait for Kal's phone test.
 
 ## Next
-P23 [DeepSeek] Barcode scanning and Open Food Facts: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P24 [Claude] Adaptive expenditure, food adherence and check-in data: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P22b: 149 Kit tests and 107 app tests pass, no code warnings. Log food opens Add food with search, favorites and recents (one-tap + with "Logged"), portion sheet with live calories and favorite star, custom food form saved per 100 g, and tap an entry on Eat to change its amount, meal or quick add numbers. About credits USDA FoodData Central.
+P23: 165 Kit tests and 112 app tests pass, no code warnings. Add food has Scan barcode (VisionKit scanner for EAN-13, EAN-8 and UPC-E, stops at the first valid code with a haptic) and Type the number. Open Food Facts lookups save found foods under the barcode id so a second scan works offline; incomplete data opens the custom food form filled in with "Some values are missing. Check the label."; not found offers Create a food saved under the barcode; offline shows Try again and Quick add. Portion sheet shows "Contains milk" when a food's known allergens meet the profile's. About credits Open Food Facts (ODL) and says a scan sends the barcode number; camera sentence updated.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -110,6 +110,12 @@ P22b: 149 Kit tests and 107 app tests pass, no code warnings. Log food opens Add
   - One-tap + on favorites logs the default amount, on recents the last amount, and shows "Logged" for 2 seconds with a haptic.
   - Quick add entries open `QuickAddSheet` filled in and save with `updateQuickAdd`; food entries open `PortionSheet` with `updateEntry`. Tapping rows needed `MealSection` to take an `onTap` closure.
   - A custom food is saved with a `custom:<uuid>` id and a "serving" portion at the typed grams, so a 30 g serving with 120 kcal stores 400 kcal per 100 g.
+
+- 2026-12-17 P23: Barcode scanning and Open Food Facts. Choices behind it:
+  - `Barcode.normalized` returns 8 digits for EAN-8, else 13: 12-digit UPC-A gets a leading 0, and UPC-E expands to UPC-A first then gets the leading 0 (`04252614` → `0042100005264`). Wrong check digits return nil. `food(barcode:)` returns `.notFound` for an invalid code without calling the network.
+  - The parser reads only `_100g` values (kcal from kJ / 4.184 when kcal is missing), multiplies sodium grams by 1000 for mg, and treats missing, negative or out-of-range main values as missing. Missing main values return `.incomplete(FoodDraft)` with only the trustworthy values so the custom food form leaves bad fields blank for the label.
+  - `AppModel` takes `lookup` in its init (defaulting to `OpenFoodFactsClient` so existing call sites and previews don't change); tests pass `FakeBarcodeLookup`. A found food is saved under `barcode:<13 digits>` and answers locally next time. Incomplete and not-found foods are saved under the barcode id when the user saves the form.
+  - The scanner stops at the first code that normalizes and plays a success haptic. Camera permission is requested up front; when unsupported or denied the screen offers Type the number, and the manual card validates the check digit with a plain error.
 
 ## Known issues
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.

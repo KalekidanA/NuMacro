@@ -12,7 +12,9 @@ struct NuMacroApp: App {
     init() {
         Fonts.register()
         do {
-            let model = try AppModel(container: AppSchema.makeContainer(), health: HealthService())
+            let model = try AppModel(
+                container: AppSchema.makeContainer(), health: HealthService(), lookup: OpenFoodFactsClient()
+            )
             _model = State(initialValue: model)
             // Started here, not in a view, so it also runs when Health wakes the app in the background.
             Task { await model.start() }
