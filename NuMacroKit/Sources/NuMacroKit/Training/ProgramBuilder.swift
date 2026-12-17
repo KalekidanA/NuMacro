@@ -163,7 +163,7 @@ public enum ProgramBuilder {
 
     /// From the 2.8 prescription table, first matching row from the bottom.
     /// The first-14-days beginner reduction needs today's date, so it lives in the app layer.
-    private static func prescription(for exercise: Exercise, profile: UserProfile) -> Prescription {
+    public static func prescription(for exercise: Exercise, profile: UserProfile) -> Prescription {
         let base: Prescription
         if exercise.isTimed {
             base = Prescription(sets: 3, minReps: 20, maxReps: 60, targetRIR: nil, restSeconds: 60)

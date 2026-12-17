@@ -19,15 +19,22 @@ final class AppModel {
     /// The newest finished weekly check.
     private(set) var latestAdjustment: WeeklyAdjustment?
     private(set) var healthStatus: HealthStatus
+    /// Finished workouts, oldest first.
+    private(set) var workouts: [Workout] = []
+    /// The workout that is running, if any.
+    private(set) var activeWorkout: Workout?
+    /// Exercises replaced for good: the program's own pick, then the user's choice.
+    private(set) var swaps: [String: String] = [:]
 
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored let calendar: Calendar
     @ObservationIgnored private var lastAdjustedWeekIndex: Int?
     @ObservationIgnored private let logger = Logger(subsystem: "com.upbeamtech.numacro", category: "app")
 
-    private var context: ModelContext { container.mainContext }
+    /// Only for `AppModel` and its extensions.
+    var context: ModelContext { container.mainContext }
 
     private enum Key {
         static let healthConnected = "healthConnected"
@@ -212,6 +219,8 @@ final class AppModel {
             try context.delete(model: ProfileRecord.self)
             try context.delete(model: WeightRecord.self)
             try context.delete(model: AdjustmentRecord.self)
+            try context.delete(model: WorkoutRecord.self)
+            try context.delete(model: SwapRecord.self)
         }
         defaults.removeObject(forKey: Key.weightAnchor)
         defaults.removeObject(forKey: Key.healthConnected)
@@ -249,7 +258,7 @@ final class AppModel {
     }
 
     /// Makes the changes and saves them together, or undoes all of them.
-    private func commit(_ changes: () throws -> Void) throws {
+    func commit(_ changes: () throws -> Void) throws {
         do {
             try changes()
             try context.save()
@@ -268,5 +277,10 @@ final class AppModel {
         let adjustment = try context.fetch(newest).first
         latestAdjustment = adjustment?.kit
         lastAdjustedWeekIndex = adjustment?.weekIndex
+        let saved = try context.fetch(FetchDescriptor<WorkoutRecord>(sortBy: [SortDescriptor(\.startedAt)])).map { try $0.workout }
+        workouts = saved.filter { $0.finishedAt != nil }
+        activeWorkout = saved.first { $0.finishedAt == nil }
+        let swapRecords = try context.fetch(FetchDescriptor<SwapRecord>())
+        swaps = Dictionary(swapRecords.map { ($0.exerciseID, $0.replacementID) }, uniquingKeysWith: { first, _ in first })
     }
 }

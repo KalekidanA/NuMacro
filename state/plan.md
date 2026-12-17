@@ -227,7 +227,7 @@ Strength uses the same splits with the strength prescription. The 5-day body-par
 | Bodyweight and band, not timed | 3 | 8 to 20 | 2 | 90 s |
 | Timed | 3 | 20 to 60 s | none | 60 s |
 
-The first matching row from the bottom wins. Beginners do 1 set less of every row in their first 14 days. Lose fat with the Faster pace, or an experienced lifter losing fat, does 1 set less of non-compound exercises. Never under 2 sets.
+The first matching row from the bottom wins. Beginners do 1 set less of every row in their first 14 days of training, counted from the first finished workout (applied by `AppModel.program(on:)`). Lose fat with the Faster pace, or an experienced lifter losing fat, does 1 set less of non-compound exercises. Never under 2 sets.
 
 **Progression** (the first matching line wins)
 1. No history: load = body weight x `startLoadFactor` (x 1.0 beginner, 1.25 returning, 1.5 experienced), `minReps`.
@@ -246,16 +246,20 @@ Loads round to the nearest load step, halves up, and never go under one step. Wi
 
 **Catalog rules** (`problems`): unique kebab-case ids; `cue` and `name` not empty, no em-dash; `equipment` not empty; `startLoadFactor` from 0 to 1.5, and 0 exactly when the load step is 0; `bodyweight` in `equipment` only when the load type is bodyweight; an exercise that lists `bodyweight` also lists `homeDumbbells`, and one that lists `homeDumbbells` also lists `fullGym`; `primary` not in `secondary`; `priority` 1 to 3. **Coverage** (`coverageProblems`): at least 4 exercises per pattern for a full gym and 2 for home dumbbells; for bodyweight only, at least 2 in every pattern except kneeExtension, chestFly, lateralRaise, elbowFlexion and verticalPull, which may use the fallback or skip the slot; at least 1 beginner exercise per pattern in a full gym for each single injury, or an allowed fallback.
 
-**App layer** (P19). `WorkoutRecord`: `id: UUID` (unique), `startedAt`, `finishedAt: Date?`, `dayIndex: Int`, `payload: Data` (encoded planned exercises and `[LoggedExercise]`), `healthKitUUID: String?`. `SwapRecord`: `exerciseID: String` (unique), `replacementID: String`.
+**App layer** (built in P19, `Sources/App/AppModel+Training.swift`). `WorkoutRecord`: `id: UUID` (unique), `startedAt`, `finishedAt: Date?`, `dayIndex: Int`, `payload: Data` (encoded `Workout.Payload`), `healthKitUUID: String?`. `SwapRecord`: `exerciseID: String` (unique), `replacementID: String`. Screens see a workout as the value type `Workout`: `startedAt`, `finishedAt`, `dayIndex`, `kind`, `isDeload`, `planned: [PlannedExercise]`, `logged: [LoggedExercise]` (only exercises with a set), `log(for: exerciseID)`.
 | Need | Use on `AppModel` |
 |---|---|
-| Program (rebuilt from the profile and swaps, never stored) | `program` |
-| Next workout and its targets | `nextWorkoutDay`, `setTarget(for:on:)` |
-| Unfinished and finished workouts | `activeWorkout`, `workouts` (oldest first) |
-| Start, save a set, discard | `startWorkout(now:)`, `logSet(_:exerciseID:)`, `setRIR(_:exerciseID:)`, `discardWorkout()` |
-| Finish (returns new records) | `finishWorkout(now:) -> [PersonalRecord]` |
-| Swap for good, or today only | `swapExercise(_:with:)`, `swapToday(_:with:)` |
-| Choices for a swap | `trainingAlternatives(to:)` |
+| Program (rebuilt from the profile and swaps, never stored) | `program(on:)` |
+| Name, cue, load type of an exercise | `exercise(_ id:)` |
+| Next workout and its targets | `nextWorkoutDay(on:)`, `setTarget(for: PlannedExercise, on:)` |
+| Deload week | `isDeloadWeek(on:)` |
+| Unfinished and finished workouts | `activeWorkout`, `workouts` (finished only, oldest first) |
+| Start, save a set, discard | `startWorkout(now:)`, `logSet(_:exerciseID:now:)`, `setRIR(_:exerciseID:)` (after the last set), `discardWorkout()` |
+| Finish (returns new records; with no logged set it discards instead) | `finishWorkout(now:) -> [PersonalRecord]` |
+| Swap for good, or in the running workout only | `swapExercise(_:with:)`, `swapToday(_:with:)`, both with exercise ids |
+| Choices for a swap (leaves out exercises already on the same day) | `trainingAlternatives(to:)`, with an exercise id |
+
+All dates default to now. Calls that save can throw: show a short error and let the user try again. Unsafe swaps are ignored.
 
 The next workout is the day after the last finished one, whatever the date, so a missed day never creates a backlog. If the number of days changes, use the index modulo the new count.
 
@@ -448,7 +452,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
   4. Tests (exact): barbell 60 kg, range 6 to 10, sets 10/10/10 at 2 RIR gives 62.5 kg x 6. Sets 10/9/8 gives 60 kg x 9. Sets 5/5/4 once keeps 60 kg x 6. Two sessions in a row under 6 reps gives 55 kg x 6 (60 x 0.9 = 54, rounded to the nearest 2.5). Last session 8 days ago at 60 kg gives 55 kg (54 rounded). Deload at 60 kg gives 55 kg. 100 kg x 5 has an estimated max of 116.7 (1 decimal). 13 reps gives no estimate. The first ever session gives no records.
 - Done when: all Kit tests pass.
 
-#### [ ] P19 [Claude] Save workouts and connect training to AppModel
+#### [x] P19 [Claude] Save workouts and connect training to AppModel
 - Files: `Sources/Store/WorkoutRecord.swift`, `SwapRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+Training.swift`, `AppModel.swift`, `Tests/TrainingModelTests.swift`.
 - Steps: build the two models and every `AppModel` call in 2.8 "App layer". An unfinished workout is saved after every set, so closing the app loses nothing. `deleteAllData` also deletes workouts and swaps. A goal change keeps both. Check that a database saved before this phase still opens.
 - Tests: an unfinished workout survives a relaunch; finishing moves `nextWorkoutDay` on by one and wraps around; discarding deletes it; a swap survives a relaunch; delete all data clears both models.

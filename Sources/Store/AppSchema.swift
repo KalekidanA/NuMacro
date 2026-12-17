@@ -5,7 +5,9 @@ enum AppSchema {
     static let models: [any PersistentModel.Type] = [
         ProfileRecord.self,
         WeightRecord.self,
-        AdjustmentRecord.self
+        AdjustmentRecord.self,
+        WorkoutRecord.self,
+        SwapRecord.self
     ]
 
     /// `inMemory` is for tests and previews.

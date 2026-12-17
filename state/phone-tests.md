@@ -52,3 +52,4 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P14: Tap Keep going: the note goes away, and Day X and calories stay the same. It stays away after a relaunch.
 - [ ] P14: On the note, tap Set a new goal: the Goal screen opens. A goal weight on the wrong side of today's weight is refused; a good one saves and the note goes away.
 - [ ] P14: On the note, tap Switch to Maintain: Today shows Maintain, Day 1 and the calories the note promised.
+- [ ] P19: Install over the current app (don't delete it first). It opens normally, and your profile, Day X and weigh-ins are still there. There is nothing new to see yet.

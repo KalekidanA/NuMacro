@@ -1,0 +1,234 @@
+// Sources/App/AppModel+Training.swift — the program, workouts and exercise swaps.
+import Foundation
+import NuMacroKit
+import OSLog
+import SwiftData
+
+extension AppModel {
+    /// Every bundled exercise, sorted by id.
+    static let catalog: [Exercise] = {
+        do {
+            return try ExerciseCatalog.load()
+        } catch {
+            Logger(subsystem: "com.upbeamtech.numacro", category: "training")
+                .fault("Could not load exercises: \(error.localizedDescription)")
+            return []
+        }
+    }()
+
+    private static let exercisesByID = Dictionary(catalog.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+    /// Name, cue and load type of an exercise.
+    func exercise(_ id: String) -> Exercise? { Self.exercisesByID[id] }
+
+    // MARK: Program
+
+    /// Rebuilt from the profile and swaps every time, so it is never out of date.
+    func program(on today: Date = .now) -> Program? {
+        guard let profile else { return nil }
+        let program = ProgramBuilder.make(profile: profile, catalog: Self.catalog, swaps: swaps)
+        guard isEasingIn(on: today) else { return program }
+        return Program(split: program.split, days: program.days.map { day in
+            ProgramDay(index: day.index, kind: day.kind, exercises: day.exercises.map {
+                PlannedExercise(exerciseID: $0.exerciseID, prescription: easedIn($0.prescription))
+            })
+        })
+    }
+
+    /// The day after the last finished workout, whatever the date, so a missed day never creates a backlog.
+    func nextWorkoutDay(on today: Date = .now) -> ProgramDay? {
+        guard let days = program(on: today)?.days, !days.isEmpty else { return nil }
+        guard let last = workouts.last else { return days[0] }
+        return days[(last.dayIndex + 1) % days.count]
+    }
+
+    /// Load, reps and sets for an exercise, from what was logged in finished workouts.
+    func setTarget(for planned: PlannedExercise, on today: Date = .now) -> SetTarget? {
+        guard let profile, let currentWeightKg, let exercise = exercise(planned.exerciseID) else { return nil }
+        return Progression.next(
+            exercise: exercise,
+            prescription: planned.prescription,
+            history: workouts.compactMap { $0.log(for: planned.exerciseID) },
+            bodyWeightKg: currentWeightKg,
+            today: today,
+            isDeload: activeWorkout?.isDeload ?? isDeloadWeek(on: today),
+            calendar: calendar,
+            experience: profile.experience
+        )
+    }
+
+    /// Counted from the first workout, not the plan start, because a new goal doesn't undo training weeks.
+    func isDeloadWeek(on today: Date = .now) -> Bool {
+        guard let first = workouts.first else { return false }
+        return Deload.isDeload(
+            programStart: first.startedAt,
+            sessions: workouts.map(\.startedAt),
+            today: today,
+            calendar: calendar
+        )
+    }
+
+    /// A beginner's first 14 days of training, counted from the first finished workout.
+    private func isEasingIn(on today: Date) -> Bool {
+        guard profile?.experience == .beginner else { return false }
+        guard let first = workouts.first else { return true }
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: first.startedAt),
+            to: calendar.startOfDay(for: today)
+        ).day ?? 0
+        return days < 14
+    }
+
+    private func easedIn(_ full: Prescription) -> Prescription {
+        Prescription(
+            sets: max(full.sets - 1, 2),
+            minReps: full.minReps,
+            maxReps: full.maxReps,
+            targetRIR: full.targetRIR,
+            restSeconds: full.restSeconds
+        )
+    }
+
+    // MARK: Workouts
+
+    /// Starts the next workout. Does nothing when one is already running.
+    func startWorkout(now: Date = .now) throws {
+        guard activeWorkout == nil, let day = nextWorkoutDay(on: now) else { return }
+        let workout = Workout(
+            id: UUID(),
+            startedAt: now,
+            dayIndex: day.index,
+            payload: Workout.Payload(kind: day.kind, isDeload: isDeloadWeek(on: now), planned: day.exercises)
+        )
+        try commit { context.insert(try WorkoutRecord(workout)) }
+    }
+
+    /// Saves one finished set right away, so closing the app loses nothing.
+    func logSet(_ set: LoggedSet, exerciseID: String, now: Date = .now) throws {
+        try updateActiveWorkout { workout in
+            if let index = workout.logged.firstIndex(where: { $0.exerciseID == exerciseID }) {
+                workout.payload.logged[index].sets.append(set)
+                workout.payload.logged[index].date = now
+            } else if let planned = workout.planned.first(where: { $0.exerciseID == exerciseID }) {
+                workout.payload.logged.append(LoggedExercise(
+                    exerciseID: exerciseID,
+                    date: now,
+                    minReps: planned.prescription.minReps,
+                    maxReps: planned.prescription.maxReps,
+                    sets: [set],
+                    isDeload: workout.isDeload
+                ))
+            }
+        }
+    }
+
+    /// Saves how many more reps were possible. Needs at least one logged set.
+    func setRIR(_ rir: Int?, exerciseID: String) throws {
+        try updateActiveWorkout { workout in
+            guard let index = workout.logged.firstIndex(where: { $0.exerciseID == exerciseID }) else { return }
+            workout.payload.logged[index].rir = rir
+        }
+    }
+
+    /// Finishes the running workout and returns its new records. Without a single logged set it is discarded,
+    /// so it doesn't count as training.
+    @discardableResult
+    func finishWorkout(now: Date = .now) throws -> [PersonalRecord] {
+        guard let active = activeWorkout else { return [] }
+        guard !active.logged.isEmpty else {
+            try discardWorkout()
+            return []
+        }
+        let records = PersonalRecords.new(in: active.logged, previous: workouts.flatMap(\.logged))
+        try updateActiveWorkout { $0.finishedAt = now }
+        return records
+    }
+
+    func discardWorkout() throws {
+        guard let record = try activeRecord() else { return }
+        try commit { context.delete(record) }
+    }
+
+    private func activeRecord() throws -> WorkoutRecord? {
+        try context.fetch(FetchDescriptor<WorkoutRecord>(predicate: #Predicate { $0.finishedAt == nil })).first
+    }
+
+    private func updateActiveWorkout(_ change: (inout Workout) -> Void) throws {
+        guard var workout = activeWorkout, let record = try activeRecord() else { return }
+        change(&workout)
+        guard workout != activeWorkout else { return }
+        try commit { try record.update(workout) }
+    }
+
+    // MARK: Swaps
+
+    /// Up to 5 safe exercises for the same movement, best first. Leaves out the ones already on the same day.
+    func trainingAlternatives(to exerciseID: String) -> [Exercise] {
+        guard let profile, let exercise = exercise(exerciseID) else { return [] }
+        var plans = program()?.days.map(\.exercises) ?? []
+        if let activeWorkout { plans.append(activeWorkout.planned) }
+        let taken = Set(
+            plans
+                .map { $0.map(\.exerciseID) }
+                .filter { $0.contains(exerciseID) }
+                .joined()
+        )
+        return ProgramBuilder.alternatives(
+            to: exercise,
+            profile: profile,
+            catalog: Self.catalog.filter { !taken.contains($0.id) }
+        )
+    }
+
+    /// Replaces an exercise everywhere in the program, and in the running workout if it has no sets yet.
+    func swapExercise(_ exerciseID: String, with replacementID: String) throws {
+        guard let profile, exerciseID != replacementID, isAllowed(replacementID) else { return }
+        // The program looks swaps up once, from its own pick. So when the exercise on screen is itself
+        // a replacement, the earlier swap is pointed at the new choice.
+        var updated = swaps.mapValues { $0 == exerciseID ? replacementID : $0 }
+            .filter { $0.key != $0.value }
+        let remaining = ProgramBuilder.make(profile: profile, catalog: Self.catalog, swaps: updated)
+        if updated == swaps || remaining.days.contains(where: { day in
+            day.exercises.contains { $0.exerciseID == exerciseID }
+        }) {
+            updated[exerciseID] = replacementID
+        }
+
+        try commit {
+            for record in try context.fetch(FetchDescriptor<SwapRecord>()) {
+                if let replacement = updated.removeValue(forKey: record.exerciseID) {
+                    record.replacementID = replacement
+                } else {
+                    context.delete(record)
+                }
+            }
+            for (id, replacement) in updated {
+                context.insert(SwapRecord(exerciseID: id, replacementID: replacement))
+            }
+        }
+        if activeWorkout?.log(for: exerciseID) == nil {
+            try swapToday(exerciseID, with: replacementID)
+        }
+    }
+
+    /// Replaces an exercise in the running workout only. Sets already logged for the old one are kept.
+    func swapToday(_ exerciseID: String, with replacementID: String) throws {
+        guard let profile, isAllowed(replacementID), let replacement = exercise(replacementID) else { return }
+        let full = ProgramBuilder.prescription(for: replacement, profile: profile)
+        try updateActiveWorkout { workout in
+            guard !workout.planned.contains(where: { $0.exerciseID == replacementID }),
+                  let index = workout.planned.firstIndex(where: { $0.exerciseID == exerciseID })
+            else { return }
+            workout.payload.planned[index] = PlannedExercise(
+                exerciseID: replacementID,
+                prescription: isEasingIn(on: workout.startedAt) ? easedIn(full) : full
+            )
+        }
+    }
+
+    private func isAllowed(_ exerciseID: String) -> Bool {
+        guard let profile, let exercise = exercise(exerciseID) else { return false }
+        return !ExerciseFilter.allowed([exercise], for: profile).isEmpty
+    }
+}
