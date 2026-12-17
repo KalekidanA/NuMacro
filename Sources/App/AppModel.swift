@@ -26,6 +26,21 @@ final class AppModel {
     /// Exercises replaced for good: the program's own pick, then the user's choice.
     private(set) var swaps: [String: String] = [:]
 
+    // Food. Screens use the calls in `AppModel+Food`, never these values.
+    /// Logged food by day key, oldest first, from `firstLoadedDay` on.
+    var foodLog: [Int: [FoodEntry]] = [:]
+    /// Goes up with every change to the log, so screens showing older days update too.
+    var foodRevision = 0
+    /// Favorites, scanned foods and custom foods.
+    var savedFoods: [SavedFood] = []
+    /// nil until the bundled foods are loaded.
+    var bundledSearch: FoodSearch?
+    @ObservationIgnored var ownFoodSearch = FoodSearch(foods: [])
+    @ObservationIgnored var foodLoading: Task<FoodSearch, Never>?
+    @ObservationIgnored var firstLoadedDay = 0
+    /// The day each deleted entry was on, for undo.
+    @ObservationIgnored var deletedEntryDays: [UUID: Int] = [:]
+
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let defaults: UserDefaults
@@ -49,7 +64,8 @@ final class AppModel {
         container: ModelContainer,
         health: any HealthProviding,
         defaults: UserDefaults = .standard,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        now: Date = .now
     ) throws {
         self.container = container
         self.health = health
@@ -61,6 +77,7 @@ final class AppModel {
             healthStatus = defaults.bool(forKey: Key.healthConnected) ? .connected : .notConnected
         }
         try reload()
+        try reloadFood(now: now)
     }
 
     // MARK: Values for screens
@@ -221,7 +238,10 @@ final class AppModel {
             try context.delete(model: AdjustmentRecord.self)
             try context.delete(model: WorkoutRecord.self)
             try context.delete(model: SwapRecord.self)
+            try context.delete(model: FoodEntryRecord.self)
+            try context.delete(model: SavedFoodRecord.self)
         }
+        try reloadFood()
         defaults.removeObject(forKey: Key.weightAnchor)
         defaults.removeObject(forKey: Key.healthConnected)
         if healthStatus == .connected {
@@ -257,8 +277,14 @@ final class AppModel {
         }
     }
 
-    /// Makes the changes and saves them together, or undoes all of them.
+    /// Saves changes to anything except food, then reads it again.
     func commit(_ changes: () throws -> Void) throws {
+        try save(changes)
+        try reload()
+    }
+
+    /// Makes the changes and saves them together, or undoes all of them.
+    func save(_ changes: () throws -> Void) throws {
         do {
             try changes()
             try context.save()
@@ -266,7 +292,6 @@ final class AppModel {
             context.rollback()
             throw error
         }
-        try reload()
     }
 
     private func reload() throws {

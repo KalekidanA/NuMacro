@@ -68,3 +68,4 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P20: In lb, log a barbell lift at 135 lb under the top of its rep range. Next time it still says 135 lb.
 - [ ] P20: During a workout, open the exercise menu > This hurts > Skip this exercise today: the next exercise shows, and the program on Train doesn't change.
 - [ ] P20: Change the load on the first set: the next sets keep it.
+- [ ] P21c: Install the update over the current app (don't delete it first). Your profile, weigh-ins and workouts are all still there.

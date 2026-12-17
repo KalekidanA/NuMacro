@@ -1,0 +1,269 @@
+// Sources/App/AppModel+Food.swift — the food log, food search, recents and favorites.
+import Foundation
+import NuMacroKit
+import OSLog
+import SwiftData
+
+private let foodLogger = Logger(subsystem: "com.upbeamtech.numacro", category: "food")
+
+/// A food logged lately, with the amount used last time.
+struct RecentFood: Equatable, Sendable, Identifiable {
+    let food: Food
+    let amount: FoodAmount
+
+    var id: String { food.id }
+}
+
+extension AppModel {
+    /// Days of food kept in memory and used for recents, counting today.
+    private static let recentDays = 60
+
+    // MARK: Finding foods
+
+    var foodsAreReady: Bool { bundledSearch != nil }
+
+    /// Loads the bundled foods off the main thread. Safe to call often.
+    func loadFoods() async {
+        guard bundledSearch == nil else { return }
+        let task = foodLoading ?? Task.detached(priority: .userInitiated) {
+            do {
+                return FoodSearch(foods: try FoodCatalog.load())
+            } catch {
+                // Own foods and quick add still work without the bundled file.
+                foodLogger.fault("Could not load foods: \(error.localizedDescription)")
+                return FoodSearch(foods: [])
+            }
+        }
+        foodLoading = task
+        let search = await task.value
+        if bundledSearch == nil { bundledSearch = search }
+        foodLoading = nil
+    }
+
+    /// Up to 50 foods. The user's own scanned and custom foods come first, then the bundled ones.
+    func searchFoods(_ query: String) -> [Food] {
+        let limit = 50
+        let own = ownFoodSearch.results(for: query, limit: limit)
+        let bundled = bundledSearch?.results(for: query, limit: limit - own.count) ?? []
+        return own + bundled
+    }
+
+    // MARK: A day of food
+
+    /// A day's food, oldest first.
+    func foodEntries(on day: Date = .now) -> [FoodEntry] {
+        let key = dayKey(day)
+        if key >= firstLoadedDay { return foodLog[key] ?? [] }
+        // Older days aren't kept in memory. Reading the revision redraws the screen after an edit.
+        _ = foodRevision
+        do {
+            return try fetchEntries(dayKey: key)
+        } catch {
+            foodLogger.error("Could not read the food of day \(key): \(error.localizedDescription)")
+            return []
+        }
+    }
+
+    func foodTotals(on day: Date = .now) -> Nutrients {
+        foodEntries(on: day).reduce(.zero) { $0 + $1.nutrients }
+    }
+
+    /// Negative when over. Nil before onboarding.
+    func caloriesLeft(on day: Date = .now, now: Date = .now) -> Int? {
+        dayTarget(on: day, now: now).map { $0.calories - Int(foodTotals(on: day).kcal.rounded()) }
+    }
+
+    /// Grams. Negative when over. Nil before onboarding.
+    func proteinLeft(on day: Date = .now, now: Date = .now) -> Int? {
+        dayTarget(on: day, now: now).map { $0.proteinGrams - Int(foodTotals(on: day).protein.rounded()) }
+    }
+
+    /// A past day keeps the target it was logged with. Today always follows the current plan.
+    func dayTarget(on day: Date = .now, now: Date = .now) -> DayTarget? {
+        if dayKey(day) < dayKey(now), let logged = foodEntries(on: day).last { return logged.target }
+        return targets(on: day).map { DayTarget(calories: $0.calories, proteinGrams: $0.proteinGrams) }
+    }
+
+    // MARK: Logging
+
+    /// `date` is when it was eaten: now, or a time on the past day being filled in.
+    func logFood(_ food: Food, amount: FoodAmount, meal: Meal, on date: Date = .now, now: Date = .now) throws {
+        try addEntry(
+            name: food.name, food: food, amount: amount, nutrients: food.nutrients(for: amount),
+            meal: meal, on: date, now: now
+        )
+    }
+
+    /// Logs calories without a food.
+    func quickAdd(name: String, nutrients: Nutrients, meal: Meal, on date: Date = .now, now: Date = .now) throws {
+        try addEntry(name: name, food: nil, amount: nil, nutrients: nutrients, meal: meal, on: date, now: now)
+    }
+
+    private func addEntry(
+        name: String, food: Food?, amount: FoodAmount?, nutrients: Nutrients, meal: Meal, on date: Date, now: Date
+    ) throws {
+        guard let target = dayTarget(on: date, now: now) else { return }
+        // Two entries never share a time, so their order and the last amount are always clear.
+        var loggedAt = date
+        let taken = Set(foodEntries(on: date).map(\.loggedAt))
+        while taken.contains(loggedAt) { loggedAt.addTimeInterval(0.001) }
+        let entry = FoodEntry(
+            id: UUID(), loggedAt: loggedAt, meal: meal, name: name, food: food, amount: amount,
+            nutrients: nutrients, target: target
+        )
+        try insert(entry, dayKey: dayKey(date))
+    }
+
+    /// Changes the amount or meal. A quick add has no amount, so use `updateQuickAdd` for its numbers.
+    func updateEntry(_ entry: FoodEntry, amount: FoodAmount?, meal: Meal) throws {
+        try change(entry) { saved in
+            saved.meal = meal
+            guard let food = saved.food, let amount else { return }
+            saved.amount = amount
+            saved.nutrients = food.nutrients(for: amount)
+        }
+    }
+
+    /// Changes a quick add. Entries with a food keep their own name and numbers.
+    func updateQuickAdd(_ entry: FoodEntry, name: String, nutrients: Nutrients, meal: Meal) throws {
+        try change(entry) { saved in
+            guard saved.food == nil else { return }
+            saved.name = name
+            saved.nutrients = nutrients
+            saved.meal = meal
+        }
+    }
+
+    func deleteEntry(_ entry: FoodEntry) throws {
+        guard let record = try entryRecord(entry.id) else { return }
+        let key = record.dayKey
+        try save { context.delete(record) }
+        deletedEntryDays[entry.id] = key
+        try reloadFoodDay(key)
+    }
+
+    /// Undoes a delete, on the same day as before.
+    func restoreEntry(_ entry: FoodEntry) throws {
+        guard try entryRecord(entry.id) == nil else { return }
+        try insert(entry, dayKey: deletedEntryDays[entry.id] ?? dayKey(entry.loggedAt))
+        deletedEntryDays[entry.id] = nil
+    }
+
+    private func insert(_ entry: FoodEntry, dayKey key: Int) throws {
+        try save { context.insert(try FoodEntryRecord(entry, dayKey: key)) }
+        try reloadFoodDay(key)
+    }
+
+    private func change(_ entry: FoodEntry, _ edit: (inout FoodEntry) -> Void) throws {
+        guard let record = try entryRecord(entry.id) else { return }
+        var edited = try record.kit
+        edit(&edited)
+        try save { try record.update(edited) }
+        try reloadFoodDay(record.dayKey)
+    }
+
+    // MARK: Recents and favorites
+
+    /// Up to 30 foods from the last 60 days, newest first, once each. Quick adds have no food to repeat.
+    func recentFoods(on today: Date = .now) -> [RecentFood] {
+        let first = firstRecentDay(before: today)
+        let saved = Dictionary(savedFoods.map { ($0.food.id, $0.food) }, uniquingKeysWith: { first, _ in first })
+        var seen: Set<String> = []
+        var recents: [RecentFood] = []
+        for key in foodLog.keys.sorted(by: >) where key >= first {
+            for entry in (foodLog[key] ?? []).reversed() {
+                guard let food = entry.food, let amount = entry.amount, seen.insert(food.id).inserted else { continue }
+                // A custom food that was corrected later is offered with its new numbers.
+                recents.append(RecentFood(food: saved[food.id] ?? food, amount: amount))
+                if recents.count == 30 { return recents }
+            }
+        }
+        return recents
+    }
+
+    /// Sorted by name.
+    var favoriteFoods: [Food] {
+        savedFoods.filter(\.isFavorite).map(\.food).sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+    }
+
+    func isFavorite(_ food: Food) -> Bool {
+        savedFoods.contains { $0.isFavorite && $0.food.id == food.id }
+    }
+
+    func setFavorite(_ food: Food, _ isFavorite: Bool, now: Date = .now) throws {
+        let record = try savedFoodRecord(food.id)
+        guard (record?.isFavorite ?? false) != isFavorite else { return }
+        try save {
+            if let record {
+                // Scanned and custom foods exist only here, so they stay saved.
+                if !isFavorite, Self.isBundled(food) { context.delete(record) } else { record.isFavorite = isFavorite }
+            } else {
+                context.insert(try SavedFoodRecord(food, isFavorite: true, now: now))
+            }
+        }
+        try reloadSavedFoods()
+    }
+
+    /// Saves a custom or scanned food, or its new version. Food already logged keeps its numbers.
+    func saveFood(_ food: Food, now: Date = .now) throws {
+        let record = try savedFoodRecord(food.id)
+        try save {
+            if let record {
+                try record.update(food, now: now)
+            } else {
+                context.insert(try SavedFoodRecord(food, isFavorite: false, now: now))
+            }
+        }
+        try reloadSavedFoods()
+    }
+
+    // MARK: Storage
+
+    /// Reads all food again. Only needed at launch and after deleting everything.
+    func reloadFood(now: Date = .now) throws {
+        let first = firstRecentDay(before: now)
+        let records = try context.fetch(FetchDescriptor<FoodEntryRecord>(
+            predicate: #Predicate { $0.dayKey >= first },
+            sortBy: [SortDescriptor(\.loggedAt)]
+        ))
+        foodLog = try Dictionary(grouping: records, by: \.dayKey).mapValues { try $0.map { try $0.kit } }
+        firstLoadedDay = first
+        foodRevision += 1
+        deletedEntryDays = [:]
+        try reloadSavedFoods()
+    }
+
+    private func reloadFoodDay(_ key: Int) throws {
+        if key >= firstLoadedDay { foodLog[key] = try fetchEntries(dayKey: key) }
+        foodRevision += 1
+    }
+
+    private func reloadSavedFoods() throws {
+        savedFoods = try context.fetch(FetchDescriptor<SavedFoodRecord>(sortBy: [SortDescriptor(\.foodID)]))
+            .map { try $0.kit }
+        ownFoodSearch = FoodSearch(foods: savedFoods.map(\.food).filter { !Self.isBundled($0) })
+    }
+
+    private func fetchEntries(dayKey key: Int) throws -> [FoodEntry] {
+        try context.fetch(FetchDescriptor<FoodEntryRecord>(
+            predicate: #Predicate { $0.dayKey == key },
+            sortBy: [SortDescriptor(\.loggedAt)]
+        )).map { try $0.kit }
+    }
+
+    private func entryRecord(_ id: UUID) throws -> FoodEntryRecord? {
+        try context.fetch(FetchDescriptor<FoodEntryRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    private func savedFoodRecord(_ id: String) throws -> SavedFoodRecord? {
+        try context.fetch(FetchDescriptor<SavedFoodRecord>(predicate: #Predicate { $0.foodID == id })).first
+    }
+
+    private func dayKey(_ date: Date) -> Int { FoodEntryRecord.dayKey(for: date, calendar: calendar) }
+
+    private func firstRecentDay(before today: Date) -> Int {
+        dayKey(calendar.date(byAdding: .day, value: 1 - Self.recentDays, to: today) ?? today)
+    }
+
+    private static func isBundled(_ food: Food) -> Bool { food.id.hasPrefix("usda:") }
+}

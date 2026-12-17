@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 and P21b done. P13c, P14 and P19 to P20 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P21c done. P13c, P14 and P19 to P20 wait for Kal's phone test.
 
 ## Next
-P21c [Claude] Save the food log and connect it to AppModel: run `claude`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
+P22 [DeepSeek] Eat tab, quick add and food on Today: run `cds`, or let `caffeinate -i ./scripts/autobuild.sh` continue. No stop point until P26.
 
 ## Last build
-P21b: 149 Kit tests and 73 app tests pass, no code warnings. Food data, types and search are in the Kit; no screen uses them yet, so there is nothing new to test on the phone.
+P21c: 149 Kit tests and 88 app tests pass, no code warnings. The food log is saved and connected to `AppModel`; no screen uses it yet, so there is nothing new to see on the phone. Worth one check: the update opens with all your data still there.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -88,6 +88,13 @@ P21b: 149 Kit tests and 73 app tests pass, no code warnings. Food data, types an
   - 470 common foods instead of about 300, to cover the everyday food groups. The 134 raw and dry ingredients aren't marked common, so "chicken breast" finds the cooked one first.
   - Raw and dry foods start with 100 g, because people weigh them.
   - Search ignores apostrophes, and "cookie" and "cookies" find the same foods.
+
+- 2026-12-17 P21c: Food storage and calls are in plan 2.9 "App layer". Choices behind it:
+  - A past day keeps the target it was logged with, also for food added later. Today always follows the current plan.
+  - Added `updateQuickAdd`, because P22b edits quick adds and `updateEntry` only changes amounts.
+  - Search shows the user's own scanned and custom foods before the bundled ones. Recents use the corrected version of a custom food; logged entries never change.
+  - Removing a bundled favorite deletes its saved copy. Scanned and custom foods stay saved.
+  - Day keys are always Gregorian, so changing the phone's calendar type doesn't hide old days.
 
 ## Known issues
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.

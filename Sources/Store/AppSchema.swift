@@ -7,7 +7,9 @@ enum AppSchema {
         WeightRecord.self,
         AdjustmentRecord.self,
         WorkoutRecord.self,
-        SwapRecord.self
+        SwapRecord.self,
+        FoodEntryRecord.self,
+        SavedFoodRecord.self
     ]
 
     /// `inMemory` is for tests and previews.

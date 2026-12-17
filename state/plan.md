@@ -337,11 +337,11 @@ Only the last 60 days of entries stay in memory; older days are read when opened
 | Need | Use on `AppModel` |
 |---|---|
 | Load the bundled foods (off the main thread, safe to call often), ready yet | `loadFoods() async`, `foodsAreReady` |
-| Search bundled, scanned and custom foods | `searchFoods(_:)`, up to 50 |
+| Search bundled, scanned and custom foods | `searchFoods(_:)`, up to 50, the user's own scanned and custom foods first |
 | A day's entries and sum | `foodEntries(on:)` (oldest first), `foodTotals(on:) -> Nutrients` |
-| Calories and protein left, negative when over | `caloriesLeft(on:)`, `proteinLeft(on:)` |
-| Log, quick add | `logFood(_:amount:meal:on:)`, `quickAdd(name:nutrients:meal:on:)` |
-| Change amount or meal, delete, undo a delete | `updateEntry(_:amount:meal:)`, `deleteEntry(_:)`, `restoreEntry(_:)` |
+| Calories and protein left, negative when over | `caloriesLeft(on:)`, `proteinLeft(on:)`, `dayTarget(on:)` (`calories`, `proteinGrams`). Past days keep the target they were logged with |
+| Log, quick add | `logFood(_:amount:meal:on:)`, `quickAdd(name:nutrients:meal:on:)`. `on` is the time eaten: now, or any time on the past day shown |
+| Change amount or meal, delete, undo a delete | `updateEntry(_:amount:meal:)`, `deleteEntry(_:)`, `restoreEntry(_:)`. Quick adds have no amount (pass nil): change their numbers with `updateQuickAdd(_:name:nutrients:meal:)` |
 | Recents (last 60 days, newest first, once each, with the last amount) | `recentFoods() -> [RecentFood]` (`food`, `amount`), up to 30 |
 | Favorites | `favoriteFoods`, `isFavorite(_:)`, `setFavorite(_:_:)` |
 | Save a custom food | `saveFood(_:)` |
@@ -350,7 +350,7 @@ Only the last 60 days of entries stay in memory; older days are read when opened
 | Weekly check-in, and closing it (P24) | `weeklyCheckIn(on:) -> WeeklyCheckIn?`, `markCheckInSeen()` |
 | Describe a meal (P24b) | `canDescribeMeals`, `describeMeal(_:) async throws -> [DescribedMatch]` |
 
-Food data isn't written to Apple Health in this milestone.
+Previews with food use `PreviewData.modelWithFood()`. Food data isn't written to Apple Health in this milestone.
 
 **Tone on food screens:** going over is a number, not a failure. "120 over", in the secondary text color, never red. No good or bad foods.
 
@@ -592,7 +592,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Tests: `problems` is empty; 5,000 or more foods; 400 to 500 common; 2 eggs (50 g each, 143 kcal per 100 g) are 143 kcal; unknown sodium stays unknown on one food and counts as 0 in a sum; `egg`, `eggs`, `chicken breast`, `rice`, `oats`, `salmon`, `tofu`, `milk`, `banana`, `coke` and `broc` each give a common food first; word order doesn't matter (`white rice`, `rice white`); the same query twice gives the same list; meal suggestions at 4:00, 11:00, 16:00, 17:00 and 22:00.
 - Done when: Kit tests pass, the app still builds, and `foods.json` is under 2.5 MB.
 
-#### [ ] P21c [Claude] Save the food log and connect it to AppModel
+#### [x] P21c [Claude] Save the food log and connect it to AppModel
 - Files: `Sources/Store/FoodEntryRecord.swift`, `SavedFoodRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+Food.swift`, `AppModel.swift`, `PreviewData.swift` (a sample day of food), `Tests/FoodModelTests.swift`.
 - Steps: build 2.9 "Storage" and every "App layer" call not marked with a later phase. `deleteAllData` also clears both models. A goal change keeps both. Check that a database saved before this phase still opens.
 - Tests: an entry survives a relaunch; its numbers stay the same when the saved food changes later; totals add up; an entry logged at 23:30 stays on its day after the time zone changes; editing the amount rescales; delete then restore gives the same entry; recents show each food once with the last amount; favorites survive a relaunch; delete all data clears everything.

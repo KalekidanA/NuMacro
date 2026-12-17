@@ -12,6 +12,50 @@ enum PreviewData {
             defaults: UserDefaults(suiteName: "preview") ?? .standard
         )
     }
+
+    /// A finished onboarding and a sample day of food.
+    static func modelWithFood(now: Date = .now) -> AppModel? {
+        guard let model = model() else { return nil }
+        let calendar = Calendar.current
+        let profile = UserProfile(
+            name: "Alex",
+            sex: .male,
+            birthDate: calendar.date(byAdding: .year, value: -30, to: now) ?? now,
+            heightCm: 180,
+            startWeightKg: 80,
+            startDate: now
+        )
+        let morning = calendar.startOfDay(for: now)
+        do {
+            try model.completeOnboarding(profile, termsVersion: "1.0", now: now)
+            try model.logFood(
+                oatmeal, amount: oatmeal.defaultAmount, meal: .breakfast, on: morning.addingTimeInterval(8 * 3_600)
+            )
+            try model.logFood(
+                egg, amount: FoodAmount(quantity: 2, portion: egg.defaultAmount.portion), meal: .breakfast,
+                on: morning.addingTimeInterval(8 * 3_600 + 60)
+            )
+            try model.quickAdd(
+                name: "Chicken wrap", nutrients: Nutrients(kcal: 520, protein: 38, carbs: 48, fat: 19), meal: .lunch,
+                on: morning.addingTimeInterval(12.5 * 3_600)
+            )
+            try model.setFavorite(egg, true)
+            return model
+        } catch {
+            return nil
+        }
+    }
+
+    private static let egg = Food(
+        id: "custom:preview-egg", name: "Egg, boiled",
+        per100g: Nutrients(kcal: 155, protein: 12.6, carbs: 1.1, fat: 10.6),
+        portions: [FoodPortion(label: "large", grams: 50)]
+    )
+    private static let oatmeal = Food(
+        id: "custom:preview-oatmeal", name: "Oatmeal",
+        per100g: Nutrients(kcal: 71, protein: 2.5, carbs: 12, fat: 1.5, fiber: 1.7),
+        portions: [FoodPortion(label: "cup, cooked", grams: 240)]
+    )
 }
 
 struct PreviewHealth: HealthProviding {
