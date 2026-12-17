@@ -1,0 +1,249 @@
+[
+  {
+    "id": "barbell-back-squat",
+    "name": "Barbell back squat",
+    "pattern": "squat",
+    "primary": "quads",
+    "secondary": [
+      "glutes",
+      "core"
+    ],
+    "loadType": "barbell",
+    "equipment": [
+      "fullGym"
+    ],
+    "minExperience": "returning",
+    "isCompound": true,
+    "isHeavy": true,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [
+      "neck",
+      "lowerBack",
+      "hip",
+      "knee"
+    ],
+    "startLoadFactor": 0.4,
+    "priority": 1,
+    "cue": "Brace your core, sit down between your hips and push the floor away."
+  },
+  {
+    "id": "dumbbell-romanian-deadlift",
+    "name": "Dumbbell Romanian deadlift",
+    "pattern": "hinge",
+    "primary": "hamstrings",
+    "secondary": [
+      "glutes",
+      "back"
+    ],
+    "loadType": "dumbbell",
+    "equipment": [
+      "fullGym",
+      "homeDumbbells"
+    ],
+    "minExperience": "beginner",
+    "isCompound": true,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [
+      "lowerBack"
+    ],
+    "startLoadFactor": 0.15,
+    "priority": 1,
+    "cue": "Push your hips back with soft knees until your hamstrings feel stretched."
+  },
+  {
+    "id": "reverse-lunge",
+    "name": "Reverse lunge",
+    "pattern": "lunge",
+    "primary": "quads",
+    "secondary": [
+      "glutes",
+      "hamstrings"
+    ],
+    "loadType": "bodyweight",
+    "equipment": [
+      "fullGym",
+      "homeDumbbells",
+      "bodyweight"
+    ],
+    "minExperience": "beginner",
+    "isCompound": true,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [
+      "knee"
+    ],
+    "startLoadFactor": 0,
+    "priority": 2,
+    "cue": "Step back, lower straight down and push up through your front heel."
+  },
+  {
+    "id": "push-up",
+    "name": "Push-up",
+    "pattern": "horizontalPush",
+    "primary": "chest",
+    "secondary": [
+      "triceps",
+      "shoulders",
+      "core"
+    ],
+    "loadType": "bodyweight",
+    "equipment": [
+      "fullGym",
+      "homeDumbbells",
+      "bodyweight"
+    ],
+    "minExperience": "beginner",
+    "isCompound": true,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [
+      "wrist"
+    ],
+    "startLoadFactor": 0,
+    "priority": 2,
+    "cue": "Keep your body in one straight line and lower your chest to the floor."
+  },
+  {
+    "id": "dumbbell-shoulder-press",
+    "name": "Dumbbell shoulder press",
+    "pattern": "verticalPush",
+    "primary": "shoulders",
+    "secondary": [
+      "triceps"
+    ],
+    "loadType": "dumbbell",
+    "equipment": [
+      "fullGym",
+      "homeDumbbells"
+    ],
+    "minExperience": "beginner",
+    "isCompound": true,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [
+      "shoulder"
+    ],
+    "startLoadFactor": 0.1,
+    "priority": 1,
+    "cue": "Press straight up without arching your lower back."
+  },
+  {
+    "id": "seated-cable-row",
+    "name": "Seated cable row",
+    "pattern": "horizontalPull",
+    "primary": "back",
+    "secondary": [
+      "biceps"
+    ],
+    "loadType": "cable",
+    "equipment": [
+      "fullGym"
+    ],
+    "minExperience": "beginner",
+    "isCompound": true,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [],
+    "startLoadFactor": 0.35,
+    "priority": 1,
+    "cue": "Sit tall and pull your elbows back past your ribs."
+  },
+  {
+    "id": "lat-pulldown",
+    "name": "Lat pulldown",
+    "pattern": "verticalPull",
+    "primary": "back",
+    "secondary": [
+      "biceps"
+    ],
+    "loadType": "cable",
+    "equipment": [
+      "fullGym"
+    ],
+    "minExperience": "beginner",
+    "isCompound": true,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [],
+    "startLoadFactor": 0.4,
+    "priority": 1,
+    "cue": "Pull the bar to your upper chest and lead with your elbows."
+  },
+  {
+    "id": "dumbbell-lateral-raise",
+    "name": "Dumbbell lateral raise",
+    "pattern": "lateralRaise",
+    "primary": "shoulders",
+    "secondary": [],
+    "loadType": "dumbbell",
+    "equipment": [
+      "fullGym",
+      "homeDumbbells"
+    ],
+    "minExperience": "beginner",
+    "isCompound": false,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [
+      "shoulder"
+    ],
+    "startLoadFactor": 0.05,
+    "priority": 1,
+    "cue": "Raise your arms out to shoulder height with a slight bend in your elbows."
+  },
+  {
+    "id": "dumbbell-curl",
+    "name": "Dumbbell curl",
+    "pattern": "elbowFlexion",
+    "primary": "biceps",
+    "secondary": [],
+    "loadType": "dumbbell",
+    "equipment": [
+      "fullGym",
+      "homeDumbbells"
+    ],
+    "minExperience": "beginner",
+    "isCompound": false,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": false,
+    "avoidFor": [],
+    "startLoadFactor": 0.08,
+    "priority": 1,
+    "cue": "Keep your elbows at your sides and lower the weight slowly."
+  },
+  {
+    "id": "forearm-plank",
+    "name": "Forearm plank",
+    "pattern": "coreBrace",
+    "primary": "core",
+    "secondary": [
+      "shoulders",
+      "glutes"
+    ],
+    "loadType": "bodyweight",
+    "equipment": [
+      "fullGym",
+      "homeDumbbells",
+      "bodyweight"
+    ],
+    "minExperience": "beginner",
+    "isCompound": false,
+    "isHeavy": false,
+    "isHighImpact": false,
+    "isTimed": true,
+    "avoidFor": [],
+    "startLoadFactor": 0,
+    "priority": 1,
+    "cue": "Squeeze your glutes and keep a straight line from head to heels."
+  }
+]

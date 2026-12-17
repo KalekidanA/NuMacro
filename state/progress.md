@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2 complete (P08 to P14). P01 to P13, P13b and the hero, chart and choice card fixes phone-tested by Kal (all good). P13c and P14 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training) started: P15 done. P13c and P14 wait for Kal's phone test.
 
 ## Next
-P15 [Claude] Training types, split templates and exercise schema: run `claude`. Phone tests for P13c and P14 are in `state/phone-tests.md`.
+P16 [DeepSeek] Fill the exercise catalog to 150: run `cds`. Phone tests for P13c and P14 are in `state/phone-tests.md`.
 
 ## Last build
-P14: app builds with zero code warnings, 27 app tests and 78 Kit tests pass. Today shows a Goal reached card with Switch to Maintain, Set a new goal and Keep going.
+P15: 89 Kit tests and 27 app tests pass, app builds with zero code warnings. Training types, split templates and 10 sample exercises are in the Kit. Nothing new on screen yet.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -50,6 +50,7 @@ P14: app builds with zero code warnings, 27 app tests and 78 Kit tests pass. Tod
   - Fixed: the goal editor compared a new goal weight with the starting weight. It now uses today's weight. Other answers still use the starting weight, so they stay editable after the goal is passed.
   - Fixed: the progress chart now grows past the planned weeks, so someone who keeps going still sees today.
   - Training rules and types are in plan 2.8. P19 is split into P19 [Claude] storage, P19b Train tab and P19c workout logger.
+- 2026-12-16 P15: Training types live in `NuMacroKit/Sources/NuMacroKit/Training/`. The fallback muscles are code (`MovementPattern.fallbackMuscles`), shared by the coverage check and the P17 builder. Added one catalog rule: anything doable with no equipment is also listed for home and gym, so the equipment filter never hides it. Bands count as home equipment, as onboarding says.
 
 ## Known issues
 - Losing fat without a goal weight has no stop at a healthy weight yet (only the calorie floor). Worth deciding in the P20 review.

@@ -145,7 +145,7 @@ Changing the goal restarts the plan: `startDate` = today, `startWeightKg` = curr
 | ProfileRecord | `profileJSON: Data` (encoded UserProfile), `termsVersion: String`, `termsAcceptedAt: Date`, `createdAt: Date`, `updatedAt: Date` |
 | WeightRecord | `date: Date`, `kg: Double`, `source: String` (WeightSource raw), `healthKitUUID: String?` (unique when set) |
 | AdjustmentRecord | `weekIndex: Int` (unique), `offsetKcal: Int`, `reason: String`, `createdAt: Date` |
-Later milestones add their own models in their planning phase (workouts and sets in P15, food entries in P21, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
+Later milestones add their own models in their planning phase (workouts and swaps in P19, food entries in P21, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
 
 **App layer (built in P08).** `AppModel` (`Sources/App/AppModel.swift`) is the only place that reads or writes SwiftData, Apple Health and the weekly check. Screens get it with `@Environment(AppModel.self)` and never use `@Query`, `ModelContext` or HealthKit.
 | Need | Use on `AppModel` |
@@ -171,9 +171,9 @@ Previews use `PreviewData.model()`. Tests use `Tests/FakeHealth.swift`.
 **Types** (`NuMacroKit/Sources/NuMacroKit/Training/`)
 - `MuscleGroup`: chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, core.
 - `MovementPattern`, in this order: squat, hinge, lunge, horizontalPush, inclinePush, verticalPush, horizontalPull, verticalPull, hipThrust, kneeExtension, kneeFlexion, chestFly, lateralRaise, rearDelt, elbowFlexion, elbowExtension, calfRaise, coreBrace, coreFlexion.
-- `LoadType`: barbell, dumbbell, machine, cable, band, bodyweight. Load step in kg: barbell 2.5, dumbbell 2, machine 5, cable 2.5, band and bodyweight 0 (reps only). A dumbbell load is the weight of one dumbbell.
-- `Exercise`: `id` (kebab-case), `name`, `pattern`, `primary: MuscleGroup`, `secondary: [MuscleGroup]`, `loadType`, `equipment: [Equipment]` (every setting where it can be done), `minExperience: Experience`, `isCompound`, `isHeavy` (big barbell or spine-loaded lift), `isHighImpact`, `isTimed` (reps are seconds), `avoidFor: [Injury]`, `startLoadFactor: Double` (beginner start load / body weight, 0 for bodyweight and band), `priority: Int` (1 best default, 3 least common), `cue`.
-- `Prescription`: `sets`, `minReps`, `maxReps`, `targetRIR`, `restSeconds`. `PlannedExercise`: `exerciseID`, `prescription`. `ProgramDay`: `index`, `kind: DayKind`, `exercises`. `Program`: `split: Split`, `days`.
+- `LoadType`: barbell, dumbbell, machine, cable, band, bodyweight. Load step in kg: barbell 2.5, dumbbell 2, machine 5, cable 2.5, band and bodyweight 0 (reps only), read from `LoadType.stepKg`. A dumbbell load is the weight of one dumbbell.
+- `Exercise`: `id` (kebab-case), `name`, `pattern`, `primary: MuscleGroup`, `secondary: [MuscleGroup]`, `loadType`, `equipment: [Equipment]` (every setting where it can be done; home dumbbells includes bands), `minExperience: Experience`, `isCompound`, `isHeavy` (big barbell or spine-loaded lift), `isHighImpact`, `isTimed` (reps are seconds), `avoidFor: [Injury]`, `startLoadFactor: Double` (beginner start load / body weight, 0 for bodyweight and band), `priority: Int` (1 best default, 3 least common), `cue`.
+- `Prescription`: `sets`, `minReps`, `maxReps`, `targetRIR`, `restSeconds`. `PlannedExercise`: `exerciseID`, `prescription`. `ProgramDay`: `index`, `kind: DayKind`, `exercises`. `Program`: `split: Split`, `days`. `Split`: fullBody, upperLower, pushPullLegs, pushPullLegsUpperLower, fullBodyUpperLower. `SplitTemplate.choose(goal:experience:days:)` returns the `split` and its `days: [DayKind]`; `DayKind.slots` holds the day templates below.
 - `SetTarget`: `loadKg: Double?` (nil = no load), `reps`, `sets`. `LoggedSet`: `loadKg: Double?`, `reps`. `LoggedExercise`: `exerciseID`, `date`, `minReps`, `maxReps`, `sets: [LoggedSet]`, `rir: Int?`, `isDeload`. `PersonalRecord`: `exerciseID`, `kind` (estimatedMax, reps), `value`, `previous`.
 
 **Split by days** (more than 6 training days still gives 6 workouts)
@@ -216,7 +216,7 @@ Strength uses the same splits with the strength prescription. The 5-day body-par
 | knee | jumps, deep squats, lunges, leg extensions |
 | ankle | jumps, standing calf raises, walking lunges |
 
-**Ranking** within a pattern: `priority`, then `id`. **Building a day:** slots = session minutes / 10 rounded down, 3 to 8 (the doctor's session limit wins). For each slot take the best allowed exercise not already used that day; when the same pattern comes up again later in the week, take the next best one, and go back to the best when they run out. If a pattern has nothing left, take the best unused allowed exercise with the same primary muscle (push patterns: chest, then shoulders; pull: back; squat, lunge, kneeExtension: quads; hinge, kneeFlexion: hamstrings, then glutes; hipThrust: glutes), else skip the slot.
+**Ranking** within a pattern: `priority`, then `id`. **Building a day:** slots = session minutes / 10 rounded down, 3 to 8 (the doctor's session limit wins). For each slot take the best allowed exercise not already used that day; when the same pattern comes up again later in the week, take the next best one, and go back to the best when they run out. If a pattern has nothing left, take the best unused allowed exercise with the same primary muscle (push patterns: chest, then shoulders; pull: back; squat, lunge, kneeExtension: quads; hinge, kneeFlexion: hamstrings, then glutes; hipThrust: glutes; chestFly: chest; lateralRaise, rearDelt: shoulders; elbowFlexion: biceps; elbowExtension: triceps; calfRaise: calves; core patterns: core), else skip the slot. This list is `MovementPattern.fallbackMuscles`: use up the first muscle before trying the next.
 
 **Prescription**
 | | Sets | Reps | RIR | Rest |
@@ -244,7 +244,7 @@ Loads round to the nearest load step, halves up, and never go under one step. Wi
 
 **Records:** estimated max = load x (1 + reps / 30), only for 1 to 12 reps with a load. Bodyweight exercises compare the most reps in one set. Only a value above every earlier session counts, and the first session of an exercise never does.
 
-**Catalog rules** (`problems`): unique ids; known `cue` and `name` not empty, no em-dash; `equipment` not empty; `startLoadFactor` from 0 to 1.5, and 0 exactly when the load step is 0; `bodyweight` in `equipment` only when the load type is bodyweight; `primary` not in `secondary`; `priority` 1 to 3. **Coverage** (`coverageProblems`): at least 4 exercises per pattern for a full gym and 2 for home dumbbells; for bodyweight only, at least 2 in every pattern except kneeExtension, chestFly, lateralRaise, elbowFlexion and verticalPull, where the fallback covers it; at least 1 beginner exercise per pattern in a full gym for each single injury, or an allowed fallback.
+**Catalog rules** (`problems`): unique kebab-case ids; `cue` and `name` not empty, no em-dash; `equipment` not empty; `startLoadFactor` from 0 to 1.5, and 0 exactly when the load step is 0; `bodyweight` in `equipment` only when the load type is bodyweight; an exercise that lists `bodyweight` also lists `homeDumbbells`, and one that lists `homeDumbbells` also lists `fullGym`; `primary` not in `secondary`; `priority` 1 to 3. **Coverage** (`coverageProblems`): at least 4 exercises per pattern for a full gym and 2 for home dumbbells; for bodyweight only, at least 2 in every pattern except kneeExtension, chestFly, lateralRaise, elbowFlexion and verticalPull, which may use the fallback or skip the slot; at least 1 beginner exercise per pattern in a full gym for each single injury, or an allowed fallback.
 
 **App layer** (P19). `WorkoutRecord`: `id: UUID` (unique), `startedAt`, `finishedAt: Date?`, `dayIndex: Int`, `payload: Data` (encoded planned exercises and `[LoggedExercise]`), `healthKitUUID: String?`. `SwapRecord`: `exerciseID: String` (unique), `replacementID: String`.
 | Need | Use on `AppModel` |
@@ -415,7 +415,7 @@ Kal's request (2026-12-17): he wants to correct any onboarding answer later (his
 ### Milestone 3: Training
 Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 
-#### [ ] P15 [Claude] Training types, split templates and exercise schema
+#### [x] P15 [Claude] Training types, split templates and exercise schema
 - Files: `NuMacroKit/Package.swift` (add `resources: [.process("Resources")]` to the target), `NuMacroKit/Sources/NuMacroKit/Training/TrainingEnums.swift`, `Exercise.swift`, `ExerciseCatalog.swift`, `SplitTemplate.swift`, `Program.swift`, `NuMacroKit/Sources/NuMacroKit/Resources/exercises.json`, `NuMacroKit/Tests/NuMacroKitTests/ExerciseCatalogTests.swift`, `SplitTemplateTests.swift`, `state/plan.md`.
 - Steps:
   1. Write every type in 2.8 as `public`, `Codable`, `Sendable`, `Equatable`, with public inits.
@@ -427,14 +427,14 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 
 #### [ ] P16 [DeepSeek] Fill the exercise catalog to 150
 - Files: `NuMacroKit/Sources/NuMacroKit/Resources/exercises.json`, `NuMacroKit/Tests/NuMacroKitTests/ExerciseCatalogTests.swift`.
-- Steps: 1) Copy the shape of the 10 sample entries exactly and keep those entries. 2) Add entries pattern by pattern, in the order of `MovementPattern`, until there are at least 150 and `coverageProblems` is empty. 3) Use common gym names. One cue per exercise: one plain sentence, no em-dash, following `context/05-coaching-voice.md`. 4) Fill `avoidFor` from the 2.8 injury table; when unsure, include the injury. 5) Add tests: 150 or more entries, `problems` empty, `coverageProblems` empty.
+- Steps: 1) Copy the shape of the 10 sample entries exactly and keep those entries. 2) Add entries pattern by pattern, in the order of `MovementPattern`, until there are at least 150 and `coverageProblems` is empty. 3) Use common gym names. One cue per exercise: one plain sentence, no em-dash, following `context/05-coaching-voice.md`. 4) Fill `avoidFor` from the 2.8 injury table; when unsure, include the injury. Include safe choices for each injury in the home and bodyweight settings too (for example, no-equipment push and triceps moves that don't load the wrist), because P17 needs at least 2 exercises on every day for every injury and setting. 5) Add tests: 150 or more entries, `problems` empty, `coverageProblems` empty.
 - Done when: all Kit tests pass.
 
 #### [ ] P17 [DeepSeek] Program builder
-- Files: `NuMacroKit/Sources/NuMacroKit/Training/ProgramBuilder.swift`, `ExerciseFilter.swift`, `NuMacroKit/Tests/NuMacroKitTests/ProgramBuilderTests.swift`.
+- Files: `NuMacroKit/Sources/NuMacroKit/Training/ProgramBuilder.swift`, `ExerciseFilter.swift`, `NuMacroKit/Tests/NuMacroKitTests/ProgramBuilderTests.swift`, and `NuMacroKit/Sources/NuMacroKit/Resources/exercises.json` only to add a safe exercise when the last test in step 4 finds a gap.
 - Steps:
   1. `ExerciseFilter.allowed(_ catalog: [Exercise], for profile: UserProfile) -> [Exercise]` applies 2.8 "Filter", in order.
-  2. `ProgramBuilder.make(profile: UserProfile, catalog: [Exercise], swaps: [String: String] = [:]) -> Program` follows 2.8 "Building a day". `swaps` maps an exercise id to the id the user chose; ignore a swap whose new exercise isn't allowed.
+  2. `ProgramBuilder.make(profile: UserProfile, catalog: [Exercise], swaps: [String: String] = [:]) -> Program` follows 2.8 "Building a day", using `SplitTemplate.choose`, `DayKind.slots` and `MovementPattern.fallbackMuscles` from P15. `swaps` maps an exercise id to the id the user chose; ignore a swap whose new exercise isn't allowed.
   3. `ProgramBuilder.alternatives(to: Exercise, profile:, catalog:) -> [Exercise]`: allowed, same pattern, not the same id, sorted by 2.8 "Ranking", first 5.
   4. Tests: same input twice gives an equal program; 4 days, beginner, build muscle gives Upper/Lower with 4 days; 60 minutes gives 6 exercises and 30 minutes gives 3; a doctor limit of 30 minutes wins over 60; with a shoulder injury no exercise has `shoulder` in `avoidFor`; bodyweight only never returns an exercise that needs more; `avoidHeavyLifting` removes every `isHeavy` exercise; no exercise appears twice in one day; a swap is used, and an unsafe swap is ignored; every injury alone, with every equipment level and 1 to 7 days, gives at least 2 exercises on every day.
 - Done when: all Kit tests pass.
@@ -451,7 +451,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 #### [ ] P19 [Claude] Save workouts and connect training to AppModel
 - Files: `Sources/Store/WorkoutRecord.swift`, `SwapRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+Training.swift`, `AppModel.swift`, `Tests/TrainingModelTests.swift`.
 - Steps: build the two models and every `AppModel` call in 2.8 "App layer". An unfinished workout is saved after every set, so closing the app loses nothing. `deleteAllData` also deletes workouts and swaps. A goal change keeps both. Check that a database saved before this phase still opens.
-- Tests: an unfinished workout survives a relaunch; finishing moves `nextDayIndex` on by one and wraps around; discarding deletes it; a swap survives a relaunch; delete all data clears both models.
+- Tests: an unfinished workout survives a relaunch; finishing moves `nextWorkoutDay` on by one and wraps around; discarding deletes it; a swap survives a relaunch; delete all data clears both models.
 - Done when: app and Kit tests pass and the app builds with zero warnings.
 
 #### [ ] P19b [DeepSeek] Train tab and Today's workout

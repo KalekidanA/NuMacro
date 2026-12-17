@@ -9,7 +9,11 @@ let package = Package(
         .library(name: "NuMacroKit", targets: ["NuMacroKit"])
     ],
     targets: [
-        .target(name: "NuMacroKit", path: "Sources/NuMacroKit"),
+        .target(
+            name: "NuMacroKit",
+            path: "Sources/NuMacroKit",
+            resources: [.process("Resources")]
+        ),
         .testTarget(name: "NuMacroKitTests", dependencies: ["NuMacroKit"], path: "Tests/NuMacroKitTests")
     ]
 )
