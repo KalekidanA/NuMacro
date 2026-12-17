@@ -673,13 +673,13 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: after a full week the card shows, opens, and is gone after Continue.
 
 ### Milestone 5: Meal ideas, groceries and tips
-- [ ] P26 [Claude] Review Milestone 4, plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests. (STOP: phone test first)
+- [ ] P26 [Claude] (STOP: phone test first) Review Milestone 4, plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests.
 - [ ] P27 [DeepSeek] Meal ideas data (simple recipes JSON) + Eat > Plan screen with swaps.
 - [ ] P28 [DeepSeek] Grocery list and prep plan + screens.
 - [ ] P29 [DeepSeek] Tips engine rules + tests.
 
 ### Milestone 6: Scans, documents and doctor guidance
-- [ ] P30 [Claude] Document import: PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration. (STOP: phone test first)
+- [ ] P30 [Claude] (STOP: phone test first) Document import: PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration.
 - [ ] P31 [DeepSeek] Doctor limits wired into targets, foods and exercise filters + tests.
 
 ### Milestone 7: Events, learning, reminders and launch prep

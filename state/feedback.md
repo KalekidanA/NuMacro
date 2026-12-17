@@ -7,6 +7,7 @@ Example: `- [ ] Today screen: protein ring label is cut off at large text. Wrap 
 Add "build now" to an idea if you want it done now instead of saved for later.
 
 ## Open
+- [ ] P26 is waiting for Kal's Milestone 4 phone test (2026-12-17). Check the unticked items in `state/phone-tests.md`, write anything wrong here, tick this line, then run `caffeinate -i ./scripts/autobuild.sh --go`. P26 has not been started. The autobuild skipped this stop by mistake: it cuts phase titles to 120 characters, which dropped the STOP mark at the end of P26 (P30 had the same problem). The mark now comes first in both titles.
 
 ## Done
 - [x] Settings (build now): let me correct every onboarding answer later, not just name, goal, pace and goal weight. Bulk calories read 2,370 because daily activity was too low and couldn't be changed. (built in P13c; phone checks are in `state/phone-tests.md`)
