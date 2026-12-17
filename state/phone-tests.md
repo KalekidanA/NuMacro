@@ -48,3 +48,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P13c: Settings > Your answers > Training: change daily activity and save. The calorie note shows old and new values, Today's Calories tile matches, and Day X doesn't change.
 - [ ] P13c: Edit Training, Limits and Food and reopen them: the new answers stay.
 - [ ] P13c: Settings > Your answers > Goal: change the goal and save. The confirmation "Changing your goal starts a new plan from today." shows, then Today shows Day 1.
+- [ ] P14: Settings > Your answers > Goal: set a goal weight just past your trend weight (for Build muscle, a little above), then log weigh-ins on Today until the trend passes it. It needs weigh-ins on 3 different days since the plan started. Today shows "Goal reached" with your numbers.
+- [ ] P14: Tap Keep going: the note goes away, and Day X and calories stay the same. It stays away after a relaunch.
+- [ ] P14: On the note, tap Set a new goal: the Goal screen opens. A goal weight on the wrong side of today's weight is refused; a good one saves and the note goes away.
+- [ ] P14: On the note, tap Switch to Maintain: Today shows Maintain, Day 1 and the calories the note promised.

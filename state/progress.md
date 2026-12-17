@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) complete. Milestone 2: P01 through P13c done. P01 to P13, P13b and the hero, chart and choice card fixes phone-tested by Kal (all good). P13c waits for Kal's phone test.
+Milestone 1 (logic core) complete. Milestone 2 complete (P08 to P14). P01 to P13, P13b and the hero, chart and choice card fixes phone-tested by Kal (all good). P13c and P14 wait for Kal's phone test.
 
 ## Next
-Phone test P13c on the iPhone (`state/phone-tests.md`), then P14 [Claude] Milestone 2 review and plan Milestone 3: run `claude`.
+P15 [Claude] Training types, split templates and exercise schema: run `claude`. Phone tests for P13c and P14 are in `state/phone-tests.md`.
 
 ## Last build
-P13c: app builds with zero code warnings, 23 app tests and 70 Kit tests pass. Every onboarding answer except the agreement can be edited in Settings > Your answers, with a calorie note after a save and a confirmation before a goal change.
+P14: app builds with zero code warnings, 27 app tests and 78 Kit tests pass. Today shows a Goal reached card with Switch to Maintain, Set a new goal and Keep going.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -45,8 +45,15 @@ P13c: app builds with zero code warnings, 23 app tests and 70 Kit tests pass. Ev
 - 2026-12-17: Goal reached: Today offers Maintain with one tap (or a new goal, or keep going). Nothing switches on its own. Built in P14.
 - 2026-12-17: Every onboarding answer (except the agreement) can be edited in Settings > Your answers. Weight still comes only from weigh-ins. Only a goal change restarts the plan. Built in P13c.
 - 2026-12-17 P13c: `OnboardingDraft.init(profile:)` fills the draft from a saved profile in its units; `applying(to:)` keeps the old `startDate`, `startWeightKg`, `eventDate` and `proteinPerKg` and shares the profile mapping with `makeProfile`. `EditAnswersView` reuses the onboarding step views (About you hides weight). Settings > Your answers lists the six steps with summaries; the old `ProfileEditView` is gone.
+- 2026-12-16 P14 review:
+  - Goal reached is decided by `GoalReached` in the Kit: trend weight at or past the goal weight, with weigh-ins on 3 days since the plan started. Keep going is saved as `UserProfile.keptGoingPastKg`, for that goal weight only, and isn't offered below a healthy weight (BMI 18.5).
+  - Fixed: the goal editor compared a new goal weight with the starting weight. It now uses today's weight. Other answers still use the starting weight, so they stay editable after the goal is passed.
+  - Fixed: the progress chart now grows past the planned weeks, so someone who keeps going still sees today.
+  - Training rules and types are in plan 2.8. P19 is split into P19 [Claude] storage, P19b Train tab and P19c workout logger.
 
 ## Known issues
+- Losing fat without a goal weight has no stop at a healthy weight yet (only the calorie floor). Worth deciding in the P20 review.
+- A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
 - The app icon is still empty. It's needed before TestFlight.
 - The "no change" line is flat for now. Using the pre-app Health trend (plan 2.4) needs a sensible cap first, or a short trend gets stretched over a year.

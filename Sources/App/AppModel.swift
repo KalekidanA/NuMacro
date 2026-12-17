@@ -73,6 +73,25 @@ final class AppModel {
         )
     }
 
+    /// Set once trend weight reaches the goal weight, until the user picks what comes next.
+    func goalReached(on today: Date = .now) -> GoalReached? {
+        guard let profile else { return nil }
+        return GoalReached.check(profile: profile, samples: samples, today: today, calendar: calendar)
+    }
+
+    /// Daily targets if the user switched to Maintain today.
+    func maintainTargets(on today: Date = .now) -> Targets? {
+        guard let maintaining = maintainingProfile, let currentWeightKg else { return nil }
+        return Targets.make(profile: maintaining, weightKg: currentWeightKg, on: today, calendar: calendar)
+    }
+
+    private var maintainingProfile: UserProfile? {
+        guard var edited = profile else { return nil }
+        edited.goal = .maintain
+        edited.targetWeightKg = nil
+        return edited
+    }
+
     // MARK: Profile
 
     /// Saves the first profile, after the user accepted the Terms.
@@ -92,11 +111,25 @@ final class AppModel {
         if restarts {
             updated.startDate = now
             updated.startWeightKg = currentWeightKg ?? edited.startWeightKg
+            updated.keptGoingPastKg = nil
         }
         try commit {
             if restarts { try context.delete(model: AdjustmentRecord.self) }
             try record.update(updated, now: now)
         }
+    }
+
+    /// Holds the current weight from today. Like any goal change, this restarts the plan.
+    func switchToMaintain(now: Date = .now) throws {
+        guard let maintaining = maintainingProfile else { return }
+        try updateProfile(maintaining, now: now)
+    }
+
+    /// Keeps the plan as it is and stops announcing this goal weight.
+    func keepGoingPastGoal(now: Date = .now) throws {
+        guard var edited = profile else { return }
+        edited.keptGoingPastKg = edited.targetWeightKg
+        try updateProfile(edited, now: now)
     }
 
     // MARK: Weigh-ins

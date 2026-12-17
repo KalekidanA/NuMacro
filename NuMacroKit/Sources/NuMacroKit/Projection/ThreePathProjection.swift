@@ -64,9 +64,12 @@ public enum ThreePathProjection {
         }
         let observed = RateOfChange.observed(samples: planSamples, calendar: calendar)
         let planned = targets.plannedKgPerWeek
+        // Someone who keeps going past the planned weeks still sees today on the chart.
+        let elapsedDays = calendar.dateComponents([.day], from: start, to: end).day ?? 0
+        let elapsedWeeks = (max(elapsedDays, 0) + 6) / 7
         return project(
             startWeightKg: profile.startWeightKg,
-            weeks: horizonWeeks(profile: profile, plannedKgPerWeek: planned, calendar: calendar),
+            weeks: max(elapsedWeeks, horizonWeeks(profile: profile, plannedKgPerWeek: planned, calendar: calendar)),
             targetKgPerWeek: planned,
             adherence: adherence,
             observedKgPerWeek: observed?.kgPerWeek,

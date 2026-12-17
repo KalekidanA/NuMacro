@@ -134,6 +134,7 @@ Every main progress chart (weight or body composition toward the goal, and key s
 | Daily targets | `Targets.make(profile:weightKg:offsetKcal:on:calendar:)`, offset = newest AdjustmentRecord's `offsetKcal`, else 0 |
 | Weekly check | `WeeklyCheck.run(profile:samples:currentOffsetKcal:lastAdjustedWeekIndex:today:calendar:)`. Save an AdjustmentRecord (week from `WeeklyCheck.weekIndex`) only when `reason.completesWeek` is true, and always save the returned offset |
 | Progress chart | `ThreePathProjection.make(profile:samples:targets:today:calendar:)`, adherence left out until it's tracked (P25) |
+| Goal weight reached | `GoalReached.check(profile:samples:today:calendar:)` |
 | Height in feet | `UnitConverter.cmToFeetAndWholeInches(_:)` |
 
 Changing the goal restarts the plan: `startDate` = today, `startWeightKg` = current weight, delete all AdjustmentRecords (their week numbers belong to the old start date).
@@ -159,11 +160,104 @@ Later milestones add their own models in their planning phase (workouts and sets
 | Weekly check (saves by itself) | `runWeeklyCheck()` |
 | Connect Apple Health, status | `connectHealth()`, `healthStatus` |
 | Pre-fill from Health | `health.snapshot()` (any field can be nil), `health.dailyActivity(days:today:calendar:)` |
+| Goal weight reached (nil until then) | `goalReached(on:)`, then `switchToMaintain()`, the goal editor, or `keepGoingPastGoal()` |
 | Delete everything | `deleteAllData()` |
 
 Previews use `PreviewData.model()`. Tests use `Tests/FakeHealth.swift`.
 
 **Theme tokens** (`Sources/DesignSystem/Theme.swift`, built in P09), names exactly: colors `background, surface, surfaceBorder, track, textPrimary, textSecondary, accent, accentText, positive, heroOverlay`; spacing `xs 4, s 8, m 12, l 16, xl 20, xxl 28`; radius `card 16, cardLarge 18, sheet 28, capsule`.
+
+### 2.8 Training design (set in P14, implemented in P15 to P20)
+**Types** (`NuMacroKit/Sources/NuMacroKit/Training/`)
+- `MuscleGroup`: chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, core.
+- `MovementPattern`, in this order: squat, hinge, lunge, horizontalPush, inclinePush, verticalPush, horizontalPull, verticalPull, hipThrust, kneeExtension, kneeFlexion, chestFly, lateralRaise, rearDelt, elbowFlexion, elbowExtension, calfRaise, coreBrace, coreFlexion.
+- `LoadType`: barbell, dumbbell, machine, cable, band, bodyweight. Load step in kg: barbell 2.5, dumbbell 2, machine 5, cable 2.5, band and bodyweight 0 (reps only). A dumbbell load is the weight of one dumbbell.
+- `Exercise`: `id` (kebab-case), `name`, `pattern`, `primary: MuscleGroup`, `secondary: [MuscleGroup]`, `loadType`, `equipment: [Equipment]` (every setting where it can be done), `minExperience: Experience`, `isCompound`, `isHeavy` (big barbell or spine-loaded lift), `isHighImpact`, `isTimed` (reps are seconds), `avoidFor: [Injury]`, `startLoadFactor: Double` (beginner start load / body weight, 0 for bodyweight and band), `priority: Int` (1 best default, 3 least common), `cue`.
+- `Prescription`: `sets`, `minReps`, `maxReps`, `targetRIR`, `restSeconds`. `PlannedExercise`: `exerciseID`, `prescription`. `ProgramDay`: `index`, `kind: DayKind`, `exercises`. `Program`: `split: Split`, `days`.
+- `SetTarget`: `loadKg: Double?` (nil = no load), `reps`, `sets`. `LoggedSet`: `loadKg: Double?`, `reps`. `LoggedExercise`: `exerciseID`, `date`, `minReps`, `maxReps`, `sets: [LoggedSet]`, `rir: Int?`, `isDeload`. `PersonalRecord`: `exerciseID`, `kind` (estimatedMax, reps), `value`, `previous`.
+
+**Split by days** (more than 6 training days still gives 6 workouts)
+| Days | Split |
+|---|---|
+| 1 | Full Body A |
+| 2 | Full Body A, B |
+| 3 | Full Body A, B, C. Experienced with Build muscle: Push, Pull, Legs |
+| 4 | Upper A, Lower A, Upper B, Lower B |
+| 5 | Push, Pull, Legs, Upper A, Lower A. Beginners: Full Body A, Upper A, Lower A, Upper B, Lower B |
+| 6, 7 | Push, Pull, Legs, twice |
+
+Strength uses the same splits with the strength prescription. The 5-day body-part split, Beginner linear and the 70-day lean bulk stay in "Later".
+
+**Day templates** (slots in priority order; short sessions drop slots from the end)
+| Day | Slots |
+|---|---|
+| Full Body A | squat, horizontalPush, horizontalPull, hinge, lateralRaise, coreBrace, elbowFlexion, calfRaise |
+| Full Body B | hinge, verticalPush, verticalPull, lunge, chestFly, coreFlexion, elbowExtension, rearDelt |
+| Full Body C | lunge, inclinePush, horizontalPull, hipThrust, lateralRaise, coreBrace, elbowFlexion, elbowExtension |
+| Upper A | horizontalPush, horizontalPull, verticalPush, verticalPull, elbowFlexion, elbowExtension, lateralRaise, rearDelt |
+| Upper B | verticalPull, inclinePush, horizontalPull, lateralRaise, elbowExtension, elbowFlexion, chestFly, rearDelt |
+| Lower A | squat, hinge, lunge, kneeFlexion, calfRaise, coreBrace, kneeExtension, hipThrust |
+| Lower B | hinge, squat, hipThrust, kneeExtension, calfRaise, coreFlexion, kneeFlexion, lunge |
+| Push | horizontalPush, verticalPush, inclinePush, lateralRaise, elbowExtension, chestFly, coreBrace, lateralRaise |
+| Pull | verticalPull, horizontalPull, rearDelt, elbowFlexion, horizontalPull, elbowFlexion, coreFlexion, verticalPull |
+| Legs | squat, hinge, lunge, kneeFlexion, calfRaise, kneeExtension, hipThrust, coreBrace |
+
+**Filter**, in order: equipment includes the user's; `minExperience` is at or below theirs (beginner < returning < experienced); no shared injury in `avoidFor`; `avoidHeavyLifting` removes `isHeavy`; `avoidHighImpact` removes `isHighImpact`.
+
+**Injury table** (least that `avoidFor` must contain)
+| Injury | Patterns or exercises |
+|---|---|
+| shoulder | barbell overhead press, dips, upright row, behind-the-neck moves, flat barbell bench |
+| elbow | skull crushers, dips, close-grip bench, heavy barbell curls |
+| wrist | barbell curls, floor push-ups, front squats, hand planks |
+| neck | barbell back squat, shrugs, barbell overhead press, sit-ups |
+| lowerBack | barbell deadlifts and rows, good mornings, barbell back squat, sit-ups |
+| hip | deep barbell squats, sumo deadlift, jumping lunges |
+| knee | jumps, deep squats, lunges, leg extensions |
+| ankle | jumps, standing calf raises, walking lunges |
+
+**Ranking** within a pattern: `priority`, then `id`. **Building a day:** slots = session minutes / 10 rounded down, 3 to 8 (the doctor's session limit wins). For each slot take the best allowed exercise not already used that day; when the same pattern comes up again later in the week, take the next best one, and go back to the best when they run out. If a pattern has nothing left, take the best unused allowed exercise with the same primary muscle (push patterns: chest, then shoulders; pull: back; squat, lunge, kneeExtension: quads; hinge, kneeFlexion: hamstrings, then glutes; hipThrust: glutes), else skip the slot.
+
+**Prescription**
+| | Sets | Reps | RIR | Rest |
+|---|---|---|---|---|
+| Compound, Build muscle / Recomp / Maintain / Lose fat | 3 | 6 to 10 | 2 | 120 s |
+| Compound, Get stronger | 4 | 3 to 6 | 2 | 180 s |
+| Not compound | 3 | 10 to 15 | 2 | 75 s |
+| Bodyweight and band, not timed | 3 | 8 to 20 | 2 | 90 s |
+| Timed | 3 | 20 to 60 s | none | 60 s |
+
+The first matching row from the bottom wins. Beginners do 1 set less of every row in their first 14 days. Lose fat with the Faster pace, or an experienced lifter losing fat, does 1 set less of non-compound exercises. Never under 2 sets.
+
+**Progression** (the first matching line wins)
+1. No history: load = body weight x `startLoadFactor` (x 1.0 beginner, 1.25 returning, 1.5 experienced), `minReps`.
+2. Deload: last normal load x 0.9, `minReps`, 1 set less.
+3. Last session 7 or more days ago: last load x 0.9, `minReps`. After 28 or more days: x 0.8.
+4. Every set at or over `maxReps`, and RIR is nil or 1 or more: load + one step, `minReps`.
+5. Any set under `minReps` in each of the last two normal sessions: load x 0.9, `minReps`.
+6. Any set under `minReps` in the last session: same load, `minReps`.
+7. Otherwise: same load, lowest reps of the last session + 1, at most `maxReps`.
+
+Loads round to the nearest load step, halves up, and never go under one step. Without a load, lines 2, 3 and 5 only reset the reps and line 4 stays at `maxReps`. Timed exercises add 5 seconds instead of 1 rep. Deload sessions don't count as history for lines 3 to 7, except that their date counts for line 3.
+
+**Deload:** one deload week after every 5 training weeks. Training weeks are calendar weeks with at least one finished workout since the last deload week, or since the last gap of 7 or more days without one, which already was a rest.
+
+**Records:** estimated max = load x (1 + reps / 30), only for 1 to 12 reps with a load. Bodyweight exercises compare the most reps in one set. Only a value above every earlier session counts, and the first session of an exercise never does.
+
+**Catalog rules** (`problems`): unique ids; known `cue` and `name` not empty, no em-dash; `equipment` not empty; `startLoadFactor` from 0 to 1.5, and 0 exactly when the load step is 0; `bodyweight` in `equipment` only when the load type is bodyweight; `primary` not in `secondary`; `priority` 1 to 3. **Coverage** (`coverageProblems`): at least 4 exercises per pattern for a full gym and 2 for home dumbbells; for bodyweight only, at least 2 in every pattern except kneeExtension, chestFly, lateralRaise, elbowFlexion and verticalPull, where the fallback covers it; at least 1 beginner exercise per pattern in a full gym for each single injury, or an allowed fallback.
+
+**App layer** (P19). `WorkoutRecord`: `id: UUID` (unique), `startedAt`, `finishedAt: Date?`, `dayIndex: Int`, `payload: Data` (encoded planned exercises and `[LoggedExercise]`), `healthKitUUID: String?`. `SwapRecord`: `exerciseID: String` (unique), `replacementID: String`.
+| Need | Use on `AppModel` |
+|---|---|
+| Program (rebuilt from the profile and swaps, never stored) | `program` |
+| Next workout and its targets | `nextWorkoutDay`, `setTarget(for:on:)` |
+| Unfinished and finished workouts | `activeWorkout`, `workouts` (oldest first) |
+| Start, save a set, discard | `startWorkout(now:)`, `logSet(_:exerciseID:)`, `setRIR(_:exerciseID:)`, `discardWorkout()` |
+| Finish (returns new records) | `finishWorkout(now:) -> [PersonalRecord]` |
+| Swap for good, or today only | `swapExercise(_:with:)`, `swapToday(_:with:)` |
+| Choices for a swap | `trainingAlternatives(to:)` |
+
+The next workout is the day after the last finished one, whatever the date, so a missed day never creates a backlog. If the number of days changes, use the index modulo the new count.
 
 ## 3. Screens
 - **Onboarding** (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
@@ -313,18 +407,79 @@ Kal's request (2026-12-17): he wants to correct any onboarding answer later (his
 - Tests: `init(profile:)` then `applying(to:)` without changes gives back the same profile (in metric and in imperial); changing lifestyle from sedentary to light raises `Targets.make` calories; start date and start weight are kept; a goal change still restarts the plan through `updateProfile`.
 - Done when: tests pass and the app builds with zero warnings. Phone tests (add to `state/phone-tests.md`): Settings > Your answers > About you: weight is hidden. Settings > Your answers > Training: change daily activity and save: the calorie note shows old and new values, Today's Calories tile matches, Day X doesn't change. Edit Training, Limits and Food and reopen them: the new answers stay. Change the goal: the confirmation shows, then Today shows Day 1.
 
-#### [ ] P14 [Claude] Milestone 2 review and plan Milestone 3 (STOP: phone test first)
+#### [x] P14 [Claude] Milestone 2 review and plan Milestone 3 (STOP: phone test first)
 - Read `state/feedback.md` from Kal's phone testing, fix architecture-level issues, build what happens when the goal weight is reached (Kal decided 2026-12-17: when trend weight reaches the goal weight, Today shows a short note that the goal is reached, using their own numbers and no hype, with one tap to switch to Maintain, plus the choice to set a new goal or keep going; nothing changes on its own), then rewrite Milestone 3 into explicit [DeepSeek] phases.
 
 ---
 
 ### Milestone 3: Training
-- [ ] P15 [Claude] Plan Milestone 3: exercise schema, split templates, progression and deload rules; write `exercises.json` schema with 10 sample entries; expand P16 to P20 into explicit steps.
-- [ ] P16 [DeepSeek] Fill `exercises.json` to 150 entries using the schema + validation test.
-- [ ] P17 [DeepSeek] ProgramBuilder + tests.
-- [ ] P18 [DeepSeek] Progression, deloads, personal records + tests.
-- [ ] P19 [DeepSeek] Train tab: program view, session logger, rest timer, exercise swap, "pick up where I left off".
-- [ ] P20 [Claude] Save workouts to Apple Health (add workouts to the Health permission request and to both usage sentences in `project.yml`); strength three-path projection; Milestone 3 review.
+Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
+
+#### [ ] P15 [Claude] Training types, split templates and exercise schema
+- Files: `NuMacroKit/Package.swift` (add `resources: [.process("Resources")]` to the target), `NuMacroKit/Sources/NuMacroKit/Training/TrainingEnums.swift`, `Exercise.swift`, `ExerciseCatalog.swift`, `SplitTemplate.swift`, `Program.swift`, `NuMacroKit/Sources/NuMacroKit/Resources/exercises.json`, `NuMacroKit/Tests/NuMacroKitTests/ExerciseCatalogTests.swift`, `SplitTemplateTests.swift`, `state/plan.md`.
+- Steps:
+  1. Write every type in 2.8 as `public`, `Codable`, `Sendable`, `Equatable`, with public inits.
+  2. `ExerciseCatalog.load() throws -> [Exercise]` decodes the bundled JSON, sorted by id. `ExerciseCatalog.problems(in:) -> [String]` returns one line per broken rule in 2.8 "Catalog rules"; coverage rules go in a separate `coverageProblems(in:)`, because 10 entries can't pass them.
+  3. Write 10 sample entries: one each for squat, hinge, horizontalPush, verticalPush, horizontalPull, verticalPull, lunge, lateralRaise, elbowFlexion, coreBrace, mixing all three equipment levels.
+  4. `SplitTemplate.choose(goal:experience:days:)` and the day templates from 2.8.
+  5. Check 2.8 against the working code. Correct 2.8 and P16 to P20 if a detail changed.
+- Done when: Kit tests pass (the 10 entries have no `problems`; every goal, experience and 1 to 7 days gives a split whose day count is `min(days, 6)`), and the app still builds.
+
+#### [ ] P16 [DeepSeek] Fill the exercise catalog to 150
+- Files: `NuMacroKit/Sources/NuMacroKit/Resources/exercises.json`, `NuMacroKit/Tests/NuMacroKitTests/ExerciseCatalogTests.swift`.
+- Steps: 1) Copy the shape of the 10 sample entries exactly and keep those entries. 2) Add entries pattern by pattern, in the order of `MovementPattern`, until there are at least 150 and `coverageProblems` is empty. 3) Use common gym names. One cue per exercise: one plain sentence, no em-dash, following `context/05-coaching-voice.md`. 4) Fill `avoidFor` from the 2.8 injury table; when unsure, include the injury. 5) Add tests: 150 or more entries, `problems` empty, `coverageProblems` empty.
+- Done when: all Kit tests pass.
+
+#### [ ] P17 [DeepSeek] Program builder
+- Files: `NuMacroKit/Sources/NuMacroKit/Training/ProgramBuilder.swift`, `ExerciseFilter.swift`, `NuMacroKit/Tests/NuMacroKitTests/ProgramBuilderTests.swift`.
+- Steps:
+  1. `ExerciseFilter.allowed(_ catalog: [Exercise], for profile: UserProfile) -> [Exercise]` applies 2.8 "Filter", in order.
+  2. `ProgramBuilder.make(profile: UserProfile, catalog: [Exercise], swaps: [String: String] = [:]) -> Program` follows 2.8 "Building a day". `swaps` maps an exercise id to the id the user chose; ignore a swap whose new exercise isn't allowed.
+  3. `ProgramBuilder.alternatives(to: Exercise, profile:, catalog:) -> [Exercise]`: allowed, same pattern, not the same id, sorted by 2.8 "Ranking", first 5.
+  4. Tests: same input twice gives an equal program; 4 days, beginner, build muscle gives Upper/Lower with 4 days; 60 minutes gives 6 exercises and 30 minutes gives 3; a doctor limit of 30 minutes wins over 60; with a shoulder injury no exercise has `shoulder` in `avoidFor`; bodyweight only never returns an exercise that needs more; `avoidHeavyLifting` removes every `isHeavy` exercise; no exercise appears twice in one day; a swap is used, and an unsafe swap is ignored; every injury alone, with every equipment level and 1 to 7 days, gives at least 2 exercises on every day.
+- Done when: all Kit tests pass.
+
+#### [ ] P18 [DeepSeek] Progression, deloads and personal records
+- Files: `NuMacroKit/Sources/NuMacroKit/Training/Progression.swift`, `Deload.swift`, `PersonalRecords.swift`, `NuMacroKit/Tests/NuMacroKitTests/ProgressionTests.swift`.
+- Steps:
+  1. `Progression.next(exercise:prescription:history:bodyWeightKg:today:isDeload:calendar:) -> SetTarget`, where `history` is `[LoggedExercise]` for that exercise, oldest first. Apply 2.8 "Progression" from top to bottom.
+  2. `Deload.isDeload(programStart:sessions:today:calendar:) -> Bool` follows 2.8 "Deload".
+  3. `PersonalRecords.estimatedOneRepMax(loadKg:reps:) -> Double?` and `PersonalRecords.new(in:previous:) -> [PersonalRecord]` follow 2.8 "Records".
+  4. Tests (exact): barbell 60 kg, range 6 to 10, sets 10/10/10 at 2 RIR gives 62.5 kg x 6. Sets 10/9/8 gives 60 kg x 9. Sets 5/5/4 once keeps 60 kg x 6. Two sessions in a row under 6 reps gives 55 kg x 6 (60 x 0.9 = 54, rounded to the nearest 2.5). Last session 8 days ago at 60 kg gives 55 kg (54 rounded). Deload at 60 kg gives 55 kg. 100 kg x 5 has an estimated max of 116.7 (1 decimal). 13 reps gives no estimate. The first ever session gives no records.
+- Done when: all Kit tests pass.
+
+#### [ ] P19 [Claude] Save workouts and connect training to AppModel
+- Files: `Sources/Store/WorkoutRecord.swift`, `SwapRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+Training.swift`, `AppModel.swift`, `Tests/TrainingModelTests.swift`.
+- Steps: build the two models and every `AppModel` call in 2.8 "App layer". An unfinished workout is saved after every set, so closing the app loses nothing. `deleteAllData` also deletes workouts and swaps. A goal change keeps both. Check that a database saved before this phase still opens.
+- Tests: an unfinished workout survives a relaunch; finishing moves `nextDayIndex` on by one and wraps around; discarding deletes it; a swap survives a relaunch; delete all data clears both models.
+- Done when: app and Kit tests pass and the app builds with zero warnings.
+
+#### [ ] P19b [DeepSeek] Train tab and Today's workout
+- Files: `Sources/Features/Train/TrainView.swift`, `WorkoutDayCard.swift`, `SwapExerciseSheet.swift`, `TrainingText.swift` (titles for splits, muscles and prescriptions), `Sources/App/RootView.swift`, `Sources/Features/Today/TodayView.swift`, `TodayViewModel.swift`, `Tests/TrainingTextTests.swift`.
+- Steps:
+  1. Add the Train tab between Today and Progress (`dumbbell` symbol).
+  2. Train: hero with the next workout's name and "Workout X of Y"; its exercises, each with sets x reps and the target load in the user's units; the other days of the week below, collapsed. Tapping an exercise opens the swap sheet (cue, `trainingAlternatives`, one tap to swap).
+  3. Primary button on Train: "Start workout", or "Continue workout" when `activeWorkout` exists. Until P19c, it calls `startWorkout()` and shows the active workout's exercise list in place, with a quiet "Discard workout" that asks first.
+  4. Today: after today's weigh-in, "Start workout" becomes the primary action, unless a workout was finished today or the goal-reached card shows. It switches to the Train tab. A finished workout shows a checkmark row like "Weighed in today".
+  5. After 7 or more days without a workout, one line on Train: "Picking up where you left off. Loads are a little lighter today." Never show a count of missed days.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: the Train tab shows a program that fits your days, equipment and injuries; swapping an exercise stays after a relaunch; changing training days in Settings changes the program.
+
+#### [ ] P19c [DeepSeek] Workout logger
+- Files: `Sources/Features/Train/WorkoutView.swift`, `WorkoutViewModel.swift`, `SetRow.swift`, `RestTimer.swift`, `WorkoutSummaryView.swift`, `TrainView.swift`, `Tests/WorkoutViewModelTests.swift`.
+- Steps:
+  1. `WorkoutView` opens full screen from Start or Continue. One exercise at a time, "Exercise X of Y" with a progress bar, rows of sets pre-filled from `SetTarget`. The primary button is "Log set". Load and reps can be changed with steppers or by typing. Bodyweight exercises show no load; timed ones show seconds.
+  2. After the last set of an exercise, ask once "How many more could you do?" with 0, 1, 2 and 3+ (saved as RIR 0 to 3). Skipping saves nil.
+  3. `RestTimer` stores an end date, not a countdown, so it stays right after the app was in the background. It starts after every logged set with the prescription's rest, with +30 s and Skip. Haptic at zero. No notifications in this phase.
+  4. "This hurts" in the exercise's menu offers `trainingAlternatives` for today only, with the line "Stop this exercise for today. Chest pain or dizziness means stop and get medical help."
+  5. Finish shows the summary: sets done, time, and new records from `finishWorkout()`, one calm line each with a haptic. Finishing early is fine and says what was done.
+  6. Loads are typed and shown in the user's units and saved in kg. In lb, show the target rounded to the nearest 5 lb for barbell and dumbbell.
+- Tests: logging a set moves to the next one and saves; leaving and coming back keeps every set; the timer is right after a 60-second jump of the injected clock; lb input is saved in kg.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: a full workout from start to summary; lock the phone during a rest and the timer is right when you come back; close the app mid-workout and continue; next time, loads follow what you logged.
+
+#### [ ] P20 [Claude] Workouts in Apple Health, strength projection and Milestone 3 review
+- Files: `project.yml` (both Health usage sentences), `Sources/Health/HealthProviding.swift`, `HealthService.swift`, `Sources/App/AppModel+Training.swift`, `NuMacroKit/Sources/NuMacroKit/Projection/StrengthProjection.swift`, `Sources/Features/Progress/`, tests.
+- Steps: 1) Save finished workouts to Apple Health as traditional strength training. People who connected earlier get asked once, at the end of their next workout. 2) Strength lines for the main lift of each big pattern, using 2.4 (adherence = finished workouts / planned workouts). 3) Pass the same adherence to the weight chart. 4) Review Milestone 3 and rewrite P21 if anything changed.
+- Done when: tests pass, the app builds with zero warnings, and the review notes are under Decisions in `state/progress.md`.
 
 ### Milestone 4: Food logging and adaptive targets
 - [ ] P21 [Claude] Plan Milestone 4: food database pipeline (USDA subset to SQLite), food log data model, expand P22 to P25. (STOP: phone test first)
@@ -355,6 +510,7 @@ Kal's request (2026-12-17): he wants to correct any onboarding answer later (his
 ---
 
 ## 5. Later (do not build yet)
+- More training programs: body-part split, beginner linear, 70-day lean bulk, and a program library to pick from
 - Plate photo calorie estimates (needs a cloud vision model and backend)
 - [Claude] Pricing (Free / Pro, similar to Novadia's model), StoreKit 2
 - Novadia sleep and wake data; recovery score from sleep, HRV and resting heart rate

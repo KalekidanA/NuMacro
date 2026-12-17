@@ -47,6 +47,8 @@ public struct UserProfile: Codable, Sendable, Equatable {
     public var goal: Goal
     public var pace: Pace
     public var targetWeightKg: Double?
+    /// The goal weight the user reached and chose to keep going past, so it isn't announced again.
+    public var keptGoingPastKg: Double?
     public var eventDate: Date?
     public var trainingDaysPerWeek: Int
     public var sessionMinutes: Int
@@ -74,6 +76,7 @@ public struct UserProfile: Codable, Sendable, Equatable {
         goal: Goal = .buildMuscle,
         pace: Pace = .standard,
         targetWeightKg: Double? = nil,
+        keptGoingPastKg: Double? = nil,
         eventDate: Date? = nil,
         trainingDaysPerWeek: Int = 4,
         sessionMinutes: Int = 60,
@@ -99,6 +102,7 @@ public struct UserProfile: Codable, Sendable, Equatable {
         self.goal = goal
         self.pace = pace
         self.targetWeightKg = targetWeightKg
+        self.keptGoingPastKg = keptGoingPastKg
         self.eventDate = eventDate
         self.trainingDaysPerWeek = trainingDaysPerWeek
         self.sessionMinutes = sessionMinutes
@@ -155,6 +159,7 @@ extension UserProfile {
             goal: try c.decodeIfPresent(Goal.self, forKey: .goal) ?? .buildMuscle,
             pace: try c.decodeIfPresent(Pace.self, forKey: .pace) ?? .standard,
             targetWeightKg: try c.decodeIfPresent(Double.self, forKey: .targetWeightKg),
+            keptGoingPastKg: try c.decodeIfPresent(Double.self, forKey: .keptGoingPastKg),
             eventDate: try c.decodeIfPresent(Date.self, forKey: .eventDate),
             trainingDaysPerWeek: try c.decodeIfPresent(Int.self, forKey: .trainingDaysPerWeek) ?? 4,
             sessionMinutes: try c.decodeIfPresent(Int.self, forKey: .sessionMinutes) ?? 60,

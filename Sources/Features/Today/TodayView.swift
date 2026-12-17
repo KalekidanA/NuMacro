@@ -3,6 +3,7 @@
 // 1. Objective: see today's targets and take the one next step, logging a weigh-in.
 // 2. Most important: the next action, calorie and protein targets, and trend weight.
 // 3. Primary action: Log weight when today's weigh-in is missing; once weighed in, a quiet completion state.
+//    When the goal weight is reached, Switch to Maintain stands out and Log weight turns quiet.
 //    Start workout joins as the primary action when training arrives in P19.
 // 4. Removed: extra dashboards, weigh-in history and Health detail; two target tiles, one note.
 // 5. Feedback: the hero shows Day X, a checkmark confirms today's weigh-in, and tiles update the moment a weight is saved.
@@ -22,6 +23,7 @@ private struct TodayScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: TodayViewModel
     @State private var showingLogSheet = false
+    @State private var showingGoalEditor = false
 
     init(model: AppModel) {
         self.model = model
@@ -47,6 +49,12 @@ private struct TodayScreen: View {
             LogWeightSheet(viewModel: viewModel)
                 .environment(model)
         }
+        .sheet(isPresented: $showingGoalEditor) {
+            NavigationStack {
+                EditAnswersView(step: .goal)
+            }
+            .environment(model)
+        }
         .task {
             viewModel.runWeeklyCheck()
         }
@@ -55,10 +63,16 @@ private struct TodayScreen: View {
             viewModel.runWeeklyCheck()
         }
         .sensoryFeedback(.success, trigger: viewModel.hasWeighedInToday)
+        .sensoryFeedback(.success, trigger: model.profile?.goal)
     }
 
     private var sheetContent: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+            if let reached = viewModel.goalReached {
+                GoalReachedCard(viewModel: viewModel, reached: reached) {
+                    showingGoalEditor = true
+                }
+            }
             primaryArea
             targetsSection
             trendSection
@@ -83,40 +97,48 @@ private struct TodayScreen: View {
 
     @ViewBuilder private var primaryArea: some View {
         if viewModel.hasWeighedInToday {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Theme.positive)
-                Text("Weighed in today")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer(minLength: Theme.Spacing.s)
-                Button("Log another") {
-                    viewModel.prepareEntry()
-                    showingLogSheet = true
-                }
+            weighInRow("Weighed in today", systemImage: "checkmark.circle.fill", tint: Theme.positive, action: "Log another")
+        } else if viewModel.goalReached != nil {
+            weighInRow("Today's weigh-in", systemImage: "scalemass", tint: Theme.textSecondary, action: "Log weight")
+        } else {
+            PrimaryButton("Log weight", systemImage: "scalemass", action: openLogSheet)
+        }
+    }
+
+    private func openLogSheet() {
+        viewModel.prepareEntry()
+        showingLogSheet = true
+    }
+
+    private func weighInRow(
+        _ title: LocalizedStringKey, systemImage: String, tint: Color, action: LocalizedStringKey
+    ) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Image(systemName: systemImage)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: Theme.Spacing.s)
+            Button(action, action: openLogSheet)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Theme.accentText)
                 .frame(minHeight: 44)
                 .buttonStyle(.plain)
-            }
-            .padding(.horizontal, Theme.Spacing.l)
-            .padding(.vertical, Theme.Spacing.xs)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
-            .accessibilityElement(children: .contain)
-        } else {
-            PrimaryButton("Log weight", systemImage: "scalemass") {
-                viewModel.prepareEntry()
-                showingLogSheet = true
-            }
         }
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.vertical, Theme.Spacing.xs)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: Tiles

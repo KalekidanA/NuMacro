@@ -189,7 +189,7 @@ struct OnboardingDraft: Equatable {
 
     /// Hard healthy-weight limit for a height: BMI 18.5.
     static func minimumHealthyKg(heightCm: Double) -> Double {
-        18.5 * pow(heightCm / 100, 2)
+        GoalReached.minimumHealthyKg(heightCm: heightCm)
     }
 
     /// What stops the user moving on from `step`, or nil when the step is ready.
@@ -333,10 +333,10 @@ struct OnboardingDraft: Equatable {
     }
 
     /// The profile with every answer from the draft, keeping the plan's start date and weight,
-    /// the event date and the protein target from `profile`. Nil when a required answer is missing.
+    /// the event date, the protein target and a kept-going choice from `profile`. Nil when a required answer is missing.
     func applying(to profile: UserProfile) -> UserProfile? {
         guard let goal, let sex, let birthDate, let heightCm, weightKg != nil else { return nil }
-        return mappedProfile(
+        var edited = mappedProfile(
             startDate: profile.startDate,
             startWeightKg: profile.startWeightKg,
             eventDate: profile.eventDate,
@@ -346,6 +346,8 @@ struct OnboardingDraft: Equatable {
             birthDate: birthDate,
             heightCm: heightCm
         )
+        edited.keptGoingPastKg = profile.keptGoingPastKg
+        return edited
     }
 
     /// The shared mapping from draft answers to a profile. Used by onboarding and Settings edits.
@@ -426,7 +428,9 @@ struct OnboardingDraft: Equatable {
 
 extension OnboardingDraft {
     /// Fills every answer from a saved profile, with numbers shown in the profile's units.
-    init(profile: UserProfile) {
+    /// Pass `weightKg` (the current weight) when editing the goal, so a goal weight is checked against today
+    /// and not against the start of the plan. It is never saved.
+    init(profile: UserProfile, weightKg: Double? = nil) {
         self.init(unitSystem: profile.unitSystem)
         name = profile.name
         goal = profile.goal
@@ -438,7 +442,7 @@ extension OnboardingDraft {
         sex = profile.sex
         birthDate = profile.birthDate
         setHeight(cm: profile.heightCm)
-        setWeight(kg: profile.startWeightKg)
+        setWeight(kg: weightKg ?? profile.startWeightKg)
         if let bodyFat = profile.bodyFatPercent {
             bodyFatText = Self.text(for: bodyFat)
             bodyFatSource = profile.bodyFatSource ?? .selfEstimate

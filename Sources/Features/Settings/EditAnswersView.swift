@@ -61,7 +61,9 @@ struct EditAnswersView: View {
         }
         .task {
             if draft == nil, let profile = model.profile {
-                draft = OnboardingDraft(profile: profile)
+                // Only the goal is checked against today's weight. Other answers must stay editable
+                // after the goal weight is passed.
+                draft = OnboardingDraft(profile: profile, weightKg: step == .goal ? model.currentWeightKg : nil)
             }
         }
         .alert("Changing your goal starts a new plan from today.", isPresented: $showingGoalConfirmation) {

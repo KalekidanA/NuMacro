@@ -17,6 +17,7 @@ final class TodayViewModel {
     private(set) var isSaving = false
     var errorMessage: String?
     var healthErrorMessage: String?
+    private(set) var goalErrorMessage: String?
 
     init(
         model: AppModel,
@@ -137,6 +138,51 @@ final class TodayViewModel {
             String(localized: "Log a weigh-in so the plan can check your progress.")
         case .atSafeLimit:
             String(localized: "Calories are already at a safe limit. Your target stays the same this week.")
+        }
+    }
+
+    // MARK: Goal reached
+
+    var goalReached: GoalReached? { model.goalReached(on: now()) }
+
+    /// What happened, in the user's own numbers.
+    func goalReachedText(_ reached: GoalReached) -> String {
+        let trend = units.weightText(kg: reached.trendKg)
+        let goal = units.weightText(kg: reached.goalKg, trimmed: true)
+        let base = String(localized: "Your trend weight is \(trend). Your goal was \(goal).")
+        guard let profile = model.profile,
+              reached.changeKg * Double(profile.goal.direction) >= 0.1 else { return base }
+        let change = units.weightText(kg: abs(reached.changeKg), trimmed: true)
+        let start = profile.startDate.formatted(date: .abbreviated, time: .omitted)
+        let detail = reached.changeKg < 0
+            ? String(localized: "You're \(change) down since \(start).")
+            : String(localized: "You're \(change) up since \(start).")
+        return "\(base) \(detail)"
+    }
+
+    /// What the one-tap switch does.
+    var maintainText: String {
+        guard let calories = model.maintainTargets(on: now())?.calories.formatted() else {
+            return String(localized: "Maintain holds this weight and starts a new plan from today.")
+        }
+        return String(localized: "Maintain holds this weight at about \(calories) kcal a day and starts a new plan from today.")
+    }
+
+    func switchToMaintain() {
+        saveGoalChoice { try model.switchToMaintain(now: now()) }
+    }
+
+    func keepGoing() {
+        saveGoalChoice { try model.keepGoingPastGoal(now: now()) }
+    }
+
+    private func saveGoalChoice(_ save: () throws -> Void) {
+        goalErrorMessage = nil
+        do {
+            try save()
+        } catch {
+            goalErrorMessage = String(localized: "We couldn't save your choice. Please try again.")
+            logger.error("Goal choice not saved: \(error.localizedDescription)")
         }
     }
 
