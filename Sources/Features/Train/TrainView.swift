@@ -3,8 +3,8 @@
 // 1. Objective: see the next workout and start it.
 // 2. Most important: the exercises for the next workout with target sets, reps and loads.
 // 3. Primary action: Start workout, or Continue workout while one is running.
-// 4. Removed: workout history, charts and the full set logger (that comes in P19c).
-// 5. Feedback: starting changes the button and card to the running workout, and swaps show right away.
+// 4. Removed: workout history and charts; the workout logger opens full screen from Start or Continue.
+// 5. Feedback: starting or continuing opens the logger, the card shows the running workout, and swaps show right away.
 import NuMacroKit
 import SwiftUI
 
@@ -12,6 +12,7 @@ struct TrainView: View {
     @Environment(AppModel.self) private var model
     @State private var swapTarget: SwapTarget?
     @State private var showingDiscardConfirmation = false
+    @State private var showingWorkout = false
     @State private var errorMessage: String?
 
     private struct SwapTarget: Identifiable {
@@ -32,6 +33,10 @@ struct TrainView: View {
         .background(Theme.background.ignoresSafeArea())
         .sheet(item: $swapTarget) { target in
             SwapExerciseSheet(exerciseID: target.exerciseID)
+                .environment(model)
+        }
+        .fullScreenCover(isPresented: $showingWorkout) {
+            WorkoutView()
                 .environment(model)
         }
         .confirmationDialog(
@@ -241,7 +246,11 @@ struct TrainView: View {
     private func startOrContinue() {
         errorMessage = nil
         do {
-            try model.startWorkout(now: now)
+            if model.activeWorkout == nil {
+                try model.startWorkout(now: now)
+            }
+            guard model.activeWorkout != nil else { return }
+            showingWorkout = true
         } catch {
             errorMessage = String(localized: "We couldn't start your workout. Please try again.")
         }

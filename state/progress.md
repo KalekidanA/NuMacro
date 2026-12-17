@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P19b done. P13c, P14, P19 and P19b wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P19c done. P13c, P14, P19, P19b and P19c wait for Kal's phone test.
 
 ## Next
-P19c [DeepSeek] Workout logger: run `cds`. Phone tests for P13c, P14, P19 and P19b are in `state/phone-tests.md`.
+P20 [Claude] Workouts in Apple Health, strength projection and Milestone 3 review: run `claude`. Phone tests for P13c, P14, P19, P19b and P19c are in `state/phone-tests.md`.
 
 ## Last build
-P19b: 121 Kit tests and 51 app tests pass, no code warnings. Train tab with next workout targets, swaps and Today's Start workout action.
+P19c: 121 Kit tests and 63 app tests pass, no code warnings. Workout logger with sets, RIR prompt, rest timer, hurt swaps and summary.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -62,6 +62,8 @@ P19b: 121 Kit tests and 51 app tests pass, no code warnings. Train tab with next
   - `ProgramBuilder.prescription(for:profile:)` is now public, so a swapped exercise gets the right sets and reps.
 
 - 2026-12-16 P19b: Train tab in `Sources/Features/Train/` (`TrainView`, `WorkoutDayCard`, `SwapExerciseSheet`, `TrainingText`). Hero shows the next workout's name, split and "Workout X of Y"; exercise rows show sets, reps (or seconds) and load via `AppModel.setTarget` in the user's units. In lb, barbell and dumbbell targets snap to the nearest 5 lb (shared with P19c). Swaps from Train call `swapExercise` so they stay everywhere and after a relaunch. Until P19c, Start/Continue shows the active workout's planned exercises in place with Discard (asks first). Today makes Start workout the primary action after a weigh-in unless a workout was finished today or the goal-reached card shows; it switches to the Train tab through a closure from `RootView`. After 7+ days since the last finished workout, Train shows the pick-up line; new users with no workouts don't see it.
+
+- 2026-12-16 P19c: Workout logger in `Sources/Features/Train/` (`WorkoutView`, `WorkoutViewModel`, `SetRow`, `RestTimer`, `WorkoutSummaryView`). Train's Start/Continue opens `WorkoutView` full screen; closing it keeps the workout running and Continue reopens it. One exercise at a time with set rows pre-filled from `SetTarget`; the model reads logged sets from `AppModel.activeWorkout`, so sets already logged survive closing the app. Rows are logged, active (typing or steppers) or upcoming; after the last planned set the logger shows the "How many more could you do?" card, saved through `setRIR` (Skip saves nil), then moves to the next exercise. Logged sets show the exact load shown in the user's units while barbell and dumbbell targets in lb round to the nearest 5 lb. `RestTimer` stores an end date and uses an injected clock for tests; `RestTimerBar` ticks from the real clock with +30 s, Skip and a completion haptic. "This hurts" in the exercise menu offers `trainingAlternatives` and calls `swapToday`, with the required stop and medical-help line. Finish shows sets, exercises, time and record lines with staggered haptics; finishing with no set discards the workout. Toolbar Finish works early. Train keeps the active card and Discard while a workout is running.
 
 ## Known issues
 - Losing fat without a goal weight has no stop at a healthy weight yet (only the calorie floor). Worth deciding in the P20 review.

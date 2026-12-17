@@ -57,3 +57,8 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P19b: The program fits your training days, equipment and injuries. Change training days in Settings > Your answers > Training: the Train tab updates.
 - [ ] P19b: Tap an exercise on Train: the swap sheet shows its cue and safe replacements. Pick one: the exercise changes right away and is still there after closing and reopening the app.
 - [ ] P19b: On Today, log a weigh-in: Start workout becomes the main button and opens the Train tab. Tap Start workout on Train: it shows the workout in progress with a Discard option that asks first.
+- [ ] P19c: Tap Start workout: the workout logger opens full screen. Do a full workout to the summary: sets check off, the question after the last set of each exercise works (try Skip too), and the summary shows sets done, time and any records.
+- [ ] P19c: Log a set, lock the phone during the rest, wait, and unlock: the rest timer shows the right time (or Rest done with a haptic). Try +30 s and Skip.
+- [ ] P19c: Close the app mid-workout, reopen it and tap Continue workout: every set is still there and you pick up at the next set.
+- [ ] P19c: Finish a workout, then start the next one: loads follow what you logged (and in lb, barbell and dumbbell targets are rounded to the nearest 5 lb).
+- [ ] P19c: Open the exercise menu and tap This hurts: the line about stopping and getting medical help shows, and a replacement swaps for today only (not in the program).

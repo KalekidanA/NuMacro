@@ -468,7 +468,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
   5. After 7 or more days without a workout, one line on Train: "Picking up where you left off. Loads are a little lighter today." Never show a count of missed days.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: the Train tab shows a program that fits your days, equipment and injuries; swapping an exercise stays after a relaunch; changing training days in Settings changes the program.
 
-#### [ ] P19c [DeepSeek] Workout logger
+#### [x] P19c [DeepSeek] Workout logger
 - Files: `Sources/Features/Train/WorkoutView.swift`, `WorkoutViewModel.swift`, `SetRow.swift`, `RestTimer.swift`, `WorkoutSummaryView.swift`, `TrainView.swift`, `Tests/WorkoutViewModelTests.swift`.
 - Steps:
   1. `WorkoutView` opens full screen from Start or Continue. One exercise at a time, "Exercise X of Y" with a progress bar, rows of sets pre-filled from `SetTarget`. The primary button is "Log set". Load and reps can be changed with steppers or by typing. Bodyweight exercises show no load; timed ones show seconds.
