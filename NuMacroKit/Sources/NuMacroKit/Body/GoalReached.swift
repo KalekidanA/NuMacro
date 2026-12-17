@@ -27,7 +27,7 @@ public struct GoalReached: Sendable, Equatable {
         18.5 * pow(heightCm / 100, 2)
     }
 
-    /// The app's entry point. Nil while there is no goal weight, it isn't reached yet,
+    /// The app's entry point. Nil while the goal weight isn't reached yet, there is none to reach,
     /// or the user already chose to keep going past it.
     public static func check(
         profile: UserProfile,
@@ -36,7 +36,10 @@ public struct GoalReached: Sendable, Equatable {
         calendar: Calendar = .current
     ) -> GoalReached? {
         let direction = Double(profile.goal.direction)
-        guard direction != 0, let goal = profile.targetWeightKg else { return nil }
+        let minimumKg = minimumHealthyKg(heightCm: profile.heightCm)
+        // Losing fat without a goal weight stops at the lowest healthy weight.
+        guard direction != 0, let goal = profile.targetWeightKg ?? (direction < 0 ? minimumKg : nil)
+        else { return nil }
 
         let start = calendar.startOfDay(for: profile.startDate)
         let end = calendar.startOfDay(for: today)
@@ -46,7 +49,7 @@ public struct GoalReached: Sendable, Equatable {
               let trend = TrendWeight.latest(from: samples, calendar: calendar)?.kg,
               (trend - goal) * direction >= -toleranceKg else { return nil }
 
-        let canKeepGoing = direction > 0 || trend > minimumHealthyKg(heightCm: profile.heightCm)
+        let canKeepGoing = direction > 0 || trend > minimumKg + toleranceKg
         if canKeepGoing, profile.keptGoingPastKg == goal { return nil }
         return GoalReached(
             goalKg: goal,

@@ -9,7 +9,7 @@ struct GoalReachedCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            SectionLabel("Goal reached")
+            SectionLabel(viewModel.hasNoGoalWeight ? "Time to hold steady" : "Goal reached")
             Text(viewModel.goalReachedText(reached))
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)

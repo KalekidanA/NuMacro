@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P19c done. P13c, P14, P19, P19b and P19c wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. P13c, P14 and P19 to P20 wait for Kal's phone test.
 
 ## Next
-P20 [Claude] Workouts in Apple Health, strength projection and Milestone 3 review: run `claude`. Phone tests for P13c, P14, P19, P19b and P19c are in `state/phone-tests.md`.
+STOP for the phone test of P13c, P14 and P19 to P20 (`state/phone-tests.md`). Then P21 [Claude] Plan Milestone 4: run `claude`, or `caffeinate -i ./scripts/autobuild.sh --go`.
 
 ## Last build
-P19c: 121 Kit tests and 63 app tests pass, no code warnings. Workout logger with sets, RIR prompt, rest timer, hurt swaps and summary.
+P20: 133 Kit tests and 73 app tests pass, no code warnings. Workouts save to Apple Health, strength paths on Progress, Milestone 3 fixes. Saving to the real Apple Health is only checked by the phone test.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -65,8 +65,17 @@ P19c: 121 Kit tests and 63 app tests pass, no code warnings. Workout logger with
 
 - 2026-12-16 P19c: Workout logger in `Sources/Features/Train/` (`WorkoutView`, `WorkoutViewModel`, `SetRow`, `RestTimer`, `WorkoutSummaryView`). Train's Start/Continue opens `WorkoutView` full screen; closing it keeps the workout running and Continue reopens it. One exercise at a time with set rows pre-filled from `SetTarget`; the model reads logged sets from `AppModel.activeWorkout`, so sets already logged survive closing the app. Rows are logged, active (typing or steppers) or upcoming; after the last planned set the logger shows the "How many more could you do?" card, saved through `setRIR` (Skip saves nil), then moves to the next exercise. Logged sets show the exact load shown in the user's units while barbell and dumbbell targets in lb round to the nearest 5 lb. `RestTimer` stores an end date and uses an injected clock for tests; `RestTimerBar` ticks from the real clock with +30 s, Skip and a completion haptic. "This hurts" in the exercise menu offers `trainingAlternatives` and calls `swapToday`, with the required stop and medical-help line. Finish shows sets, exercises, time and record lines with staggered haptics; finishing with no set discards the workout. Toolbar Finish works early. Train keeps the active card and Discard while a workout is running.
 
+- 2026-12-16 P20 and Milestone 3 review:
+  - Apple Health: every finished workout not saved yet is sent when a workout ends, so a failed save is retried then. The app's workout id is the Health sync id, so there are no copies. The saved end is at most 10 minutes after the last set, and anything over 6 hours (continued the next day) is left out. No calories are written.
+  - Strength path rules are in plan 2.8. Adherence counts from the first workout, so plans older than the Train tab aren't marked down.
+  - Fixed: in lb, "same load" dropped (135 to 130 lb) and 55 lb dumbbells never went up, because logged loads were rounded to kg steps.
+  - Fixed: in a deload week the logger still asked for the full number of sets.
+  - Fixed: a changed load now stays for the next sets. Timed exercises skip the "How many more" question, and their records say seconds.
+  - Fixed: a first set that can be estimated no longer counts as a record, and the summary counts only planned exercises as done.
+  - Added: "Skip this exercise today" under This hurts. Without a safe replacement there was no way past the exercise.
+  - Decided: losing fat without a goal weight stops at BMI 18.5 with the goal-reached card (Maintain or a new goal, no Keep going).
+
 ## Known issues
-- Losing fat without a goal weight has no stop at a healthy weight yet (only the calorie floor). Worth deciding in the P20 review.
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
 - The app icon is still empty. It's needed before TestFlight.

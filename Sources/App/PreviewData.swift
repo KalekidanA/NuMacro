@@ -26,6 +26,8 @@ struct PreviewHealth: HealthProviding {
     func saveWeight(kg: Double, date: Date) async throws -> HealthWeight {
         HealthWeight(uuid: UUID().uuidString, date: date, kg: kg, isFromThisApp: true)
     }
+    func canSaveWorkouts() async throws -> Bool { true }
+    func saveWorkout(_ workout: HealthWorkout) async throws -> String { workout.id.uuidString }
     func startObservingWeight(onChange: @escaping @Sendable () async -> Void) async {}
     func stopObservingWeight() async {}
 }

@@ -102,6 +102,21 @@ struct ProgressionTests {
         #expect(target == SetTarget(loadKg: 62.5, reps: 6, sets: 3))
     }
 
+    @Test func poundLoadsRepeatExactlyAndAlwaysMoveUp() throws {
+        func shownLb(_ lb: Double, _ type: LoadType, reps: Int) throws -> Double {
+            let history = [session(daysAgo: 2, reps: [reps, reps, reps], loadKg: UnitConverter.lbToKg(lb))]
+            let kg = try #require(next(history: history, exercise: exercise(loadType: type)).loadKg)
+            return UnitConverter.roundToStep(UnitConverter.kgToLb(kg), step: 5)
+        }
+        for type in [LoadType.barbell, .dumbbell] {
+            for lb in stride(from: 5.0, through: 300, by: 5) {
+                #expect(try shownLb(lb, type, reps: 8) == lb)
+                #expect(try shownLb(lb, type, reps: 5) == lb)
+                #expect(try shownLb(lb, type, reps: 10) == lb + 5)
+            }
+        }
+    }
+
     @Test func fewSetsAtMaxDoNotAddLoad() {
         let target = next(history: [session(daysAgo: 2, reps: [10, 9, 8])])
         #expect(target == SetTarget(loadKg: 60, reps: 9, sets: 3))
@@ -242,6 +257,12 @@ struct ProgressionTests {
     @Test func firstSessionOfAnExerciseNeverSetsARecord() {
         let record = session(daysAgo: 0, reps: [10, 10, 10], loadKg: 100)
         #expect(PersonalRecords.new(in: [record], previous: []).isEmpty)
+    }
+
+    @Test func nothingComparableBeforeIsNotARecord() {
+        let highReps = session(daysAgo: 5, reps: [15, 15, 15], loadKg: 40)
+        let first = session(daysAgo: 0, reps: [10, 10, 10], loadKg: 50)
+        #expect(PersonalRecords.new(in: [first], previous: [highReps]).isEmpty)
     }
 
     @Test func heavierEstimateIsARecord() {

@@ -10,6 +10,9 @@ actor FakeHealth: HealthProviding {
     private let allowsWriting: Bool
     private(set) var receivedAnchors: [Data?] = []
     private(set) var isObserving = false
+    private(set) var workoutPermissionChecks = 0
+    private(set) var savedWorkouts: [HealthWorkout] = []
+    private var failingWorkoutSaves = 0
     private var onChange: (@Sendable () async -> Void)?
 
     init(isAvailable: Bool = true, allowsWriting: Bool = true) {
@@ -35,6 +38,22 @@ actor FakeHealth: HealthProviding {
         guard allowsWriting else { throw Denied() }
         return HealthWeight(uuid: "own-1", date: date, kg: kg, isFromThisApp: true)
     }
+
+    func canSaveWorkouts() async throws -> Bool {
+        workoutPermissionChecks += 1
+        return allowsWriting
+    }
+
+    func saveWorkout(_ workout: HealthWorkout) async throws -> String {
+        if failingWorkoutSaves > 0 {
+            failingWorkoutSaves -= 1
+            throw Denied()
+        }
+        savedWorkouts.append(workout)
+        return "workout-\(savedWorkouts.count)"
+    }
+
+    func failNextWorkoutSave() { failingWorkoutSaves += 1 }
 
     func startObservingWeight(onChange: @escaping @Sendable () async -> Void) async {
         isObserving = true

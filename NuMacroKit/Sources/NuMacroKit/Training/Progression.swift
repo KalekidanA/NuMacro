@@ -4,6 +4,9 @@ import Foundation
 public enum Progression {
     /// The next target for one exercise (plan 2.8 "Progression"), first matching line wins.
     ///
+    /// Repeated and raised loads start from exactly what was logged. Rounding those to kg steps would
+    /// turn 135 lb into 130 lb, and keep 55 lb dumbbells at 55 lb for good.
+    ///
     /// - Parameters:
     ///   - history: Earlier sessions for this exercise, oldest first.
     ///   - experience: Sets the beginner start-load multiplier (1.0, 1.25 or 1.5).
@@ -72,7 +75,7 @@ public enum Progression {
         if allAtMax && recoveryOK {
             if step > 0, let lastLoad {
                 return SetTarget(
-                    loadKg: roundedLoad(lastLoad + step, step: step),
+                    loadKg: lastLoad + step,
                     reps: prescription.minReps,
                     sets: normalSets
                 )
@@ -98,7 +101,7 @@ public enum Progression {
         // 6. Any set under minReps in the last normal session.
         if sets.contains(where: { $0.reps < prescription.minReps }) {
             return SetTarget(
-                loadKg: lastLoad.map { roundedLoad($0, step: step) },
+                loadKg: step > 0 ? lastLoad : nil,
                 reps: prescription.minReps,
                 sets: normalSets
             )
@@ -108,7 +111,7 @@ public enum Progression {
         let lowest = sets.map(\.reps).min() ?? prescription.minReps
         let increase = exercise.isTimed ? 5 : 1
         return SetTarget(
-            loadKg: lastLoad.map { roundedLoad($0, step: step) },
+            loadKg: step > 0 ? lastLoad : nil,
             reps: min(lowest + increase, prescription.maxReps),
             sets: normalSets
         )

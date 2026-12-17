@@ -62,3 +62,9 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P19c: Close the app mid-workout, reopen it and tap Continue workout: every set is still there and you pick up at the next set.
 - [ ] P19c: Finish a workout, then start the next one: loads follow what you logged (and in lb, barbell and dumbbell targets are rounded to the nearest 5 lb).
 - [ ] P19c: Open the exercise menu and tap This hurts: the line about stopping and getting medical help shows, and a replacement swaps for today only (not in the program).
+- [ ] P20: Finish a workout with Apple Health connected. Apple asks once to allow saving workouts. Allow it: the workout shows in the Health or Fitness app as strength training with the right time. Workouts you finished earlier are added too.
+- [ ] P20: Finish another workout: no question this time, and there is only one copy of each workout in Health.
+- [ ] P20: Progress shows a Strength path card after a workout with weights. Tap the lift name to switch lifts. Loads are in your units.
+- [ ] P20: In lb, log a barbell lift at 135 lb under the top of its rep range. Next time it still says 135 lb.
+- [ ] P20: During a workout, open the exercise menu > This hurts > Skip this exercise today: the next exercise shows, and the program on Train doesn't change.
+- [ ] P20: Change the load on the first set: the next sets keep it.

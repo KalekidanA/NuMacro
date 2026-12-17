@@ -35,6 +35,14 @@ struct DailyActivity: Sendable, Equatable {
     let activeKcal: Double
 }
 
+/// A finished workout to save in Apple Health.
+struct HealthWorkout: Sendable, Equatable {
+    /// The app's own id. Saving the same workout twice never makes a copy.
+    let id: UUID
+    let start: Date
+    let end: Date
+}
+
 protocol HealthProviding: Sendable {
     var isAvailable: Bool { get }
     /// Shows Apple's permission sheet the first time. Returns normally even if the user declines,
@@ -45,6 +53,10 @@ protocol HealthProviding: Sendable {
     func dailyActivity(days: Int, today: Date, calendar: Calendar) async throws -> [DailyActivity]
     func weightChanges(since anchor: Data?) async throws -> HealthWeightChanges
     func saveWeight(kg: Double, date: Date) async throws -> HealthWeight
+    /// True when workouts can be saved. Shows Apple's permission sheet only if the user was never asked.
+    func canSaveWorkouts() async throws -> Bool
+    /// Saves a strength workout and returns its Apple Health id.
+    func saveWorkout(_ workout: HealthWorkout) async throws -> String
     /// Calls `onChange` whenever weights change in Apple Health, also while the app is in the background.
     func startObservingWeight(onChange: @escaping @Sendable () async -> Void) async
     func stopObservingWeight() async

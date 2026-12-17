@@ -160,11 +160,16 @@ final class TodayViewModel {
 
     var goalReached: GoalReached? { model.goalReached(on: now()) }
 
+    /// True when losing stopped at the lowest healthy weight instead of at a goal weight.
+    var hasNoGoalWeight: Bool { model.profile?.targetWeightKg == nil }
+
     /// What happened, in the user's own numbers.
     func goalReachedText(_ reached: GoalReached) -> String {
         let trend = units.weightText(kg: reached.trendKg)
         let goal = units.weightText(kg: reached.goalKg, trimmed: true)
-        let base = String(localized: "Your trend weight is \(trend). Your goal was \(goal).")
+        let base = hasNoGoalWeight
+            ? String(localized: "Your trend weight is \(trend). That's the low end of a healthy range for your height, so this is where losing stops.")
+            : String(localized: "Your trend weight is \(trend). Your goal was \(goal).")
         guard let profile = model.profile,
               reached.changeKg * Double(profile.goal.direction) >= 0.1 else { return base }
         let change = units.weightText(kg: abs(reached.changeKg), trimmed: true)

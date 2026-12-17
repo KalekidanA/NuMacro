@@ -248,6 +248,102 @@ struct TrainingModelTests {
         #expect(model.swaps.isEmpty)
     }
 
+    @Test func skipTodayLeavesTheProgramAlone() throws {
+        let model = try makeModel()
+        let before = model.program(on: start)
+        try model.startWorkout(now: start)
+        let planned = try #require(model.activeWorkout?.planned)
+        try model.logSet(LoggedSet(loadKg: 40, reps: 8), exerciseID: planned[0].exerciseID, now: start)
+        try model.skipToday(planned[0].exerciseID)
+        #expect(model.activeWorkout?.planned == Array(planned.dropFirst()))
+        #expect(model.activeWorkout?.log(for: planned[0].exerciseID)?.sets.count == 1)
+        #expect(model.program(on: start) == before)
+    }
+
+    // MARK: Apple Health
+
+    private func makeConnectedModel(_ health: FakeHealth) async throws -> AppModel {
+        let model = try AppModel(container: container, health: health, defaults: defaults, calendar: calendar)
+        try model.completeOnboarding(profile(), termsVersion: "1.0", now: start)
+        try await model.connectHealth()
+        return model
+    }
+
+    @Test func finishedWorkoutIsSavedToHealthOnce() async throws {
+        let health = FakeHealth()
+        let model = try await makeConnectedModel(health)
+        // The last set is at the start and the workout is finished an hour later.
+        try train(model, on: start)
+        await model.saveWorkoutsToHealth()
+        await model.saveWorkoutsToHealth()
+        let workout = try #require(model.workouts.first)
+        #expect(await health.savedWorkouts == [
+            HealthWorkout(id: workout.id, start: start, end: start.addingTimeInterval(600))
+        ])
+        #expect(try context(model).map(\.healthKitUUID) == ["workout-1"])
+    }
+
+    @Test func failedHealthSaveIsTriedAgainAfterTheNextWorkout() async throws {
+        let health = FakeHealth()
+        let model = try await makeConnectedModel(health)
+        await health.failNextWorkoutSave()
+        try train(model, on: day(0))
+        await model.saveWorkoutsToHealth()
+        #expect(await health.savedWorkouts.isEmpty)
+        #expect(model.workouts.count == 1)
+        try train(model, on: day(1))
+        await model.saveWorkoutsToHealth()
+        #expect(await health.savedWorkouts.map(\.start) == [day(0), day(1)])
+    }
+
+    @Test func healthIsLeftAloneWithoutPermissionOrConnection() async throws {
+        let denied = FakeHealth(allowsWriting: false)
+        let model = try await makeConnectedModel(denied)
+        await model.saveWorkoutsToHealth()
+        #expect(await denied.workoutPermissionChecks == 0) // never asks before a workout is finished
+        try train(model, on: start)
+        await model.saveWorkoutsToHealth()
+        #expect(await denied.workoutPermissionChecks == 1)
+        #expect(await denied.savedWorkouts.isEmpty)
+
+        try await model.deleteAllData()
+        try model.completeOnboarding(profile(), termsVersion: "1.0", now: start)
+        try train(model, on: start)
+        await model.saveWorkoutsToHealth()
+        #expect(await denied.workoutPermissionChecks == 1)
+    }
+
+    @Test func workoutContinuedTheNextDayIsNotSavedToHealth() async throws {
+        let health = FakeHealth()
+        let model = try await makeConnectedModel(health)
+        try model.startWorkout(now: start)
+        let first = try #require(model.activeWorkout?.planned.first)
+        try model.logSet(LoggedSet(loadKg: 40, reps: 8), exerciseID: first.exerciseID, now: day(1))
+        try model.finishWorkout(now: day(1))
+        await model.saveWorkoutsToHealth()
+        #expect(await health.savedWorkouts.isEmpty)
+    }
+
+    private func context(_ model: AppModel) throws -> [WorkoutRecord] {
+        try model.context.fetch(FetchDescriptor<WorkoutRecord>())
+    }
+
+    // MARK: Progress
+
+    @Test func adherenceAndStrengthLinesFollowFinishedWorkouts() throws {
+        let model = try makeModel()
+        #expect(model.trainingAdherence(on: day(20)) == nil)
+        #expect(model.strengthLifts(on: day(20)).isEmpty)
+        for offset in [0, 3, 7] { try train(model, on: day(offset), loadKg: 60, reps: 10) }
+        // 3 of 6 planned workouts in two weeks.
+        #expect(model.trainingAdherence(on: day(14)) == 0.5)
+        let lift = try #require(model.strengthLifts(on: day(14)).first)
+        #expect(lift.points[0].yourPaceKg == 80)
+        // Beginner full plan: 1.5% of 80 kg a week. Half of the workouts done gives half of it.
+        #expect(abs(lift.points[10].fullPlanKg - 92) < 0.001)
+        #expect(abs(lift.points[10].yourPaceKg - 86) < 0.001)
+    }
+
     // MARK: Storage
 
     @Test func deleteAllDataClearsTraining() async throws {

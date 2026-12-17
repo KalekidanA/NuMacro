@@ -138,12 +138,15 @@ struct WorkoutSummaryView: View {
     }
 
     private func recordLine(_ record: PersonalRecord) -> String {
-        let name = model.exercise(record.exerciseID)?.name ?? record.exerciseID
+        let exercise = model.exercise(record.exerciseID)
+        let name = exercise?.name ?? record.exerciseID
         switch record.kind {
         case .estimatedMax:
             let value = UnitConverter.displayWeight(kg: record.value, in: units)
                 .formatted(.number.precision(.fractionLength(0...1)))
             return String(localized: "New best on \(name): \(value) \(units.weightUnit) estimated max.")
+        case .reps where exercise?.isTimed == true:
+            return String(localized: "New best on \(name): \(Int(record.value)) seconds in one set.")
         case .reps:
             return String(localized: "New best on \(name): \(Int(record.value)) reps in one set.")
         }

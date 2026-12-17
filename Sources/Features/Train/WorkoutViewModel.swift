@@ -80,7 +80,16 @@ final class WorkoutViewModel {
     }
 
     var totalSets: Int {
-        currentPlanned?.prescription.sets ?? 0
+        currentPlanned.map(plannedSets) ?? 0
+    }
+
+    /// Sets to do today. One fewer than the prescription in a deload week.
+    private func plannedSets(_ planned: PlannedExercise) -> Int {
+        model.setTarget(for: planned, on: now())?.sets ?? planned.prescription.sets
+    }
+
+    private func isDone(_ planned: PlannedExercise) -> Bool {
+        loggedSetCount(for: planned) >= plannedSets(planned)
     }
 
     /// The set being logged, starting at 1.
@@ -97,7 +106,7 @@ final class WorkoutViewModel {
     }
 
     var isWorkoutComplete: Bool {
-        !planned.isEmpty && planned.allSatisfy { loggedSetCount(for: $0) >= $0.prescription.sets }
+        !planned.isEmpty && planned.allSatisfy(isDone)
     }
 
     var exercisePositionText: String {
@@ -109,12 +118,12 @@ final class WorkoutViewModel {
     // MARK: Progress
 
     var totalPlannedSets: Int {
-        planned.reduce(0) { $0 + $1.prescription.sets }
+        planned.reduce(0) { $0 + plannedSets($1) }
     }
 
     var completedSets: Int {
         planned.reduce(0) { total, plannedExercise in
-            total + min(loggedSetCount(for: plannedExercise), plannedExercise.prescription.sets)
+            total + min(loggedSetCount(for: plannedExercise), plannedSets(plannedExercise))
         }
     }
 
@@ -149,6 +158,9 @@ final class WorkoutViewModel {
 
     var targetSummaryText: String {
         let reps = currentTarget?.reps ?? currentPlanned?.prescription.minReps ?? 0
+        if let kg = loggedSets.last?.loadKg {
+            return setSummaryText(loadKg: kg, reps: reps, snapsLoad: false)
+        }
         return setSummaryText(loadKg: currentTarget?.loadKg, reps: reps)
     }
 
@@ -160,7 +172,10 @@ final class WorkoutViewModel {
             repsInput = ""
             return
         }
-        if showsLoad, let kg = currentTarget?.loadKg {
+        if showsLoad, let kg = loggedSets.last?.loadKg {
+            // Someone who changed the load keeps it for the next set.
+            loadInput = Self.text(for: UnitConverter.displayWeight(kg: kg, in: units))
+        } else if showsLoad, let kg = currentTarget?.loadKg {
             loadInput = Self.loadInputText(kg: kg, exercise: exercise, units: units)
         } else {
             loadInput = ""
@@ -243,11 +258,13 @@ final class WorkoutViewModel {
         }
 
         restTimer.start(seconds: planned.prescription.restSeconds)
-        let count = loggedSetCount(for: planned)
-        if count >= planned.prescription.sets {
-            pendingRIRExerciseID = planned.exerciseID
-        } else {
+        if !isDone(planned) {
             refreshInputs()
+        } else if planned.prescription.targetRIR == nil {
+            // Timed exercises have no "more reps" to ask about.
+            advance(after: planned.exerciseID)
+        } else {
+            pendingRIRExerciseID = planned.exerciseID
         }
         return true
     }
@@ -271,9 +288,7 @@ final class WorkoutViewModel {
         let planned = planned
         if let currentIndex = planned.firstIndex(where: { $0.exerciseID == id }),
            currentIndex == exerciseIndex,
-           let next = planned[(currentIndex + 1)...].firstIndex(where: {
-               loggedSetCount(for: $0) < $0.prescription.sets
-           }) {
+           let next = planned[(currentIndex + 1)...].firstIndex(where: { !isDone($0) }) {
             exerciseIndex = next
         }
         refreshInputs()
@@ -285,9 +300,7 @@ final class WorkoutViewModel {
             exerciseIndex = 0
             return
         }
-        if let firstIncomplete = planned.firstIndex(where: {
-            loggedSetCount(for: $0) < $0.prescription.sets
-        }) {
+        if let firstIncomplete = planned.firstIndex(where: { !isDone($0) }) {
             exerciseIndex = firstIncomplete
         } else {
             exerciseIndex = planned.count - 1
@@ -313,6 +326,24 @@ final class WorkoutViewModel {
         return true
     }
 
+    /// "This hurts" without a replacement: leaves the exercise out of the running workout.
+    @discardableResult
+    func skipToday() -> Bool {
+        errorMessage = nil
+        guard let planned = currentPlanned else { return false }
+        do {
+            try model.skipToday(planned.exerciseID)
+        } catch {
+            logger.error("Exercise not skipped: \(error.localizedDescription)")
+            errorMessage = String(localized: "We couldn't skip that exercise. Please try again.")
+            return false
+        }
+        pendingRIRExerciseID = nil
+        restorePosition()
+        refreshInputs()
+        return true
+    }
+
     // MARK: Finish
 
     /// Ends the workout and returns the summary. Finishing with no set discards it and returns nil.
@@ -321,13 +352,14 @@ final class WorkoutViewModel {
         errorMessage = nil
         guard let active = model.activeWorkout else { return nil }
         let setsDone = active.logged.reduce(0) { $0 + $1.sets.count }
-        let exercisesDone = active.logged.filter { !$0.sets.isEmpty }.count
+        let exercisesDone = active.planned.filter { active.log(for: $0.exerciseID) != nil }.count
         let finishedAt = now()
         do {
             let records = try model.finishWorkout(now: finishedAt)
             restTimer.skip()
             pendingRIRExerciseID = nil
             guard setsDone > 0 else { return nil }
+            Task { await model.saveWorkoutsToHealth() }
             let summary = WorkoutSummary(
                 kind: active.kind,
                 setsDone: setsDone,

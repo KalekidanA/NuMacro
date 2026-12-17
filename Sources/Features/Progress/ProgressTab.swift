@@ -1,16 +1,19 @@
-// Sources/Features/Progress/ProgressTab.swift — Progress tab: three-path weight chart, logged weigh-ins and the Settings entry.
+// Sources/Features/Progress/ProgressTab.swift — Progress tab: three-path charts for weight and the main lifts, and the Settings entry.
 //
-// 1. Objective: see whether weight is moving toward the goal along the plan.
+// 1. Objective: see whether weight and strength are moving toward the goal along the plan.
 // 2. Most important: the weight path and how the logged weigh-ins compare with it.
 // 3. Primary action: none on this review screen; a quiet gear button opens Settings.
 // 4. Removed: stat grids, weigh-in history lists and milestones until those features exist.
-// 5. Feedback: logged weigh-ins show on the chart right after they are saved, and legend values follow the last week.
+// 5. Feedback: weigh-ins and finished workouts show right after they are saved, and legend values follow the last week.
+//    One lift shows at a time, with a menu for the others, so the screen stays calm.
 import NuMacroKit
 import SwiftUI
 
 struct ProgressTab: View {
     @Environment(AppModel.self) private var model
     @State private var showingSettings = false
+    /// Nil shows the first lift.
+    @State private var selectedPattern: MovementPattern?
 
     var body: some View {
         ScrollView {
@@ -71,6 +74,7 @@ struct ProgressTab: View {
     private var sheetContent: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
             chartSection
+            strengthSection
         }
         .padding(.top, Theme.Spacing.xxl + 8)
         .padding(.horizontal, Theme.Spacing.xl)
@@ -104,18 +108,75 @@ struct ProgressTab: View {
                 emptyState
             }
         }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .chartCard()
+    }
+
+    // MARK: Strength
+
+    /// Left out without equipment, because those exercises have no load to chart.
+    @ViewBuilder private var strengthSection: some View {
+        let lifts = model.strengthLifts()
+        if let lift = lifts.first(where: { $0.pattern == selectedPattern }) ?? lifts.first {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                HStack(alignment: .firstTextBaseline) {
+                    SectionLabel("Strength path")
+                    Spacer(minLength: Theme.Spacing.s)
+                    Text("Week \(lift.points.last?.week ?? 0)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                liftTitle(lift, among: lifts)
+                ThreePathChart(
+                    points: lift.points,
+                    logged: lift.sessions.enumerated().map { index, session in
+                        LoggedWeightPoint(id: index, week: session.week, kg: session.estimatedMaxKg)
+                    },
+                    units: model.profile?.unitSystem ?? .regionDefault(),
+                    subject: .strength
+                )
+            }
+            .chartCard()
+        } else if let profile = model.profile, profile.equipment != .bodyweight {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                SectionLabel("Strength path")
+                Text("Your main lifts will show here after your first workout with weights.")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .chartCard()
+        }
+    }
+
+    @ViewBuilder private func liftTitle(_ lift: StrengthLift, among lifts: [StrengthLift]) -> some View {
+        if lifts.count > 1 {
+            Menu {
+                Picker("Lift", selection: Binding(get: { lift.pattern }, set: { selectedPattern = $0 })) {
+                    ForEach(lifts) { Text(liftName($0)).tag($0.pattern) }
+                }
+            } label: {
+                HStack(spacing: Theme.Spacing.s) {
+                    Text(liftName(lift))
+                        .font(.system(size: 17, weight: .bold))
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Theme.accentText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityHint(Text("Choose another lift."))
+        } else {
+            Text(liftName(lift))
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+        }
+    }
+
+    private func liftName(_ lift: StrengthLift) -> String {
+        model.exercise(lift.exerciseID)?.name ?? lift.exerciseID
     }
 
     private var emptyState: some View {
@@ -143,6 +204,7 @@ struct ProgressTab: View {
             profile: profile,
             samples: model.samples,
             targets: targets,
+            adherence: model.trainingAdherence(on: now),
             today: now,
             calendar: calendar
         )
@@ -159,6 +221,23 @@ struct ProgressTab: View {
 
     private var chartData: ProgressChartData? {
         makeChartData()
+    }
+}
+
+private extension View {
+    func chartCard() -> some View {
+        padding(Theme.Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                    .fill(Theme.surface)
+                    .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                    .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
     }
 }
 
@@ -203,6 +282,14 @@ private func seedPreviewWeights(_ model: AppModel) async {
     for (offset, kg) in readings {
         guard let date = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
         try? await model.logWeight(kg: kg, date: date)
+    }
+    for (offset, kg) in [(-16, 40.0), (-9, 42.5), (-2, 45)] {
+        guard let date = calendar.date(byAdding: .day, value: offset, to: now) else { continue }
+        try? model.startWorkout(now: date)
+        for planned in model.activeWorkout?.planned ?? [] {
+            try? model.logSet(LoggedSet(loadKg: kg, reps: 8), exerciseID: planned.exerciseID, now: date)
+        }
+        _ = try? model.finishWorkout(now: date)
     }
 }
 

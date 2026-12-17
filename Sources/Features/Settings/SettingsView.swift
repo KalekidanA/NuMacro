@@ -53,7 +53,7 @@ struct SettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This removes your profile, weigh-ins and plan from NuMacro. Data already saved in Apple Health stays there.")
+                Text("This removes your profile, weigh-ins, workouts and plan from NuMacro. Data already saved in Apple Health stays there.")
             }
         }
     }
@@ -332,7 +332,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .disabled(isDeleting)
-            Text("This clears your profile, weigh-ins and plan from NuMacro. Data already saved in Apple Health stays there.")
+            Text("This clears your profile, weigh-ins, workouts and plan from NuMacro. Data already saved in Apple Health stays there.")
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

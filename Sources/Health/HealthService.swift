@@ -27,7 +27,7 @@ actor HealthService: HealthProviding {
             HKCharacteristicType(.biologicalSex),
             HKCharacteristicType(.dateOfBirth)
         ]
-        try await store.requestAuthorization(toShare: [weightType], read: read)
+        try await store.requestAuthorization(toShare: [weightType, .workoutType()], read: read)
     }
 
     // MARK: Reading
@@ -79,6 +79,34 @@ actor HealthService: HealthProviding {
         let sample = HKQuantitySample(type: weightType, quantity: quantity, start: date, end: date)
         try await store.save(sample)
         return HealthWeight(uuid: sample.uuid.uuidString, date: date, kg: kg, isFromThisApp: true)
+    }
+
+    func canSaveWorkouts() async throws -> Bool {
+        let type = HKObjectType.workoutType()
+        if store.authorizationStatus(for: type) == .notDetermined {
+            try await store.requestAuthorization(toShare: [type], read: [])
+        }
+        return store.authorizationStatus(for: type) == .sharingAuthorized
+    }
+
+    func saveWorkout(_ workout: HealthWorkout) async throws -> String {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        try await builder.beginCollection(at: workout.start)
+        // Health replaces a workout with the same sync id instead of adding a copy.
+        try await builder.addMetadata([
+            HKMetadataKeySyncIdentifier: workout.id.uuidString,
+            HKMetadataKeySyncVersion: 1
+        ])
+        try await builder.endCollection(at: workout.end)
+        guard let saved = try await builder.finishWorkout() else { throw WorkoutSaveError.notSaved }
+        return saved.uuid.uuidString
+    }
+
+    /// Health returns no workout when the phone locks while saving.
+    private enum WorkoutSaveError: Error {
+        case notSaved
     }
 
     // MARK: Live updates

@@ -40,9 +40,11 @@ private struct WorkoutScreen: View {
         .background(Theme.background.ignoresSafeArea())
         .sheet(isPresented: $showingHurtSwap) {
             if let id = viewModel.currentPlanned?.exerciseID {
-                HurtSwapSheet(exerciseID: id) { replacementID in
-                    viewModel.swapToday(with: replacementID)
-                }
+                HurtSwapSheet(
+                    exerciseID: id,
+                    onSwap: { viewModel.swapToday(with: $0) },
+                    onSkip: { viewModel.skipToday() }
+                )
                 .environment(viewModel.model)
             }
         }
@@ -332,6 +334,7 @@ private struct WorkoutScreen: View {
 private struct HurtSwapSheet: View {
     let exerciseID: String
     let onSwap: (String) -> Bool
+    let onSkip: () -> Bool
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -388,7 +391,7 @@ private struct HurtSwapSheet: View {
             }
             let alternatives = model.trainingAlternatives(to: exerciseID)
             if alternatives.isEmpty {
-                Text("No other safe exercise for this movement today. Stop this one and rest.")
+                Text("No other safe exercise for this movement today. Skip this one and go on with the rest.")
                     .font(.system(size: 15, weight: .regular))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -404,6 +407,25 @@ private struct HurtSwapSheet: View {
                     }
                 }
             }
+            Button {
+                skip()
+            } label: {
+                Text("Skip this exercise today")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func skip() {
+        errorMessage = nil
+        if onSkip() {
+            dismiss()
+        } else {
+            errorMessage = String(localized: "We couldn't skip that exercise. Please try again.")
         }
     }
 

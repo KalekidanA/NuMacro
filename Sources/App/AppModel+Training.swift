@@ -4,14 +4,15 @@ import NuMacroKit
 import OSLog
 import SwiftData
 
+private let trainingLogger = Logger(subsystem: "com.upbeamtech.numacro", category: "training")
+
 extension AppModel {
     /// Every bundled exercise, sorted by id.
     static let catalog: [Exercise] = {
         do {
             return try ExerciseCatalog.load()
         } catch {
-            Logger(subsystem: "com.upbeamtech.numacro", category: "training")
-                .fault("Could not load exercises: \(error.localizedDescription)")
+            trainingLogger.fault("Could not load exercises: \(error.localizedDescription)")
             return []
         }
     }()
@@ -159,6 +160,79 @@ extension AppModel {
         change(&workout)
         guard workout != activeWorkout else { return }
         try commit { try record.update(workout) }
+    }
+
+    /// Takes an exercise out of the running workout only. Sets already logged for it are kept.
+    func skipToday(_ exerciseID: String) throws {
+        try updateActiveWorkout { workout in
+            workout.payload.planned.removeAll { $0.exerciseID == exerciseID }
+        }
+    }
+
+    // MARK: Apple Health
+
+    /// Saves every finished workout that isn't in Apple Health yet. Call it when a workout ends: people who
+    /// connected before workouts existed see Apple's permission sheet then, once.
+    func saveWorkoutsToHealth() async {
+        guard healthStatus == .connected else { return }
+        do {
+            let unsaved = try context.fetch(FetchDescriptor<WorkoutRecord>(
+                predicate: #Predicate { $0.finishedAt != nil && $0.healthKitUUID == nil },
+                sortBy: [SortDescriptor(\.startedAt)]
+            )).compactMap { try Self.healthWorkout($0.workout) }
+            guard !unsaved.isEmpty, try await health.canSaveWorkouts() else { return }
+            for workout in unsaved {
+                // Data may have been deleted while waiting.
+                guard healthStatus == .connected else { return }
+                let uuid = try await health.saveWorkout(workout)
+                let id = workout.id
+                try commit {
+                    try context.fetch(FetchDescriptor<WorkoutRecord>(predicate: #Predicate { $0.id == id }))
+                        .first?.healthKitUUID = uuid
+                }
+            }
+        } catch {
+            // The workout is safe in the app. The next finished workout tries again.
+            trainingLogger.error("Workout not saved to Apple Health: \(error.localizedDescription)")
+        }
+    }
+
+    /// Ends soon after the last set, so a workout someone forgot to finish doesn't add hours of exercise.
+    /// Nil when it still spans over 6 hours, like one continued the next day.
+    private static func healthWorkout(_ workout: Workout) -> HealthWorkout? {
+        guard let finishedAt = workout.finishedAt, let lastSet = workout.logged.map(\.date).max() else { return nil }
+        let end = min(finishedAt, lastSet.addingTimeInterval(10 * 60))
+        let duration = end.timeIntervalSince(workout.startedAt)
+        guard duration > 0, duration <= 6 * 3_600 else { return nil }
+        return HealthWorkout(id: workout.id, start: workout.startedAt, end: end)
+    }
+
+    // MARK: Progress
+
+    /// Share of planned workouts done since the plan started. Nil until it can be judged.
+    func trainingAdherence(on today: Date = .now) -> Double? {
+        guard let profile, let program = program(on: today) else { return nil }
+        return StrengthProjection.adherence(
+            workouts: workouts.map(\.startedAt),
+            planStart: profile.startDate,
+            workoutsPerWeek: program.days.count,
+            today: today,
+            calendar: calendar
+        )
+    }
+
+    /// The main lift of each big pattern, with its three paths. Empty until one is logged with a load.
+    func strengthLifts(on today: Date = .now) -> [StrengthLift] {
+        guard let profile, let program = program(on: today) else { return [] }
+        return StrengthProjection.make(
+            profile: profile,
+            logs: workouts.flatMap(\.logged),
+            catalog: Self.catalog,
+            currentIDs: Set(program.days.flatMap(\.exercises).map(\.exerciseID)),
+            adherence: trainingAdherence(on: today),
+            today: today,
+            calendar: calendar
+        )
     }
 
     // MARK: Swaps

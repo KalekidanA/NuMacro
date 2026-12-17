@@ -160,6 +160,71 @@ struct WorkoutViewModelTests {
         #expect(log.sets[0].reps == 10)
     }
 
+    @Test func timedExerciseMovesOnWithoutTheRIRQuestion() throws {
+        let model = try makeModel(days: 1)
+        try model.startWorkout(now: start)
+        let timed = try #require(AppModel.catalog.first {
+            $0.isTimed && $0.minExperience == .beginner && $0.equipment.contains(.fullGym)
+        })
+        let first = try #require(model.activeWorkout?.planned.first)
+        if first.exerciseID != timed.id { try model.swapToday(first.exerciseID, with: timed.id) }
+        for planned in model.activeWorkout?.planned ?? [] where planned.exerciseID != timed.id {
+            try model.skipToday(planned.exerciseID)
+        }
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        for _ in 0..<viewModel.totalSets { #expect(viewModel.logSet()) }
+        #expect(!viewModel.isAskingRIR)
+        #expect(viewModel.isWorkoutComplete)
+    }
+
+    @Test func deloadWeekAsksForOneSetFewer() throws {
+        let model = try makeModel(experience: .experienced)
+        // Five training weeks, twice a week.
+        for week in 0..<5 {
+            for offset in [week * 7, week * 7 + 3] {
+                let date = start.addingTimeInterval(Double(offset) * 86_400)
+                try model.startWorkout(now: date)
+                for planned in model.activeWorkout?.planned ?? [] {
+                    try model.logSet(LoggedSet(loadKg: 40, reps: 8), exerciseID: planned.exerciseID, now: date)
+                }
+                try model.finishWorkout(now: date)
+            }
+        }
+        let deloadDay = start.addingTimeInterval(35 * 86_400)
+        try model.startWorkout(now: deloadDay)
+        #expect(model.activeWorkout?.isDeload == true)
+        let viewModel = WorkoutViewModel(model: model, now: { deloadDay })
+        let planned = try #require(viewModel.currentPlanned)
+        #expect(viewModel.totalSets == planned.prescription.sets - 1)
+        for _ in 0..<viewModel.totalSets { #expect(viewModel.logSet()) }
+        #expect(viewModel.isAskingRIR)
+        viewModel.answerRIR(2)
+        #expect(viewModel.exerciseIndex == 1)
+    }
+
+    @Test func changedLoadStaysForTheNextSet() throws {
+        let model = try makeModel(units: .imperial, experience: .experienced)
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        viewModel.loadInput = "132.5"
+        #expect(viewModel.logSet())
+        #expect(viewModel.loadInput == "132.5")
+        #expect(viewModel.targetSummaryText.hasPrefix("132.5 lb"))
+    }
+
+    @Test func skippingAnExerciseMovesToTheNextOne() throws {
+        let model = try makeModel()
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        let planned = viewModel.planned
+        #expect(viewModel.skipToday())
+        #expect(viewModel.currentPlanned == planned[1])
+        #expect(viewModel.planned.count == planned.count - 1)
+        // Skipping the last one lands on an exercise that still exists.
+        for _ in 2..<planned.count { #expect(viewModel.skipToday()) }
+        #expect(viewModel.currentPlanned == planned.last)
+    }
+
     // MARK: Leaving and coming back
 
     @Test func leavingAndComingBackKeepsEverySet() throws {

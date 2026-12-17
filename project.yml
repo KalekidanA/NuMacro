@@ -47,7 +47,7 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         INFOPLIST_KEY_NSHealthShareUsageDescription: "NuMacro reads your weight, body fat, height, sex, date of birth, steps and active energy from Apple Health so your plan starts accurate and updates every time you step on your smart scale."
         INFOPLIST_KEY_NSCameraUsageDescription: "NuMacro uses the camera to scan food barcodes and body-scan reports. Nothing is uploaded."
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "NuMacro saves the weigh-ins you log here to Apple Health so all your data stays in one place."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "NuMacro saves the weigh-ins you log and the workouts you finish here to Apple Health so all your data stays in one place."
     entitlements:
       path: Sources/NuMacro.entitlements
       properties:

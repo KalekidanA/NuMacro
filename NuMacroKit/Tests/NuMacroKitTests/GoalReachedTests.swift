@@ -50,6 +50,15 @@ struct GoalReachedTests {
         #expect(check(profile(.maintain, from: 82, to: 76), steady(70)) == nil)
     }
 
+    @Test func losingWithoutAGoalWeightStopsAtAHealthyWeight() throws {
+        // BMI 18.5 at 180 cm is 59.94 kg.
+        #expect(check(profile(.loseFat, from: 66, to: nil), steady(60.5)) == nil)
+        let result = try #require(check(profile(.loseFat, from: 66, to: nil), steady(59.9)))
+        #expect(abs(result.goalKg - 59.94) < 1e-9)
+        #expect(result.canKeepGoing == false)
+        #expect(check(profile(.buildMuscle, from: 50, to: nil), steady(55)) == nil)
+    }
+
     @Test func needsThreeWeighInDaysSinceThePlanStarted() {
         let plan = profile(.loseFat, from: 82, to: 76)
         #expect(check(plan, steady(75, days: 0..<2)) == nil)

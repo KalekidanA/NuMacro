@@ -1,9 +1,9 @@
-// Sources/Features/Progress/ThreePathChart.swift — Swift Charts view of the three weight paths with logged weigh-ins and legend.
+// Sources/Features/Progress/ThreePathChart.swift — Swift Charts view of three paths (body weight or a lift) with what was logged and a legend.
 import Charts
 import NuMacroKit
 import SwiftUI
 
-/// One logged weigh-in placed on the chart's week axis. `id` is the sample's index in the log.
+/// One logged weigh-in or lift placed on the chart's week axis. `id` is its index in the log.
 struct LoggedWeightPoint: Identifiable, Equatable, Sendable {
     let id: Int
     let week: Double
@@ -14,6 +14,33 @@ struct ThreePathChart: View {
     let points: [ThreePathPoint]
     let logged: [LoggedWeightPoint]
     let units: UnitSystem
+    var subject = Subject.weight
+
+    /// The words around the lines.
+    enum Subject {
+        case weight, strength
+
+        var chartName: LocalizedStringKey {
+            switch self {
+            case .weight: "Weight path chart"
+            case .strength: "Strength path chart"
+            }
+        }
+
+        var loggedTitle: LocalizedStringKey {
+            switch self {
+            case .weight: "Logged weigh-ins"
+            case .strength: "Your sessions"
+            }
+        }
+
+        var caption: LocalizedStringKey {
+            switch self {
+            case .weight: "Estimates, not promises. The lines update as you log weigh-ins and finish workouts."
+            case .strength: "The most you could lift once, estimated from your best set each session. The lines update as you train."
+            }
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
@@ -115,15 +142,16 @@ struct ThreePathChart: View {
             .chartPlotStyle { plot in
                 plot.clipped()
             }
-            .frame(height: 230)
+            .padding(.top, Theme.Spacing.s) // room for an axis label at the very top
+            .frame(height: 238)
             .clipped()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Weight path chart"))
+            .accessibilityLabel(Text(subject.chartName))
             .accessibilityValue(Text(accessibilitySummary))
 
             legend
 
-            Text("Estimates, not promises. The lines update as you log weigh-ins.")
+            Text(subject.caption)
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -155,7 +183,7 @@ struct ThreePathChart: View {
             legendRow(
                 color: Theme.textPrimary,
                 style: .dot,
-                title: "Logged weigh-ins",
+                title: subject.loggedTitle,
                 value: loggedWeightText
             )
         }
@@ -222,7 +250,7 @@ struct ThreePathChart: View {
         let full = units.weightText(kg: last.fullPlanKg)
         let loggedCount = logged.count
         return String(
-            localized: "At week \(last.week): no change \(noChange), your pace \(pace), full plan \(full). \(loggedCount) logged weigh-ins."
+            localized: "At week \(last.week): no change \(noChange), your pace \(pace), full plan \(full). Logged: \(loggedCount)."
         )
     }
 }

@@ -26,8 +26,8 @@ public enum PersonalRecords {
             let earlier = history.filter { $0.exerciseID == session.exerciseID }
             if !earlier.isEmpty, let current = performance(in: session) {
                 let priorValues = earlier.compactMap { value(of: $0, kind: current.kind) }
-                let priorBest = priorValues.max() ?? 0
-                if current.value > priorBest {
+                // Nothing comparable yet (for example only sets over 12 reps) means there is nothing to beat.
+                if let priorBest = priorValues.max(), current.value > priorBest {
                     records.append(
                         PersonalRecord(
                             exerciseID: session.exerciseID,

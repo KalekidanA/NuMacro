@@ -53,7 +53,7 @@ struct HealthStep: View {
                 }
             case .notConnected:
                 VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    Text("NuMacro reads your weight, body fat, height, sex and birth date. Weigh-ins you log here are saved to Apple Health too.")
+                    Text("NuMacro reads your weight, body fat, height, sex and birth date. Weigh-ins you log and workouts you finish here are saved to Apple Health too.")
                         .font(.system(size: 14, weight: .regular))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -133,7 +133,8 @@ Every main progress chart (weight or body composition toward the goal, and key s
 | Current weight | `TrendWeight.latest(from:calendar:)?.kg`, else `profile.startWeightKg` |
 | Daily targets | `Targets.make(profile:weightKg:offsetKcal:on:calendar:)`, offset = newest AdjustmentRecord's `offsetKcal`, else 0 |
 | Weekly check | `WeeklyCheck.run(profile:samples:currentOffsetKcal:lastAdjustedWeekIndex:today:calendar:)`. Save an AdjustmentRecord (week from `WeeklyCheck.weekIndex`) only when `reason.completesWeek` is true, and always save the returned offset |
-| Progress chart | `ThreePathProjection.make(profile:samples:targets:today:calendar:)`, adherence left out until it's tracked (P25) |
+| Weight chart | `ThreePathProjection.make(profile:samples:targets:adherence:today:calendar:)`, adherence from `AppModel.trainingAdherence(on:)` (workouts only until P25 adds food) |
+| Strength chart | `StrengthProjection.make(...)`, through `AppModel.strengthLifts(on:)` |
 | Goal weight reached | `GoalReached.check(profile:samples:today:calendar:)` |
 | Height in feet | `UnitConverter.cmToFeetAndWholeInches(_:)` |
 
@@ -238,13 +239,15 @@ The first matching row from the bottom wins. Beginners do 1 set less of every ro
 6. Any set under `minReps` in the last session: same load, `minReps`.
 7. Otherwise: same load, lowest reps of the last session + 1, at most `maxReps`.
 
-Loads round to the nearest load step, halves up, and never go under one step. Without a load, lines 2, 3 and 5 only reset the reps and line 4 stays at `maxReps`. Timed exercises add 5 seconds instead of 1 rep. Deload sessions don't count as history for lines 3 to 7, except that their date counts for line 3.
+Start, deload and reduced loads (lines 1, 2, 3 and 5) round to the nearest load step, halves up, and never go under one step. Repeated and raised loads (lines 4, 6 and 7) use exactly what was logged, so lb users keep their plates. Without a load, lines 2, 3 and 5 only reset the reps and line 4 stays at `maxReps`. Timed exercises add 5 seconds instead of 1 rep. Deload sessions don't count as history for lines 3 to 7, except that their date counts for line 3.
 
 **Deload:** one deload week after every 5 training weeks. Training weeks are calendar weeks with at least one finished workout since the last deload week, or since the last gap of 7 or more days without one, which already was a rest.
 
-**Records:** estimated max = load x (1 + reps / 30), only for 1 to 12 reps with a load. Bodyweight exercises compare the most reps in one set. Only a value above every earlier session counts, and the first session of an exercise never does.
+**Records:** estimated max = load x (1 + reps / 30), only for 1 to 12 reps with a load. Bodyweight exercises compare the most reps in one set. Only a value above every earlier session counts, and the first session of an exercise (or the first one that can be compared) never does.
 
 **Catalog rules** (`problems`): unique kebab-case ids; `cue` and `name` not empty, no em-dash; `equipment` not empty; `startLoadFactor` from 0 to 1.5, and 0 exactly when the load step is 0; `bodyweight` in `equipment` only when the load type is bodyweight; an exercise that lists `bodyweight` also lists `homeDumbbells`, and one that lists `homeDumbbells` also lists `fullGym`; `primary` not in `secondary`; `priority` 1 to 3. **Coverage** (`coverageProblems`): at least 4 exercises per pattern for a full gym and 2 for home dumbbells; for bodyweight only, at least 2 in every pattern except kneeExtension, chestFly, lateralRaise, elbowFlexion and verticalPull, which may use the fallback or skip the slot; at least 1 beginner exercise per pattern in a full gym for each single injury, or an allowed fallback.
+
+**Strength paths** (built in P20, `Projection/StrengthProjection.swift`). One lift for each of squat, hinge, horizontalPush, verticalPush, horizontalPull and verticalPull: in the current program first, then the most sessions, then the earliest start. Only loaded sets of 1 to 12 reps since the plan started, no deloads. Full plan per week, as a share of the first estimated max: beginner 1.5%, returning 1.25%, experienced 0.5%; half while losing fat; half again after 12 weeks. Adherence = finished / planned workouts from the first workout since the plan started, nil for 7 days. Your pace = adherence x full plan, averaged with the observed slope after 3 sessions over 14 days, kept between -1 and 2 times the full plan.
 
 **App layer** (built in P19, `Sources/App/AppModel+Training.swift`). `WorkoutRecord`: `id: UUID` (unique), `startedAt`, `finishedAt: Date?`, `dayIndex: Int`, `payload: Data` (encoded `Workout.Payload`), `healthKitUUID: String?`. `SwapRecord`: `exerciseID: String` (unique), `replacementID: String`. Screens see a workout as the value type `Workout`: `startedAt`, `finishedAt`, `dayIndex`, `kind`, `isDeload`, `planned: [PlannedExercise]`, `logged: [LoggedExercise]` (only exercises with a set), `log(for: exerciseID)`.
 | Need | Use on `AppModel` |
@@ -258,6 +261,10 @@ Loads round to the nearest load step, halves up, and never go under one step. Wi
 | Finish (returns new records; with no logged set it discards instead) | `finishWorkout(now:) -> [PersonalRecord]` |
 | Swap for good, or in the running workout only | `swapExercise(_:with:)`, `swapToday(_:with:)`, both with exercise ids |
 | Choices for a swap (leaves out exercises already on the same day) | `trainingAlternatives(to:)`, with an exercise id |
+| Leave an exercise out of the running workout | `skipToday(_:)` |
+| Save finished workouts to Apple Health (call after finishing; never throws) | `saveWorkoutsToHealth()` |
+| Share of planned workouts done (nil until it can be judged) | `trainingAdherence(on:)` |
+| Main lifts with their three paths | `strengthLifts(on:)` |
 
 All dates default to now. Calls that save can throw: show a short error and let the user try again. Unsafe swaps are ignored.
 
@@ -480,13 +487,13 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 - Tests: logging a set moves to the next one and saves; leaving and coming back keeps every set; the timer is right after a 60-second jump of the injected clock; lb input is saved in kg.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: a full workout from start to summary; lock the phone during a rest and the timer is right when you come back; close the app mid-workout and continue; next time, loads follow what you logged.
 
-#### [ ] P20 [Claude] Workouts in Apple Health, strength projection and Milestone 3 review
+#### [x] P20 [Claude] Workouts in Apple Health, strength projection and Milestone 3 review
 - Files: `project.yml` (both Health usage sentences), `Sources/Health/HealthProviding.swift`, `HealthService.swift`, `Sources/App/AppModel+Training.swift`, `NuMacroKit/Sources/NuMacroKit/Projection/StrengthProjection.swift`, `Sources/Features/Progress/`, tests.
 - Steps: 1) Save finished workouts to Apple Health as traditional strength training. People who connected earlier get asked once, at the end of their next workout. 2) Strength lines for the main lift of each big pattern, using 2.4 (adherence = finished workouts / planned workouts). 3) Pass the same adherence to the weight chart. 4) Review Milestone 3 and rewrite P21 if anything changed.
 - Done when: tests pass, the app builds with zero warnings, and the review notes are under Decisions in `state/progress.md`.
 
 ### Milestone 4: Food logging and adaptive targets
-- [ ] P21 [Claude] Plan Milestone 4: food database pipeline (USDA subset to SQLite), food log data model, expand P22 to P25. (STOP: phone test first)
+- [ ] P21 [Claude] Plan Milestone 4: food database pipeline (USDA subset to SQLite), food log data model, expand P22 to P25. Food adherence (days near targets) joins workout adherence in `ThreePathProjection.make` in P25. (STOP: phone test first)
 - [ ] P22 [DeepSeek] Food search, quick add, recents and favorites.
 - [ ] P23 [DeepSeek] Barcode scanning + Open Food Facts lookup with cache.
 - [ ] P24 [Claude] "Describe your meal" with Apple Foundation Models (manual fallback) + adaptive expenditure estimator.
@@ -514,6 +521,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
 ---
 
 ## 5. Later (do not build yet)
+- Strength lines for bodyweight exercises (most reps in a set)
 - More training programs: body-part split, beginner linear, 70-day lean bulk, and a program library to pick from
 - Plate photo calorie estimates (needs a cloud vision model and backend)
 - [Claude] Pricing (Free / Pro, similar to Novadia's model), StoreKit 2

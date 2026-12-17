@@ -93,7 +93,7 @@ struct HowItWorksView: View {
                         FormulaGroup(
                             heading: "Your pace",
                             lines: [
-                                "Built from your logged weigh-ins and your adherence. Before 14 days of weigh-ins, it follows the plan."
+                                "Built from your logged weigh-ins and the share of planned workouts you finish. Before 14 days of weigh-ins, it follows the plan."
                             ]
                         ),
                         FormulaGroup(
@@ -103,7 +103,29 @@ struct HowItWorksView: View {
                     ]
                 )
 
-                Text("Sources: Mifflin-St Jeor and Katch-McArdle energy equations, and standard energy balance of about 7,700 kcal per kg of body mass.")
+                section(
+                    title: "Strength",
+                    groups: [
+                        FormulaGroup(
+                            heading: "Estimated max",
+                            lines: ["Epley: load × (1 + reps ÷ 30), from your best set of 1 to 12 reps."]
+                        ),
+                        FormulaGroup(
+                            heading: "Full plan",
+                            lines: [
+                                "Each week adds 1.5% of your first estimated max for beginners, 1.25% if you're returning and 0.5% if you're experienced. Half of that while losing fat, and half again after 12 weeks."
+                            ]
+                        ),
+                        FormulaGroup(
+                            heading: "Your pace",
+                            lines: [
+                                "The full plan times the share of planned workouts you finish. After 3 sessions over 14 days, it's averaged with your measured gain and kept within twice the full plan."
+                            ]
+                        )
+                    ]
+                )
+
+                Text("Sources: Mifflin-St Jeor and Katch-McArdle energy equations, the Epley one-rep max formula, and standard energy balance of about 7,700 kcal per kg of body mass.")
                     .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
