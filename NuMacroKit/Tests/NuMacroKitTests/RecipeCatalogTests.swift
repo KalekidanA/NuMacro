@@ -9,8 +9,36 @@ struct RecipeCatalogTests {
     @Test func bundledRecipesFollowTheRules() throws {
         let catalog = try RecipeCatalog.load()
         #expect(catalog.problems(foods: try Self.foods.get()) == [])
-        #expect(catalog.recipes.count >= 16)
+        #expect(catalog.coverageProblems() == [])
         for meal in Meal.allCases { #expect(catalog.recipes.contains { $0.meals.contains(meal) }) }
+    }
+
+    @Test func recipeCountsCoverEveryMeal() throws {
+        let catalog = try RecipeCatalog.load()
+        #expect((70...90).contains(catalog.recipes.count))
+        let minimums: [(Meal, Int)] = [(.breakfast, 16), (.lunch, 28), (.dinner, 28), (.snack, 16)]
+        for (meal, minimum) in minimums {
+            let count = catalog.recipes.filter { $0.meals.contains(meal) }.count
+            #expect(count >= minimum, "\(meal.rawValue): \(count) recipes")
+        }
+    }
+
+    @Test func everyRecipeFitsItsMealsByProtein() throws {
+        let catalog = try RecipeCatalog.load()
+        let foodsByID = Dictionary(uniqueKeysWithValues: try Self.foods.get().map { ($0.id, $0) })
+        let ingredients = Dictionary(uniqueKeysWithValues: catalog.ingredients.map { ($0.id, $0) })
+        for recipe in catalog.recipes {
+            let protein = recipe.items.reduce(0.0) { sum, item in
+                guard let ingredient = ingredients[item.ingredient], let food = foodsByID[ingredient.foodID] else {
+                    return sum
+                }
+                return sum + food.per100g.protein * item.grams / 100
+            }
+            for meal in recipe.meals {
+                let needed = meal == .snack ? 7.0 : 25.0
+                #expect(protein >= needed, "\(recipe.id) \(meal.rawValue): \(protein) g protein")
+            }
+        }
     }
 
     @Test func brokenEntriesAreCaught() throws {

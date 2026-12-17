@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26 and P26b done. P13c, P14, P19 to P20 and P22 to P26b wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b and P27 done. P13c, P14, P19 to P20 and P22 to P27b wait for Kal's phone test.
 
 ## Next
-P27 [DeepSeek] Fill the recipe catalog: run `cds`.
+P27b [Claude] Save the meal plan and connect it to AppModel: run `claude`.
 
 ## Last build
-P26b: 205 Kit tests and 135 app tests pass, no code warnings. Exercise cards open from Train rows and the logger, with placeholder figures until Kal adds images; `ExerciseImages.xcassets` is an empty catalog ready for them.
+P27: 208 Kit tests pass. Recipe catalog grown to 87 recipes (21 breakfasts, 45 lunches, 39 dinners, 21 snacks) on 92 ingredients, with every diet/allergy covered and every recipe meeting the protein rule. App build not rerun (Kit data and tests only).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -140,6 +140,8 @@ P26b: 205 Kit tests and 135 app tests pass, no code warnings. Exercise cards ope
   - Kal's requests: exercise cards are P26b, branded and shared foods are Milestone 6b before launch prep. His choices are in `state/feedback.md`.
 
 - 2026-12-17 P26b: Exercise cards with image placeholders. `ExerciseImage` looks up `<id>-icon`, `<id>-start` and `<id>-end` with `UIImage(named:)` and shows a `Theme.track` rounded placeholder with the strength-training figure when missing; `ExerciseImages.xcassets` is an empty catalog for Kal's pictures. Train rows start with a 44 pt icon, the row opens `ExerciseCard`, and the swap button stays its own 44 pt button; other days open the card too. The workout logger's exercise name and info icon open the card without swap. `ExerciseImage.imageName` and `isValidAssetName` are `nonisolated` so tests and callers can use them outside the main actor.
+
+- 2026-12-17 P27: Recipe catalog filled to 87 recipes (21 breakfasts, 45 lunches, 39 dinners, 21 snacks) on 92 ingredients. Every new recipe uses 2 to 5 items, 35 minutes or less, no amounts in new steps, and cooked-through cues for meat, fish and eggs. Allergens follow 2.10 (breads gluten+soy, GF bread and corn tortillas none, oats/gluten, tofu/tempeh/edamame soy, hummus sesame, nuts treeNut). Vegan recipes alone cover the 4/6/6/4 minimum for vegetarian, pescatarian, halal, kosher and dairy-free; gluten-free recipes cover that diet and the no-gluten allergy; soy-free recipes cover no-soy. Parmesan appears only with meat or fish. New tests check coverage, counts, the protein rule and 4 planner weeks for vegan, vegetarian, pescatarian, dairy-free and gluten-free at 2,000 kcal and 130 g protein.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.

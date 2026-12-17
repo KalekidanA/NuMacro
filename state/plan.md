@@ -749,7 +749,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests: the three image names; a missing image gives the placeholder; every id in the catalog gives valid names (letters, digits and hyphens).
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: tap an exercise on Train and during a workout and see its card; swapping still works.
 
-#### [ ] P27 [DeepSeek] Fill the recipe catalog
+#### [x] P27 [DeepSeek] Fill the recipe catalog
 - Files: `NuMacroKit/Sources/NuMacroKit/Resources/recipes.json`, `NuMacroKit/Tests/NuMacroKitTests/RecipeCatalogTests.swift`, `MealPlannerTests.swift`.
 - Steps:
   1. Grow to 70 to 90 recipes: at least 16 breakfasts, 28 lunches, 28 dinners and 16 snacks (one recipe can count for several meals). Keep the 16 samples and the one-object-per-line layout, sorted by id.

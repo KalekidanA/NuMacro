@@ -42,6 +42,26 @@ struct MealPlannerTests {
         }
     }
 
+    @Test func everyDayAddsUpForSpecialDiets() throws {
+        let planner = try planner()
+        let plans: [[DietTag]] = [[.vegan], [.vegetarian], [.pescatarian], [.dairyFree], [.glutenFree]]
+        let goal = targets(2_000, protein: 130)
+        for diet in plans {
+            let person = profile(diet: Set(diet))
+            for week in 0..<4 {
+                let days = try planner.week(week, profile: person, targets: goal)
+                #expect(days.count == 7)
+                for day in days {
+                    #expect(day.map(\.meal) == Meal.allCases)
+                    #expect(Set(day.map(\.recipeID)).count == 4)
+                    let label = "\(diet.map(\.rawValue)) week \(week) \(day.map(\.recipeID))"
+                    #expect(abs(total(day).kcal - 2_000) <= 2_000 * 0.05, "\(label) \(total(day).kcal) kcal")
+                    #expect(total(day).protein >= 130 * 0.9, "\(label) \(total(day).protein) g protein")
+                }
+            }
+        }
+    }
+
     @Test func theSameInputGivesTheSameWeekAndTheNextWeekDiffers() throws {
         let plan = targets(2_200, protein: 150)
         let first = try planner().week(0, profile: profile(), targets: plan)
