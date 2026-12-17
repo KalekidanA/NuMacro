@@ -673,7 +673,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: after a full week the card shows, opens, and is gone after Continue.
 
 ### Milestone 5: Meal ideas, groceries and tips
-- [ ] P26 [Claude] (STOP: phone test first) Review Milestone 4, plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests.
+- [ ] P26 [Claude] (STOP: phone test first) Review Milestone 4, plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests. Also place Kal's three 2026-12-17 requests from "Later" (exercise visuals, bigger food database, foods that grow from users) into milestones and list the choices he must make.
 - [ ] P27 [DeepSeek] Meal ideas data (simple recipes JSON) + Eat > Plan screen with swaps.
 - [ ] P28 [DeepSeek] Grocery list and prep plan + screens.
 - [ ] P29 [DeepSeek] Tips engine rules + tests.
@@ -703,4 +703,7 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Apple Watch workout logging, widgets, Live Activities for rest timers
 - iCloud sync across devices
 - Affiliate link for the recommended scale
+- Exercise visuals (Kal, 2026-12-17): every exercise shows a small 3D figure doing it. Tapping it opens a card with the name, a short how-to, and two pictures of the same figure at the start and end of the movement. About 300 images for 150 exercises, all in one style. Kal decides the source: a licensed 3D exercise set or made-to-order renders. The license must allow use in a paid app.
+- Bigger food database (Kal, 2026-12-17): restaurants and brands are the gap. Options: USDA Branded Foods (public domain, about 400,000 packaged foods, too big to bundle whole, so search online or ship a trimmed part), a restaurant nutrition service such as Nutritionix or FatSecret (paid or credit needed, check terms), Open Food Facts text search (ODbL, uneven quality).
+- Foods that grow from users (Kal, 2026-12-17): foods people add are shared, only if they opt in, through a CloudKit public database (no own server). Every food shows its source: Verified (USDA, or the brand itself, such as a restaurant's published numbers), Community (added by users, with how many people confirmed it) or Yours. Needs reporting and hiding of bad entries, a Terms and Privacy update, and shares only the food, never anything about the person.
 - Privacy Policy (required for App Store release), hosted at getupbeam.com/numacro/privacy; lawyer review of Terms and Privacy Policy before public launch
