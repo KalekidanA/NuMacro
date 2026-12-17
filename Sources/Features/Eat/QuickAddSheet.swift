@@ -29,8 +29,9 @@ struct QuickAddDraft: Equatable {
         meal = entry.meal
     }
 
+    /// No grouping: "1,250" would be read back as 1.25.
     private static func text(for value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)))
+        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never))
     }
 
     /// The name to show, or "Quick add" when left empty.

@@ -146,7 +146,7 @@ Changing the goal restarts the plan: `startDate` = today, `startWeightKg` = curr
 | ProfileRecord | `profileJSON: Data` (encoded UserProfile), `termsVersion: String`, `termsAcceptedAt: Date`, `createdAt: Date`, `updatedAt: Date` |
 | WeightRecord | `date: Date`, `kg: Double`, `source: String` (WeightSource raw), `healthKitUUID: String?` (unique when set) |
 | AdjustmentRecord | `weekIndex: Int` (unique), `offsetKcal: Int`, `reason: String`, `createdAt: Date` |
-Later milestones add their own models in their planning phase (workouts and swaps in P19, food entries in P21c, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
+Later milestones add their own models in their planning phase (workouts and swaps in P19, food entries in P21c, meal plans in P27b, scans in P30). Settings that are not health data use `@AppStorage`: `appearance` (system/light/dark), `unitSystem` mirror.
 
 **App layer (built in P08).** `AppModel` (`Sources/App/AppModel.swift`) is the only place that reads or writes SwiftData, Apple Health and the weekly check. Screens get it with `@Environment(AppModel.self)` and never use `@Query`, `ModelContext` or HealthKit.
 | Need | Use on `AppModel` |
@@ -302,7 +302,7 @@ Both USDA files are under `https://fdc.nal.usda.gov/fdc-datasets/`. The app neve
 **Search** (`FoodSearch(foods:)`, then `results(for:limit:) -> [Food]`; the index is built once)
 - Words: lowercased, no accents, split on anything that isn't a letter or number. Simple plurals on both sides: over 4 letters `ies` becomes `y` and `oes` becomes `o`; over 3 letters a last `s` goes, except `ss` and `us`. Over 4 letters a last `ie` also becomes `y`, so `cookie` finds `cookies`. Apostrophes vanish (`McDonald's` is `mcdonalds`). Brands count as search words. Ignore with, and, or, of, in, a, the.
 - A food matches when every query word is a word in its name, a search word, or the start of a name word. For common foods, search words count as name words.
-- Order: fewest query words matched only by a search word or a word start; common first; first name word starts with a query word; fewest name words; name; id.
+- Order: fewest query words matched only by a search word or a word start; common first; first name word starts with a query word; fewest words before the first comma ("Egg, boiled" before "Egg Benedict"); fewest name words; name; id.
 
 **Barcode rules** (`Barcode.normalized(_:)`, `OpenFoodFactsParser`, both in the Kit)
 - Codes are digits only, with a valid check digit. 12 digits get a leading 0. UPC-E (8 digits, from the UPC-E scanner type) expands to UPC-A first: `04252614` is `042100005264`. EAN-8 stays 8 digits, so food ids are `barcode:` plus 8 or 13 digits.
@@ -360,6 +360,67 @@ Only the last 60 days of entries stay in memory; older days are read when opened
 Previews with food use `PreviewData.modelWithFood()`. Food data isn't written to Apple Health in this milestone.
 
 **Tone on food screens:** going over is a number, not a failure. "120 over", in the secondary text color, never red. No good or bad foods.
+
+### 2.10 Meal plan design (set in P26, implemented in P26 to P29)
+**Built in P26** (`NuMacroKit/Sources/NuMacroKit/Nutrition/`): `Ingredient`, `Recipe`, `PlannedMeal`, `RecipeCatalog`, `PortionSolver`, `MealPlanner`, and 16 sample recipes in `Resources/recipes.json`. Screens never do this math.
+
+**Data** (`recipes.json`, one object per line, sorted by id)
+- `ingredients`: `id`, `name` (as bought), `foodID` (a food in `foods.json`, weighed as bought: raw meat, dry rice), `aisle`, `kind` (plant, dairy, egg, honey, fish, shellfish, poultry, redMeat, pork), `allergens`, `stepGrams`, and optional `unit` (how people count it: egg 50 g), `pack` (how it's sold: can 250 g), `isStaple` (lasts for weeks, like oil).
+- `recipes`: `id`, `name`, `meals`, `items` (`ingredient`, `grams`, `isFixed`), `steps`, `minutes`, `keepsDays` (days in the fridge once cooked, 0 = eat fresh).
+- Diets and allergies come only from the ingredients (`DietTag.allows`), never from a tag on the recipe. `allergens` lists everything a normal supermarket version often contains: oats and soy sauce have gluten, bread has gluten and soy, whey has dairy and soy, canned tuna has fish and soy.
+- `problems(foods:)`: unique kebab-case ids; unique names; no em-dash; the food exists; every ingredient is used; kinds dairy, egg, fish and shellfish have their allergen; 2 to 5 ingredients, each once, in whole steps, at least one not fixed; 1 to 4 steps; 1 to 60 minutes; `keepsDays` 0 to 4; 400 to 800 kcal for a meal and 200 to 450 for a snack (a recipe for both fits both).
+- `coverageProblems()`: for every single diet tag and every single allergen, at least 4 recipes for breakfast, 6 for lunch, 6 for dinner and 4 for snack.
+
+**Portions** (`PortionSolver`): each ingredient that isn't fixed may be 0.5 to 2.5 times the recipe, in whole steps. Starts from the recipe scaled to the calories, then changes one or two ingredients by a step while that gets closer. Cost = 4 x calorie miss² + protein miss² (x 2 when short, x 0.3 when over) + 0.3 x carb miss² + 0.3 x fat miss² (both as a share of the calories) + 0.01 x how far the recipe's proportions move.
+
+**A week** (`MealPlanner`)
+- Shares of the day: breakfast 25%, lunch 30%, dinner 30%, snack 15%. After fitting, each meal in turn makes up for what the day still misses, twice. Days land within 5% of the calories and at 90% or more of the protein.
+- Good fit: within 10% of the meal's calories and at least 85% of its protein. Order: good fits, then most liked foods, then id.
+- A week uses 2 breakfasts, 2 lunches, 3 dinners and 2 snacks, so shopping and cooking stay simple. The next `weekIndex` takes the next ones. Liked recipes rotate alone once there are enough for 2 weeks.
+- `swaps(for:on:profile:)`: up to 5 other recipes fitted to the planned meal's own calories and macros.
+- `updated(_:profile:targets:)`: same recipes, new portions. Only recipes that no longer fit the diet or allergies are replaced.
+- `food(for:)`: the meal as one food with one `serving`, to log with `logFood`. Its id holds the amounts, so a saved favorite never changes.
+
+**Storage** (P27b). `MealPlanRecord`: `weekKey: Int` (unique, the day key of the first day of the calendar week), `payload: Data` (encoded `MealWeek`: `days: [[PlannedMeal]]`, `calories`, `proteinGrams`, the numbers it was made for). The plan is saved, unlike the training program, so the grocery list doesn't change while shopping. Rotation index = whole weeks between Sunday 2026-01-04 and the week's first day, never under 0. `GroceryCheckRecord`: `key: String` (unique, `<weekKey>:<ingredient id>`). Both are cleared by delete all data, and weeks older than the last one are deleted.
+
+**App layer** (P27b, `Sources/App/AppModel+MealPlan.swift`)
+| Need | Use on `AppModel` |
+|---|---|
+| Load foods and recipes (off the main thread, safe to call often), ready yet | `loadMealPlanner() async`, `mealPlannerIsReady` |
+| A day's planned meals, empty until ready | `plannedMeals(on:)` |
+| Name, steps, minutes; ingredient name and unit | `recipe(_ id:)`, `ingredient(_ id:)` |
+| Swaps for a planned meal, and choosing one | `mealSwaps(for:on:)`, `swapMeal(_:with:on:)` |
+| Log a planned meal, and whether it is logged | `logPlannedMeal(_:on:)`, `isLogged(_:on:)` (an entry that day in that meal whose food id starts with `recipe:<recipe id>:`) |
+| Grocery list from a day to the end of its week, ticks (P28) | `groceryList(from:)`, `setBought(_:ingredient:from:)` |
+| Batches to cook (P28) | `prepPlan(from:)` |
+
+When calories moved 50 or more, protein 10 g or more, or the diet or allergies changed, today and the later days go through `updated`. Past days and everything already logged stay.
+
+**Grocery list** (P28, `GroceryList` in the Kit). Add up each ingredient over the days, leaving out meals already logged. Grouped by `Aisle` in its own order, then by name. Amount to buy:
+1. `isStaple`: no amount. Goes in a last group, "Check you have".
+2. `pack`: packs needed, rounded up ("2 cans").
+3. `unit`: units needed, rounded up ("9 eggs").
+4. Else weight, rounded up to 50 g, and from 1,000 g up to 100 g and shown in kg ("1.3 kg"). In lb units, rounded up to a quarter pound (113.4 g).
+
+**Prep plan** (P28, `PrepPlan` in the Kit). A batch is a recipe with `keepsDays` 1 or more that comes back within `keepsDays` days after its first day. One batch: recipe, cook day, days it covers, and the total of each ingredient. A day past `keepsDays` starts a new batch. Single servings aren't listed.
+
+**Tips** (P29, `Tips` in the Kit). `Tips.today(_ facts: TipFacts) -> Tip?`, at most one, chosen by the first rule that fits in the order below. `TipFacts`: `logged: [DayIntake]` (logged days of the last 7 full days, `Intake.loggedDays`), `weighInsLast7`, `goal`, `targets: Targets`, `fiberPerDay: Double?` (average over the logged days, nil when under 80% of the calories came from foods with known fiber), `sodiumPerDay: Double?` (same rule), `sodiumLimitMg: Int?`, `allowedProteinIngredient: String?`, `recentTips: [TipKind: Date]`, `today: Date`.
+| Order | `TipKind` | When | Says |
+|---|---|---|---|
+| 1 | `sodium` | a doctor limit is set and the average is above it | how far over, and that sauces, bread and deli meat add the most |
+| 2 | `protein` | 5+ logged days and the average is 15 g or more under the target | the gap, and one food that closes it: `allowedProteinIngredient` |
+| 3 | `weekend` | 1 or more logged weekend days average 400+ kcal above the logged weekdays (3 or more) | the difference, and planning one weekend meal ahead |
+| 4 | `fiber` | 5+ logged days and the average is under 12 g per 1,000 kcal | the number, and beans, oats, fruit or vegetables |
+| 5 | `weighIns` | under 4 weigh-ins in 7 days | 4 a week lets the plan adapt |
+| 6 | `logging` | 1 to 4 logged days | 5 logged days let calories follow real intake |
+
+A kind isn't shown again within 7 days of the day it was first shown; on that day it stays. The Kit returns the kind and numbers. `TipText` in the app writes the words, following `context/05-coaching-voice.md`. `allowedProteinIngredient` is the first of greek-yogurt, chicken-breast, egg, tuna, tofu, lentils that fits the diet and allergies.
+
+### 2.11 More foods (Kal's decisions of 2026-12-17, planned in P31b)
+- **Branded foods:** USDA Branded Foods (public domain). Recommended: a trimmed file on the phone, not online search. The online API needs a key, and a key inside an app can be taken out, so keeping it safe would mean running a server.
+- **Shared foods:** CloudKit public database, opt-in, no own server. Sends only the food: name, brand, barcode, nutrition, portions. Never the person, the log or the time eaten. Needs a paid Apple Developer membership.
+- **Source of every food**, shown on its row and portion sheet: Verified (USDA or a brand's published numbers), Community (with how many people confirmed it), Yours. Open Food Facts results count as Community, because users write them.
+- **Order in search:** own foods, bundled, branded, community.
 
 ## 3. Screens
 - **Onboarding** (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
@@ -673,14 +734,79 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: after a full week the card shows, opens, and is gone after Continue.
 
 ### Milestone 5: Meal ideas, groceries and tips
-- [ ] P26 [Claude] (STOP: phone test first) Review Milestone 4, plan Milestone 5 + PortionSolver and MealPlanner algorithms with tests. Also place Kal's three 2026-12-17 requests from "Later" (exercise visuals, bigger food database, foods that grow from users) into milestones and list the choices he must make.
-- [ ] P27 [DeepSeek] Meal ideas data (simple recipes JSON) + Eat > Plan screen with swaps.
-- [ ] P28 [DeepSeek] Grocery list and prep plan + screens.
-- [ ] P29 [DeepSeek] Tips engine rules + tests.
+Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
+
+#### [x] P26 [Claude] (STOP: phone test first) Review Milestone 4 and plan Milestone 5
+- Review fixes, the portion solver and meal planner with tests, 16 sample recipes, and Kal's three requests placed: exercise cards in P26b, branded and shared foods in Milestone 6b.
+
+#### [ ] P26b [DeepSeek] Exercise cards with image placeholders
+- Files: `Sources/Features/Train/ExerciseCard.swift`, `ExerciseImage.swift`, `TrainView.swift`, `WorkoutDayCard.swift`, `WorkoutView.swift`, `Sources/Resources/ExerciseImages.xcassets/Contents.json` (an empty catalog), `Tests/ExerciseImageTests.swift`.
+- Steps:
+  1. `ExerciseImage(exerciseID:kind:)`, kind `icon`, `start` or `end`. The image name is `<id>-icon`, `<id>-start` or `<id>-end`. Use `UIImage(named:)`; when it's nil show a neutral placeholder: a `Theme.track` rounded rectangle with the `figure.strengthtraining.traditional` symbol in `Theme.textSecondary`. Images Kal adds later show up with no code change. Do not make, draw, generate or download any figure images.
+  2. `ExerciseCard(exerciseID:)`, a sheet: name, main muscle and load type (`primary.title`, `loadType.title`), start and end images side by side with the labels "Start" and "End", then `cue`. The one primary button is "Done". A quiet "Swap exercise" button shows only where a swap action is passed in.
+  3. Train: every exercise row starts with its icon (44 pt). Tapping the row opens the card, also in the "Up next" days. The swap button at the end of the row stays its own button and opens `SwapExerciseSheet` as now. Both need their own accessibility label and a tap area of at least 44 pt.
+  4. `WorkoutView`: tapping the exercise name or a small icon next to it opens the card without a swap button. The set rows, rest timer and menu don't change.
+- Tests: the three image names; a missing image gives the placeholder; every id in the catalog gives valid names (letters, digits and hyphens).
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: tap an exercise on Train and during a workout and see its card; swapping still works.
+
+#### [ ] P27 [DeepSeek] Fill the recipe catalog
+- Files: `NuMacroKit/Sources/NuMacroKit/Resources/recipes.json`, `NuMacroKit/Tests/NuMacroKitTests/RecipeCatalogTests.swift`, `MealPlannerTests.swift`.
+- Steps:
+  1. Grow to 70 to 90 recipes: at least 16 breakfasts, 28 lunches, 28 dinners and 16 snacks (one recipe can count for several meals). Keep the 16 samples and the one-object-per-line layout, sorted by id.
+  2. Simple food people know: 5 ingredients or fewer (salt, pepper, dried spices, lemon juice and water go in the steps and don't count), 35 minutes or less, normal supermarket items. Mix cuisines. Steps are short, have no amounts, and say how to tell that meat, fish and eggs are cooked through.
+  3. Pick `foodID`s by searching `foods.json`. Use raw and dry foods where they exist. Never guess an id or a nutrition value. If a food isn't there, use another ingredient.
+  4. Set `allergens` with the rule in 2.10: when a normal version often contains it, list it. Use no alcohol. Parmesan and similar hard cheeses can contain animal rennet, so use them only in recipes with meat or fish. No catfish, shark or swordfish.
+  5. Every recipe that fits a meal by name should also fit it by protein: at least 25 g for a meal and 7 g for a snack, at the recipe's own amounts.
+- Tests: `problems` is empty; `coverageProblems` is empty; the counts in step 1; the protein rule in step 5; the planner test "every day adds up" also for a vegan (2,000 kcal, 130 g), a vegetarian, a pescatarian and a dairy-free and gluten-free profile, all for 4 weeks.
+- Done when: Kit tests pass.
+
+#### [ ] P27b [Claude] Save the meal plan and connect it to AppModel
+- Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/MealWeek.swift`, `Sources/Store/MealPlanRecord.swift`, `GroceryCheckRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+MealPlan.swift`, `AppModel.swift`, `PreviewData.swift`, `Tests/MealPlanModelTests.swift`.
+- Steps: build 2.10 "Storage" and every "App layer" call not marked P28. The plan for a week is made when it's first read and the planner is ready. Read recipes from a second task next to the foods, without loading `foods.json` twice. Check that a database saved before this phase still opens.
+- Tests: the plan is the same after a relaunch; a swap stays and changes only that meal; logging a planned meal gives one entry with its calories and `isLogged` turns true, and false again after deleting it; calories changed by 100 keep the recipes and change the portions from today on, not yesterday's; a change of 20 does nothing; a new allergy replaces only the meals that contain it; delete all data clears everything.
+- Done when: app and Kit tests pass and the app builds with zero warnings.
+
+#### [ ] P27c [DeepSeek] Eat > Plan screen with swaps
+- Files: `Sources/Features/Eat/EatView.swift`, `PlanView.swift`, `PlannedMealCard.swift`, `RecipeSheet.swift`, `MealSwapSheet.swift`, `PlanText.swift`, `Tests/PlanTextTests.swift`.
+- Steps:
+  1. Eat gets a segmented control under the hero: Log and Plan. Log stays as it is and opens first.
+  2. Plan shows one day with the same day arrows, from today to the last day of this week. Four cards in meal order: meal, recipe name, calories, protein, minutes. A logged meal shows a checkmark and "Logged".
+  3. One primary button: "Log breakfast" (or the next meal today that isn't logged). On later days there is no primary button. Each card also has a quiet "Swap".
+  4. Tapping a card opens `RecipeSheet`: amounts per ingredient, then the numbered steps. Amounts use `unit` when there is one ("3 eggs", halves allowed: "0.5 avocado"), else g, or oz with one decimal in lb units. When the profile has allergens, one line: "Check labels for your allergies." For halal or kosher with meat: "Choose halal-certified meat." or the same with kosher.
+  5. `MealSwapSheet`: up to 5 choices with calories and protein, one tap swaps and closes.
+  6. States: loading until `mealPlannerIsReady`; a meal without a recipe shows "No meal idea fits your diet and allergies yet."; saving errors in plain text.
+- Tests: amount text for g, oz, units and halves; which meal the primary button logs; no em-dash.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: open Plan, log breakfast and see it on Log and Today; swap a dinner and reopen the app; a saved allergy never shows in the plan.
+
+#### [ ] P28 [DeepSeek] Grocery list and prep plan
+- Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/GroceryList.swift`, `PrepPlan.swift`, `NuMacroKit/Tests/NuMacroKitTests/GroceryListTests.swift`, `PrepPlanTests.swift`, `Sources/App/AppModel+MealPlan.swift`, `Sources/Features/Eat/GroceryView.swift`, `PrepPlanView.swift`, `PlanView.swift`, `PlanText.swift`, `Tests/MealPlanModelTests.swift`.
+- Steps:
+  1. Build `GroceryList` and `PrepPlan` in the Kit from the rules in 2.10, then the three calls marked P28.
+  2. Plan gets two quiet rows: "Grocery list" and "Cook ahead".
+  3. Grocery list: from today to the end of the week, or tomorrow's week when today is its last day. Groups by aisle. Tapping an item ticks it, with a light haptic; ticked items stay in place, dimmed. A progress line "8 of 21". A share button sends the list as plain text. Done state: "Everything is ticked."
+  4. Cook ahead: each batch with the cook day, the days it covers and the total amounts. None: "Nothing to cook ahead this week."
+- Tests: 2 days x 125 g beans with a 250 g can is "1 can", and 275 g is 2 cans; 8.5 eggs is 9; 430 g chicken is 450 g, or 1 lb; 1,230 g is "1.3 kg"; staples have no amount; a logged meal leaves the list; a tick stays after a relaunch; a recipe on days 1, 3 and 5 that keeps 3 days is one batch for days 1 and 3, and day 5 isn't listed.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests: tick items and reopen the app; share the list to Notes or Messages.
+
+#### [ ] P29 [DeepSeek] Tips
+- Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/Tips.swift`, `NuMacroKit/Tests/NuMacroKitTests/TipsTests.swift`, `Sources/App/AppModel+MealPlan.swift` (`tip(on:)`; first-shown days in `UserDefaults` under `tipDates`, removed by delete all data), `Sources/Features/Today/TipText.swift`, `TodayView.swift`, `Tests/TipTextTests.swift`.
+- Steps:
+  1. Build `Tips` from the table in 2.10.
+  2. Today shows the tip as a quiet card under the coach note: one or two sentences. No button, never the accent color, and not on a day the weekly check-in card shows.
+- Tests: each rule alone, just above and just below its limit; the order when two fit; a tip stays all day, then not for 7 days; unknown fiber gives no fiber tip; a vegan never reads about yogurt; no em-dash, "missed", "bad" or "should" in any text.
+- Done when: tests pass and the app builds with zero warnings. Add a phone test: after 5 logged days low on protein, Today shows the protein tip with a food you eat.
 
 ### Milestone 6: Scans, documents and doctor guidance
 - [ ] P30 [Claude] (STOP: phone test first) Document import: PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration.
-- [ ] P31 [DeepSeek] Doctor limits wired into targets, foods and exercise filters + tests.
+- [ ] P31 [DeepSeek] Doctor limits wired into targets, foods, meal plan (sodium) and exercise filters + tests. P30 expands this phase.
+
+### Milestone 6b: More foods and shared foods
+Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.md`.
+
+- [ ] P31b [Claude] (STOP: phone test first) Read Kal's choices, check the real USDA Branded Foods download (size, quality, duplicates), then write the design into 2.11 and expand P31c to P31e. Show every food's source.
+- [ ] P31c [Claude] Branded foods: build script, file, loading and search, with tests for speed, memory and app size.
+- [ ] P31d [Claude] Shared foods with CloudKit: opt-in, share, confirm, report and hide, with a fake for tests. Update the Terms and the draft privacy text.
+- [ ] P31e [DeepSeek] Screens for shared foods: opt-in, source labels, confirm and report.
 
 ### Milestone 7: Events, learning, reminders and launch prep
 - [ ] P32 [Claude] Plan Milestone 7, expand P33 to P37. (STOP: phone test first)
@@ -703,7 +829,6 @@ Every rule and name is in 2.9. If a phase and 2.9 disagree, 2.9 wins. Tests neve
 - Apple Watch workout logging, widgets, Live Activities for rest timers
 - iCloud sync across devices
 - Affiliate link for the recommended scale
-- Exercise visuals (Kal, 2026-12-17): every exercise shows a small 3D figure doing it. Tapping it opens a card with the name, a short how-to, and two pictures of the same figure at the start and end of the movement. About 300 images for 150 exercises, all in one style. Decided: NuMacro's own original figure, made in a separate chat (not bought). Build the cards now in the planned dev (P26 places the phase): tap an exercise for its card with name, `cue`, and start and end image slots that show a neutral placeholder. Images are looked up by name: `<id>-icon`, `<id>-start`, `<id>-end` in `Sources/Resources/ExerciseImages.xcassets`, so they appear once added, with no code change. Do not make or add any figure images in the build; they come from the separate chat.
-- Bigger food database (Kal, 2026-12-17). Decided: USDA Branded Foods (public domain, about 400,000 packaged and brand foods). Too big to bundle whole: search it online (FoodData Central API, key kept out of the code) or ship a trimmed part. The bundled foods stay the offline core.
-- Foods that grow from users (Kal, 2026-12-17). Decided: build it. Foods people add are shared, only if they opt in, through a CloudKit public database (no own server). Every food shows its source: Verified (NuMacro's own entries from USDA, or a brand's published numbers), Community (added by users, with how many people confirmed it) or Yours. Needs reporting and hiding of bad entries, a Terms and Privacy update, and shares only the food, never anything about the person.
+- Exercise figure images (Kal, 2026-12-17): about 450 pictures (icon, start and end for 150 exercises), NuMacro's own original 3D figure in one style, made in a separate chat. They go into `Sources/Resources/ExerciseImages.xcassets` as `<id>-icon`, `<id>-start` and `<id>-end`, and then show up in the cards from P26b with no code change. Never made in a build session.
+- Meal plan that adapts the rest of the day to what was already logged, and a plan for next week
 - Privacy Policy (required for App Store release), hosted at getupbeam.com/numacro/privacy; lawyer review of Terms and Privacy Policy before public launch

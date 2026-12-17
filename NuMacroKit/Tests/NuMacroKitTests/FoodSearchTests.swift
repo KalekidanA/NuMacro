@@ -33,6 +33,16 @@ struct FoodSearchTests {
         #expect(first.isCommon)
     }
 
+    /// The plain food comes before dishes made with it.
+    @Test(arguments: [
+        ("egg", "Egg,"), ("bread", "Bread,"), ("rice", "Rice,"), ("milk", "Milk,"), ("potato", "Potato,"),
+        ("chicken breast", "Chicken breast,"), ("yogurt", "Yogurt,"), ("apple", "Apple")
+    ])
+    func plainFoodComesFirst(query: String, start: String) throws {
+        let names = try search(query, limit: 6).map(\.name)
+        #expect(try #require(names.first).hasPrefix(start))
+    }
+
     @Test func wordOrderAndFillerDontMatter() throws {
         let names = try search("white rice").map(\.name)
         #expect(names.first == "Rice, white, cooked")

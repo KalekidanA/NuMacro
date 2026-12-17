@@ -152,6 +152,31 @@ struct AddFoodViewModelTests {
         #expect(draft.quantity == 0)
     }
 
+    /// "1,000" would be read back as 1, so editing a big amount would shrink it.
+    @Test func bigNumbersSurviveEditing() throws {
+        let grams = FoodAmount(quantity: 1_250, portion: FoodPortion(label: "g", grams: 1))
+        #expect(PortionDraft(food: egg, amount: grams).amount == grams)
+
+        var draft = PortionDraft(food: egg, amount: FoodAmount(quantity: 990, portion: grams.portion))
+        draft.adjust(by: 1)
+        draft.adjust(by: 1)
+        #expect(draft.quantity == 1_010)
+
+        let model = try makeModel()
+        let feast = Nutrients(kcal: 1_250, protein: 60, carbs: 120.5, fat: 50)
+        try model.quickAdd(name: "Feast", nutrients: feast, meal: .dinner, on: start, now: start)
+        let entry = try #require(model.foodEntries(on: start).first)
+        #expect(QuickAddDraft(editing: entry).nutrients == feast)
+    }
+
+    @Test func eatMovesToTheNewDayUnlessAPastDayWasPicked() {
+        let monday = calendar.startOfDay(for: start)
+        let tuesday = monday.addingTimeInterval(86_400)
+        let sunday = monday.addingTimeInterval(-86_400)
+        #expect(FoodLogTime.dayToShow(selected: monday, lastToday: monday, today: tuesday) == tuesday)
+        #expect(FoodLogTime.dayToShow(selected: sunday, lastToday: monday, today: tuesday) == sunday)
+    }
+
     // MARK: Recents and favorites
 
     @Test func recentFoodStartsWithLastAmount() throws {
@@ -250,6 +275,16 @@ struct AddFoodViewModelTests {
         #expect(food.portions == [FoodPortion(label: "serving", grams: 30)])
         #expect(abs(food.nutrients(for: food.defaultAmount).kcal - 120) < 0.0001)
         #expect(food.amountChoices.map(\.label) == ["serving", "g", "oz"])
+    }
+
+    @Test func customFoodCantHoldMoreThanItWeighs() {
+        var draft = CustomFoodDraft(name: "Oil", servingGrams: "14", calories: "126", fat: "14")
+        #expect(draft.problem == nil)
+        draft.calories = "1260"
+        #expect(draft.problem == "That's more than fits in 14 g. Check the serving size.")
+        draft.calories = "120"
+        draft.protein = "14"
+        #expect(draft.problem == "That's more than fits in 14 g. Check the serving size.")
     }
 
     @Test func customFoodChecksAndBlankMacros() throws {

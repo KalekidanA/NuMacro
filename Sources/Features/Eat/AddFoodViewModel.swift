@@ -75,6 +75,12 @@ enum FoodLogTime {
         }
         return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
     }
+
+    /// The day Eat shows when the app is opened again. Someone who was on today moves along to the new day;
+    /// a past day they picked stays.
+    static func dayToShow(selected: Date, lastToday: Date, today: Date) -> Date {
+        selected == lastToday ? today : selected
+    }
 }
 
 /// The chosen portion and quantity for one food, with live calories and checks.
@@ -154,8 +160,9 @@ struct PortionDraft: Equatable {
         quantityText = Self.text(for: next)
     }
 
+    /// No grouping: "1,000" would be read back as 1.
     static func text(for value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)))
+        value.formatted(.number.precision(.fractionLength(0...2)).grouping(.never))
     }
 }
 
@@ -209,6 +216,11 @@ struct CustomFoodDraft: Equatable {
                   (0...Self.maxMacroGrams).contains(value) else {
                 return String(localized: "Enter \(field) from 0 to 500 g.")
             }
+        }
+        // Labels round, so allow a little over. Pure fat is the most calories a gram can hold.
+        let macroGrams = fields.reduce(0) { $0 + (QuickAddDraft.number(from: $1.0) ?? 0) }
+        guard macroGrams <= grams * 1.05 + 1.5, kcal <= grams * 9.02 + 5 else {
+            return String(localized: "That's more than fits in \(PortionDraft.text(for: grams)) g. Check the serving size.")
         }
         return nil
     }

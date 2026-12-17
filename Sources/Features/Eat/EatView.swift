@@ -18,8 +18,11 @@ struct EatView: View {
 }
 
 private struct EatScreen: View {
+    @Environment(\.scenePhase) private var scenePhase
     let model: AppModel
     @State private var selectedDay: Date
+    /// What today was when the screen was last opened.
+    @State private var lastToday: Date
     @State private var sheet: EatSheet?
     @State private var errorMessage: String?
     @State private var pendingUndo: PendingUndo?
@@ -44,7 +47,9 @@ private struct EatScreen: View {
 
     init(model: AppModel, today: Date = .now) {
         self.model = model
-        _selectedDay = State(initialValue: model.calendar.startOfDay(for: today))
+        let start = model.calendar.startOfDay(for: today)
+        _selectedDay = State(initialValue: start)
+        _lastToday = State(initialValue: start)
     }
 
     // MARK: Data
@@ -93,6 +98,10 @@ private struct EatScreen: View {
         }
         .sheet(item: $sheet) { item in
             eatSheet(item)
+        }
+        .onAppear(perform: followToday)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { followToday() }
         }
         .onDisappear {
             undoTask?.cancel()
@@ -208,6 +217,14 @@ private struct EatScreen: View {
             .opacity(canGoForward ? 1 : 0.35)
             .accessibilityLabel(Text("Next day"))
         }
+    }
+
+    /// Without this, an app left open overnight would log breakfast to yesterday.
+    private func followToday() {
+        let now = today
+        guard now != lastToday else { return }
+        selectedDay = FoodLogTime.dayToShow(selected: selectedDay, lastToday: lastToday, today: now)
+        lastToday = now
     }
 
     private func moveDay(_ offset: Int) {

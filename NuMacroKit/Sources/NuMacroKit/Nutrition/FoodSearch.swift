@@ -13,6 +13,8 @@ public struct FoodSearch: Sendable {
     private struct Item: Sendable {
         let food: Food
         let firstNameWord: Word?
+        /// Words before the first comma: 1 for "Egg, boiled", 2 for "Egg Benedict".
+        let mainNameWordCount: Int
         let nameWordCount: Int
         /// For common foods this includes the search words.
         let nameWords: [Word]
@@ -34,6 +36,7 @@ public struct FoodSearch: Sendable {
             return Item(
                 food: food,
                 firstNameWord: name.first,
+                mainNameWordCount: Self.words(in: String(food.name.prefix { $0 != "," })).count,
                 nameWordCount: name.count,
                 nameWords: food.isCommon ? name + brandAndOther : name,
                 searchWords: food.isCommon ? [] : brandAndOther
@@ -71,6 +74,9 @@ public struct FoodSearch: Sendable {
         if left.looseWords != right.looseWords { return left.looseWords < right.looseWords }
         if left.item.food.isCommon != right.item.food.isCommon { return left.item.food.isCommon }
         if left.startsWithQuery != right.startsWithQuery { return left.startsWithQuery }
+        if left.item.mainNameWordCount != right.item.mainNameWordCount {
+            return left.item.mainNameWordCount < right.item.mainNameWordCount
+        }
         if left.item.nameWordCount != right.item.nameWordCount {
             return left.item.nameWordCount < right.item.nameWordCount
         }

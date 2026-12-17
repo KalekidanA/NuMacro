@@ -100,3 +100,6 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P25: With fewer than 5 logged days, the check-in shows "Log food on 5 or more days and your calories adapt to what you really eat." No missed-day counts appear.
 - [ ] P25: Tap Continue: the check-in closes and the card on Today is gone, including after closing and reopening the app.
 - [ ] P25: Progress shows a Weekly check card with the newest calorie change (for example "2,200 → 2,300 kcal") and its reason, in your units for weight change on the check-in.
+- [ ] P26: On Eat, quick add 1,250 kcal, then tap the entry: the field says 1250. Tap Save: it is still 1,250 kcal.
+- [ ] P26: Leave NuMacro open on Eat in the evening and open it the next morning: Eat shows Today, not yesterday.
+- [ ] P26: Search "egg", "bread" and "rice" in Add food: the plain food comes first (Egg, boiled; Bread; Rice).

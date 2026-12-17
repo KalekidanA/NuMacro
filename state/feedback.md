@@ -7,9 +7,18 @@ Example: `- [ ] Today screen: protein ring label is cut off at large text. Wrap 
 Add "build now" to an idea if you want it done now instead of saved for later.
 
 ## Open
-- [ ] P26 is waiting for Kal's Milestone 4 phone test (2026-12-17). Check the unticked items in `state/phone-tests.md`, write anything wrong here, tick this line, then run `caffeinate -i ./scripts/autobuild.sh --go`. P26 has not been started. The autobuild skipped this stop by mistake: it cuts phase titles to 120 characters, which dropped the STOP mark at the end of P26 (P30 had the same problem). The mark now comes first in both titles.
+Nothing blocks P26b to P29.
+
+## Choices for Kal
+Write your answer after the line and tick it. Only P31b (after Milestone 6) waits for 1 to 3. AI sessions: leave these alone until then.
+- [ ] 1. Branded foods: a trimmed part on the phone (works offline, no key, a bigger app), or online search of all 400,000 (needs a small server to keep the key safe)? Recommended: the trimmed part.
+- [ ] 2. Shared foods use CloudKit, which needs a paid Apple Developer membership. Do you have one for Upbeam Tech?
+- [ ] 3. Reported shared foods: hide one by itself after 3 people report it, and you look at it later? Recommended: yes.
+- [ ] 4. Exercise pictures: is it fine to launch with the neutral placeholder if they aren't ready? If not, they must be in before P38.
+- [ ] 5. Open Food Facts asks apps for a public contact address. Which one may NuMacro send (for example a support address)? Until then none is sent.
 
 ## Done
+- [x] P26 was waiting for the Milestone 4 phone test. Autobuild was started with `--go` on 2026-12-17, so P26 ran. No phone results were written down, so the Milestone 4 items in `state/phone-tests.md` are still open.
 - [x] Settings (build now): let me correct every onboarding answer later, not just name, goal, pace and goal weight. Bulk calories read 2,370 because daily activity was too low and couldn't be changed. (built in P13c; phone checks are in `state/phone-tests.md`)
 - [x] Units (build now): choose imperial (lb, ft/in) or metric (kg, cm) during onboarding and change it any time in Settings, before Milestone 3. (built in P13b; phone checks are in `state/phone-tests.md`)
 - [x] Today and Progress hero: the goal line under the title ("Add size and strength with a small food surplus.") was half hidden by the sheet that overlaps the hero. (fixed 2026-12-17: `HeroHeader` takes `overlap` and lifts its text by it; Today and Progress pass `Theme.Radius.sheet`. Not compiled in the cloud.)

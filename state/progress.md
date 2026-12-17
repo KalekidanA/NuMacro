@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done. P13c, P14, P19 to P20 and P22 to P25 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26 done. P13c, P14, P19 to P20 and P22 to P26 wait for Kal's phone test.
 
 ## Next
-P26 [Claude] Review Milestone 4 and plan Milestone 5 (STOP: phone test first): run `claude` after Kal tests Milestone 4 on his iPhone.
+P26b [DeepSeek] Exercise cards with image placeholders: run `cds`.
 
 ## Last build
-P25: 188 Kit tests and 129 app tests pass, no code warnings. Weekly check-in: Today has a quiet "Your week is ready" card that opens Week X with what was done, calories before and after, and why; Continue closes it. Progress shows the newest calorie change and its reason. Rows without data are left out.
+P26: 205 Kit tests and 132 app tests pass, no code warnings. Meal planner and portion solver work in the Kit with 16 sample recipes. Nothing new on screen yet except the review fixes.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -130,9 +130,17 @@ P25: 188 Kit tests and 129 app tests pass, no code warnings. Weekly check-in: To
   - Dictation is the microphone on the keyboard, so no extra permission is needed. `AppModel` takes `describer` in its init; tests pass `FakeDescriber`.
   - `FoodSearch.words` is now internal, so matching uses the same word rules as search.
 
+- 2026-12-17 P26: Milestone 4 review and Milestone 5 plan (2.10, 2.11). Choices behind it:
+  - Fixed: editing a quick add or portion over 999 read "1,250" back as 1.25.
+  - Fixed: with the app left open overnight, Eat stayed on yesterday and logged breakfast there.
+  - Fixed: a custom food could hold more grams or calories than its serving can weigh.
+  - Fixed: search puts the plain food first ("Egg, boiled" before "Egg Benedict", "Bread" before "Garlic bread").
+  - Diets and allergies sit on ingredients, not recipes, so one correct entry covers every recipe. Ingredients are weighed as bought, so the plan and the grocery list use the same numbers.
+  - Few recipes a week (2, 2, 3, 2), so shopping and cooking stay simple. The plan is saved per week, so the grocery list doesn't move while shopping.
+  - Kal's requests: exercise cards are P26b, branded and shared foods are Milestone 6b before launch prep. His choices are in `state/feedback.md`.
+
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
-- Search shows "Egg Benedict" above "Egg, boiled" for "egg". Describe it already avoids this.
 - A goal change also clears the weekly calorie correction, so Maintain starts again from the estimate until the weekly check has new data.
 - iOS 27 lets people share only the past 30 days of Health data. NuMacro works with that, with less history.
 - The "no change" line is flat for now. Using the pre-app Health trend (plan 2.4) needs a sensible cap first, or a short trend gets stretched over a year.
