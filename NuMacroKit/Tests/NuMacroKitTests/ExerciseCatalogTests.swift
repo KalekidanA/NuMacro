@@ -24,6 +24,13 @@ struct ExerciseCatalogTests {
         #expect(catalog.map(\.id) == catalog.map(\.id).sorted())
     }
 
+    @Test func bundledCatalogHasFullSizeAndCoverage() throws {
+        let catalog = try ExerciseCatalog.load()
+        #expect(catalog.count >= 150)
+        #expect(ExerciseCatalog.problems(in: catalog) == [])
+        #expect(ExerciseCatalog.coverageProblems(in: catalog) == [])
+    }
+
     @Test func samplesCoverTheirPatternsAndEverySetting() throws {
         let catalog = try ExerciseCatalog.load()
         let patterns: Set<MovementPattern> = [

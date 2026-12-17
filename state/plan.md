@@ -425,7 +425,7 @@ Every rule and type name is in 2.8. If a phase and 2.8 disagree, 2.8 wins.
   5. Check 2.8 against the working code. Correct 2.8 and P16 to P20 if a detail changed.
 - Done when: Kit tests pass (the 10 entries have no `problems`; every goal, experience and 1 to 7 days gives a split whose day count is `min(days, 6)`), and the app still builds.
 
-#### [ ] P16 [DeepSeek] Fill the exercise catalog to 150
+#### [x] P16 [DeepSeek] Fill the exercise catalog to 150
 - Files: `NuMacroKit/Sources/NuMacroKit/Resources/exercises.json`, `NuMacroKit/Tests/NuMacroKitTests/ExerciseCatalogTests.swift`.
 - Steps: 1) Copy the shape of the 10 sample entries exactly and keep those entries. 2) Add entries pattern by pattern, in the order of `MovementPattern`, until there are at least 150 and `coverageProblems` is empty. 3) Use common gym names. One cue per exercise: one plain sentence, no em-dash, following `context/05-coaching-voice.md`. 4) Fill `avoidFor` from the 2.8 injury table; when unsure, include the injury. Include safe choices for each injury in the home and bodyweight settings too (for example, no-equipment push and triceps moves that don't load the wrist), because P17 needs at least 2 exercises on every day for every injury and setting. 5) Add tests: 150 or more entries, `problems` empty, `coverageProblems` empty.
 - Done when: all Kit tests pass.
