@@ -77,17 +77,42 @@ public struct MealPlanner: Sendable {
     // MARK: A week
 
     /// Seven days of breakfast, lunch, dinner and snack. Another `weekIndex` gives other recipes.
-    /// A meal nothing is allowed for is left out.
+    /// A meal nothing is allowed for is left out. With a sodium limit, days over it are planned with
+    /// the lowest-sodium good fits first (plan 2.13).
     public func week(_ weekIndex: Int, profile: UserProfile, targets: Targets) -> [[PlannedMeal]] {
         let day = Self.nutrients(targets)
+        var rankings: [Meal: [Ranked]] = [:]
+        for meal in Meal.allCases {
+            rankings[meal] = ranked(for: meal, target: day.scaled(by: Self.shares[meal] ?? 0), profile: profile)
+        }
+        let planned = plannedWeek(weekIndex, rankings: rankings, of: day, preferLiked: true)
+        guard let limit = profile.doctorLimits.sodiumLimitMg, limit > 0 else { return planned }
+        let maxSodium = Double(limit)
+        guard planned.contains(where: { Self.sodium($0) > maxSodium }) else { return planned }
+        let lowRankings = rankings.mapValues { lowSodiumOrder($0) }
+        let low = plannedWeek(weekIndex, rankings: lowRankings, of: day, preferLiked: false)
+        return planned.indices.map { index in
+            let base = planned[index]
+            guard Self.sodium(base) > maxSodium else { return base }
+            let candidate = low[index]
+            guard Self.sodium(candidate) > maxSodium else { return candidate }
+            return lowestSodiumDay(like: candidate, rankings: rankings, of: day)
+        }
+    }
+
+    private func plannedWeek(
+        _ weekIndex: Int, rankings: [Meal: [Ranked]], of day: Nutrients, preferLiked: Bool
+    ) -> [[PlannedMeal]] {
         var picks: [Meal: [Recipe]] = [:]
         var taken: Set<String> = []
         for meal in Meal.allCases {
             let count = Self.recipesPerWeek[meal] ?? 1
-            let ranked = ranked(for: meal, target: day.scaled(by: Self.shares[meal] ?? 0), profile: profile)
+            let ranked = rankings[meal] ?? []
             // Lunch and dinner share recipes, so a week doesn't use one for both unless there is no other.
             let fresh = ranked.filter { !taken.contains($0.recipe.id) }
-            let pool = Self.pool(fresh.isEmpty ? ranked : fresh, weeks: 2, perWeek: count)
+            let pool = Self.pool(
+                fresh.isEmpty ? ranked : fresh, weeks: 2, perWeek: count, preferLiked: preferLiked
+            )
             guard !pool.isEmpty else { continue }
             let start = max(weekIndex, 0) * count
             let chosen = (0..<min(count, pool.count)).map { pool[(start + $0) % pool.count].recipe }
@@ -100,6 +125,44 @@ public struct MealPlanner: Sendable {
             }
             return portions(recipes, of: day)
         }
+    }
+
+    /// Good fits first, then by sodium, keeping the original order for ties.
+    private func lowSodiumOrder(_ ranked: [Ranked]) -> [Ranked] {
+        ranked.enumerated().sorted { left, right in
+            let leftGood = left.element.planned.isGoodFit
+            let rightGood = right.element.planned.isGoodFit
+            if leftGood != rightGood { return leftGood }
+            let leftSodium = Self.nutrientSodium(left.element.planned.nutrients)
+            let rightSodium = Self.nutrientSodium(right.element.planned.nutrients)
+            if leftSodium != rightSodium { return leftSodium < rightSodium }
+            return left.offset < right.offset
+        }.map(\.element)
+    }
+
+    /// The lowest-sodium good fit for each meal of the day, without repeating a recipe unless there is no other.
+    private func lowestSodiumDay(
+        like meals: [PlannedMeal], rankings: [Meal: [Ranked]], of day: Nutrients
+    ) -> [PlannedMeal] {
+        var used: Set<String> = []
+        var chosen: [(Meal, Recipe)] = []
+        for planned in meals {
+            let ordered = lowSodiumOrder(rankings[planned.meal] ?? [])
+            let good = ordered.filter(\.planned.isGoodFit)
+            let pool = good.isEmpty ? ordered : good
+            guard let pick = pool.first(where: { !used.contains($0.recipe.id) }) ?? pool.first else { continue }
+            used.insert(pick.recipe.id)
+            chosen.append((planned.meal, pick.recipe))
+        }
+        return portions(chosen, of: day)
+    }
+
+    private static func sodium(_ day: [PlannedMeal]) -> Double {
+        day.reduce(0) { $0 + ($1.nutrients.sodiumMg ?? 0) }
+    }
+
+    private static func nutrientSodium(_ nutrients: Nutrients) -> Double {
+        nutrients.sodiumMg ?? 0
     }
 
     /// The same recipes with portions for new targets. Recipes that no longer fit the diet or allergies are
@@ -187,12 +250,15 @@ public struct MealPlanner: Sendable {
     }
 
     /// The recipes the weeks rotate through. All good fits, or only liked ones once they fill `weeks` weeks.
-    /// Poor fits only fill up what is missing for that.
-    private static func pool(_ ranked: [Ranked], weeks: Int, perWeek: Int) -> [Ranked] {
+    /// Poor fits only fill up what is missing for that. With a sodium limit, `preferLiked` is false so the
+    /// lowest-sodium good fits come first instead of liked ones.
+    private static func pool(_ ranked: [Ranked], weeks: Int, perWeek: Int, preferLiked: Bool = true) -> [Ranked] {
         let needed = weeks * perWeek
         let good = ranked.filter(\.planned.isGoodFit)
-        let liked = good.filter { $0.likes > 0 }
-        if liked.count >= needed { return liked }
+        if preferLiked {
+            let liked = good.filter { $0.likes > 0 }
+            if liked.count >= needed { return liked }
+        }
         return good.count >= needed ? good : Array(ranked.prefix(needed))
     }
 

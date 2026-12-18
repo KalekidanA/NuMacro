@@ -19,6 +19,7 @@ enum PlanText {
     static let allergyLine = String(localized: "Check labels for your allergies.")
     static let halalMeatLine = String(localized: "Choose halal-certified meat.")
     static let kosherMeatLine = String(localized: "Choose kosher-certified meat.")
+    static let sodiumOverLimitLine = String(localized: "Higher in sodium than your limit.")
 
     // MARK: Amounts
 
@@ -89,6 +90,20 @@ enum PlanText {
     /// One line when the profile has allergens, so the cook checks labels.
     static func allergyNotice(allergens: Set<Allergen>) -> String? {
         allergens.isEmpty ? nil : allergyLine
+    }
+
+    /// One line on the recipe sheet when the day's planned sodium is over the doctor's limit.
+    static func sodiumOverLimitNotice(daySodiumMg: Double, limitMg: Int?) -> String? {
+        guard let limitMg, limitMg > 0, daySodiumMg > Double(limitMg) else { return nil }
+        return sodiumOverLimitLine
+    }
+
+    /// "Uses about 45% of your sodium limit" when a portion is over 40% of the limit.
+    static func portionSodiumNotice(sodiumMg: Double?, limitMg: Int?) -> String? {
+        guard let sodiumMg, sodiumMg > 0, let limitMg, limitMg > 0,
+              sodiumMg > Double(limitMg) * 0.4 else { return nil }
+        let percent = Int((sodiumMg / Double(limitMg) * 100).rounded())
+        return String(localized: "Uses about \(percent)% of your sodium limit")
     }
 
     /// One line for halal or kosher profiles when the recipe contains meat.

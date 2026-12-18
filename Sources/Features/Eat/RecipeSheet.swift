@@ -28,8 +28,30 @@ struct RecipeSheet: View {
                     lines.append(line)
                 }
             }
+            if let line = PlanText.sodiumOverLimitNotice(
+                daySodiumMg: daySodiumMg, limitMg: profile.doctorLimits.sodiumLimitMg
+            ) {
+                lines.append(line)
+            }
         }
         return lines
+    }
+
+    /// Sodium of the planned day this meal is on, or of this meal when the day can't be found.
+    private var daySodiumMg: Double {
+        let calendar = model.calendar
+        let today = calendar.startOfDay(for: .now)
+        guard let first = calendar.dateInterval(of: .weekOfYear, for: today)?.start else {
+            return planned.nutrients.sodiumMg ?? 0
+        }
+        for offset in 0..<7 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { continue }
+            let meals = model.plannedMeals(on: day)
+            if meals.contains(planned) {
+                return meals.reduce(0) { $0 + ($1.nutrients.sodiumMg ?? 0) }
+            }
+        }
+        return planned.nutrients.sodiumMg ?? 0
     }
 
     var body: some View {

@@ -863,7 +863,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests: `ScanText` words for each flag; weight rows show lb for imperial users; no em-dash, "error", "invalid", "failed" in any text.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests to `state/phone-tests.md`: import a PDF report and a photo of one; check the confirm screen values against the paper; edit a wrong value; save, then see Body scans on Progress and a changed calorie target on Today; delete the scan; use it in Airplane Mode; type the numbers by hand.
 
-#### [ ] P31 [DeepSeek] Doctor limits: audit, sodium in the meal plan
+#### [x] P31 [DeepSeek] Doctor limits: audit, sodium in the meal plan
 - Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/MealPlanner.swift`, `NuMacroKit/Tests/NuMacroKitTests/DoctorLimitsTests.swift`, `Sources/Features/Eat/RecipeSheet.swift`, `PortionSheet.swift`, `PlanText.swift`, `Tests/DoctorLimitTextTests.swift`.
 - Steps: build 2.13. Do not add fields to `DoctorLimits`.
 - Tests: each limit changes the output it names; a calorie cap beats every goal and pace; with a 1,500 mg limit a week's days total at or under it when a combination exists, and recipes aren't changed otherwise; with no limit the plan is byte-identical to before; the sodium line shows at over 40% only.

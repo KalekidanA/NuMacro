@@ -37,6 +37,13 @@ struct PortionSheet: View {
         draft.nutrients
     }
 
+    /// A quiet line when this portion uses over 40% of a doctor's sodium limit.
+    private var sodiumLine: String? {
+        PlanText.portionSodiumNotice(
+            sodiumMg: nutrients.sodiumMg, limitMg: model.profile?.doctorLimits.sodiumLimitMg
+        )
+    }
+
     /// "Contains milk" when a food's known allergens share one with the profile. Nil when unknown.
     private var allergenText: String? {
         guard let allergens = food.allergens, !allergens.isEmpty, let profile = model.profile else { return nil }
@@ -71,6 +78,12 @@ struct PortionSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 calorieSummary
+                if let sodiumLine {
+                    Text(verbatim: sodiumLine)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 MealChipPicker(meal: $meal)
                 portionCard
                 if let message = errorMessage {
