@@ -1068,7 +1068,7 @@ Kal (2026-12-18) still finds the figure fake. Later the figure will be swapped f
 6. Proportions: a slightly thicker, shorter-looking neck, fuller forearms and calves.
 - Done when: `review/figure.jpg` is remade and committed, `fig.sh check --sex male --batch 0` and `--batch 1` still print `0 failed`.
 
-#### [ ] P40c [DeepSeek] Re-render the men's images with the detailed figure
+#### [x] P40c [DeepSeek] Re-render the men's images with the detailed figure
 - Files: `tools/exercise-figure/review/batch-NN.jpg` for every batch with renders.
 - Steps: `fig.sh build`; delete `tools/exercise-figure/build/renders/male/*`; for every batch whose pose files exist, run `fig.sh check --sex male --batch N` (fix any new failures in the pose files only), then render (`timeout 540 ... render --sex male --batch N --skip-done`, repeated until done) and remake its sheet. If `build/maps/` exists, run `fig.sh maps --sex male` again.
 - Done when: every existing men's pose renders with the new figure, checks print `0 failed`, sheets committed.
