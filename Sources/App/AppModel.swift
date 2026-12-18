@@ -65,7 +65,7 @@ final class AppModel {
     @ObservationIgnored let lookup: any BarcodeLookup
     @ObservationIgnored let describer: any MealDescribing
     @ObservationIgnored private let container: ModelContainer
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let calendar: Calendar
     @ObservationIgnored private let logger = Logger(subsystem: "com.upbeamtech.numacro", category: "app")
 
@@ -290,6 +290,7 @@ final class AppModel {
             try context.delete(model: GroceryCheckRecord.self)
         }
         forgetMealWeeks()
+        forgetTips()
         try reloadFood()
         setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)

@@ -788,7 +788,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests: 2 days x 125 g beans with a 250 g can is "1 can", and 275 g is 2 cans; 8.5 eggs is 9; 430 g chicken is 450 g, or 1 lb; 1,230 g is "1.3 kg"; staples have no amount; a logged meal leaves the list; a tick stays after a relaunch; a recipe on days 1, 3 and 5 that keeps 3 days is one batch for days 1 and 3, and day 5 isn't listed.
 - Done when: tests pass and the app builds with zero warnings. Add phone tests: tick items and reopen the app; share the list to Notes or Messages.
 
-#### [ ] P29 [DeepSeek] Tips
+#### [x] P29 [DeepSeek] Tips
 - Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/Tips.swift`, `NuMacroKit/Tests/NuMacroKitTests/TipsTests.swift`, `Sources/App/AppModel+MealPlan.swift` (`tip(on:)`; first-shown days in `UserDefaults` under `tipDates`, removed by delete all data), `Sources/Features/Today/TipText.swift`, `TodayView.swift`, `Tests/TipTextTests.swift`.
 - Steps:
   1. Build `Tips` from the table in 2.10.

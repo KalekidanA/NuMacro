@@ -7,13 +7,13 @@ paused (cloud scheduled sessions make no changes; builds run on the Mac with ./s
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c and P28 done. P13c, P14, P19 to P20 and P22 to P28 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
 
 ## Next
-P29 [DeepSeek] Tips: run `cds`.
+P30 [Claude] (STOP: phone test first) Document import: run `claude`.
 
 ## Last build
-P28: 222 Kit tests and 157 app tests pass on the simulator, and the app builds with zero warnings.
+P29: 233 Kit tests and 162 app tests pass on the simulator, and the app builds with zero warnings.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -165,6 +165,13 @@ P28: 222 Kit tests and 157 app tests pass on the simulator, and the app builds w
   - Grocery list and Cook ahead both start today, or tomorrow when today is the last day of the week, so the list covers a full shop.
   - Cook ahead also leaves out meals already logged. A batch is a recipe with `keepsDays` 1 or more that comes back within `keepsDays` days of its first day; a day past that starts a new batch, and batches with a single serving are not listed. Batches are sorted by cook day, then name.
   - Amounts: staples have no amount and sit last under "Check you have"; pack then unit counts round up with plural labels ("2 cans", "9 eggs", "2 loaves"); weights round up to 50 g, or 100 g in kg from 1,000 g, and to a quarter pound in lb.
+
+- 2026-12-17 P29: Tips in `NuMacroKit/Sources/NuMacroKit/Nutrition/Tips.swift` (`Tips.today(_:)`, `Tip`, `TipKind`, `TipFacts`, `Tips.allowedProteinIngredient`). Choices behind it:
+  - `Tip` carries the kind and numbers its words use; `TipText` in the app writes the sentences.
+  - Rules run in the 2.10 order and skip a kind cooling down; a kind shown today stays all day, rests for the next 6 days, and comes back 7 days after. The day each kind first shows is saved in `UserDefaults` under `tipDates` (JSON by kind) and cleared by delete all data through `forgetTips()`.
+  - Fiber and sodium averages are nil unless 80% or more of the logged calories came from entries with that value. Weigh-ins count distinct days in the last 7, like the weekly check. Protein pulls the first allowed food from `Tips.allowedProteinIngredient` using the recipe catalog's ingredients and diet/allergy rules.
+  - Today loads the meal planner, then shows the tip as a quiet card under the coach note, never with a button or accent color, and not when the weekly check-in card shows. `AppModel.tip(on:)` returns nil on check-in days so no tip is marked seen.
+  - `AppModel.defaults` is no longer private only so the extension in `AppModel+MealPlan.swift` can read and write `tipDates`.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.

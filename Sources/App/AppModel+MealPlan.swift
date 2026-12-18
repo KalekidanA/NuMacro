@@ -1,10 +1,11 @@
-// Sources/App/AppModel+MealPlan.swift — the saved meal plan: reading, swapping and logging planned meals.
+// Sources/App/AppModel+MealPlan.swift — the saved meal plan, groceries, cook-ahead plan and today's tip.
 import Foundation
 import NuMacroKit
 import OSLog
 import SwiftData
 
 private let mealPlanLogger = Logger(subsystem: "com.upbeamtech.numacro", category: "mealplan")
+private let tipDatesKey = "tipDates"
 
 extension AppModel {
     /// Where a day sits in its calendar week.
@@ -144,6 +145,106 @@ extension AppModel {
             let meals = plannedMeals(on: date, now: now).filter { !isLogged($0, on: date) }
             return (date, meals)
         }
+    }
+
+    // MARK: Tips
+
+    /// Today's tip, if one fits. Remembers the first day each kind shows under `tipDates`.
+    /// Nil before onboarding and on a day the weekly check-in card shows.
+    func tip(on today: Date = .now) -> Tip? {
+        guard let profile, let targets = targets(on: today), weeklyCheckIn(on: today) == nil else { return nil }
+        let logged = Intake.loggedDays(
+            intakeDays(on: today), last: 7, planStart: profile.startDate, today: today, calendar: calendar
+        )
+        let ingredients = Tips.proteinIngredients.compactMap { ingredient($0) }
+        let averages = nutrientAverages(for: logged)
+        let stored = storedTipDates()
+        let facts = TipFacts(
+            logged: logged,
+            weighInsLast7: weighInsLastSevenDays(today),
+            goal: profile.goal,
+            targets: targets,
+            fiberPerDay: averages.fiber,
+            sodiumPerDay: averages.sodium,
+            sodiumLimitMg: profile.doctorLimits.sodiumLimitMg,
+            allowedProteinIngredient: Tips.allowedProteinIngredient(
+                dietTags: profile.dietTags, allergens: profile.allergens, ingredients: ingredients
+            ),
+            recentTips: stored,
+            today: today,
+            calendar: calendar
+        )
+        guard let tip = Tips.today(facts) else { return nil }
+        if stored[tip.kind].map({ !calendar.isDate($0, inSameDayAs: today) }) ?? true {
+            var dates = stored
+            dates[tip.kind] = calendar.startOfDay(for: today)
+            saveTipDates(dates)
+        }
+        return tip
+    }
+
+    /// Removes the first-shown days of tips. Only needed after deleting everything.
+    func forgetTips() {
+        defaults.removeObject(forKey: tipDatesKey)
+    }
+
+    /// Distinct weigh-in days in the last 7 days, since the plan started. Matches the weekly check.
+    private func weighInsLastSevenDays(_ today: Date) -> Int {
+        guard let profile else { return 0 }
+        let todayStart = calendar.startOfDay(for: today)
+        let planStart = calendar.startOfDay(for: profile.startDate)
+        let planSamples = samples.filter {
+            let day = calendar.startOfDay(for: $0.date)
+            return day >= planStart && day <= todayStart
+        }
+        let recentStart = calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
+        return TrendWeight.dailyAverages(from: planSamples, calendar: calendar)
+            .filter { $0.date >= recentStart }
+            .count
+    }
+
+    /// Daily averages over the logged days. Each is nil unless at least 80% of the calories came from
+    /// foods with a known value for it.
+    private func nutrientAverages(for logged: [DayIntake]) -> (fiber: Double?, sodium: Double?) {
+        guard !logged.isEmpty else { return (nil, nil) }
+        var totalKcal = 0.0
+        var fiberKcal = 0.0
+        var fiber = 0.0
+        var sodiumKcal = 0.0
+        var sodium = 0.0
+        for day in logged {
+            for entry in foodEntries(on: day.day) {
+                let kcal = entry.nutrients.kcal
+                totalKcal += kcal
+                if let value = entry.nutrients.fiber {
+                    fiberKcal += kcal
+                    fiber += value
+                }
+                if let value = entry.nutrients.sodiumMg {
+                    sodiumKcal += kcal
+                    sodium += value
+                }
+            }
+        }
+        let count = Double(logged.count)
+        let fiberIsKnown = totalKcal > 0 && fiberKcal >= totalKcal * 0.8
+        let sodiumIsKnown = totalKcal > 0 && sodiumKcal >= totalKcal * 0.8
+        return (fiberIsKnown ? fiber / count : nil, sodiumIsKnown ? sodium / count : nil)
+    }
+
+    private func storedTipDates() -> [TipKind: Date] {
+        guard let data = defaults.data(forKey: tipDatesKey),
+              let decoded = try? JSONDecoder().decode([String: Date].self, from: data) else { return [:] }
+        return Dictionary(
+            decoded.compactMap { key, value in TipKind(rawValue: key).map { ($0, value) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    private func saveTipDates(_ dates: [TipKind: Date]) {
+        let encoded = Dictionary(uniqueKeysWithValues: dates.map { ($0.key.rawValue, $0.value) })
+        guard let data = try? JSONEncoder().encode(encoded) else { return }
+        defaults.set(data, forKey: tipDatesKey)
     }
 
     // MARK: Storage

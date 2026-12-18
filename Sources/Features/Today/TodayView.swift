@@ -31,6 +31,7 @@ private struct TodayScreen: View {
     @State private var showingGoalEditor = false
     @State private var showingCheckIn = false
     @State private var activeCheckIn: WeeklyCheckIn?
+    @State private var tipsAreReady = false
 
     init(model: AppModel, onStartWorkout: @escaping () -> Void, onLogFood: @escaping () -> Void) {
         self.model = model
@@ -72,6 +73,8 @@ private struct TodayScreen: View {
         }
         .task {
             viewModel.runWeeklyCheck()
+            await model.loadMealPlanner()
+            tipsAreReady = true
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -95,6 +98,9 @@ private struct TodayScreen: View {
             targetsSection
             trendSection
             coachNoteCard
+            if tipsAreReady, let tip = model.tip() {
+                tipCard(TipText.text(for: tip))
+            }
             healthCard
         }
         .padding(.top, Theme.Spacing.xxl + 8)
@@ -322,6 +328,28 @@ private struct TodayScreen: View {
                 .fill(Theme.surface)
                 .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
                 .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A quiet card with today's tip. No button, and never the accent color.
+    private func tipCard(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel("Tip")
+            Text(verbatim: text)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Spacing.l)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)

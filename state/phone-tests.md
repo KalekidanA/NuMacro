@@ -120,3 +120,4 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P28: Tick every item: "Everything is ticked." shows. Tap Share list and send it to Notes or Messages: a plain text list with aisles and amounts arrives.
 - [ ] P28: Open Cook ahead: each batch shows its recipe, the cook day, the days it covers and the total amount of each ingredient. An empty week says "Nothing to cook ahead this week."
 - [ ] P28: Log a planned meal on Plan, then reopen Grocery list and Cook ahead: that meal's ingredients are left out of both.
+- [ ] P29: After 5 logged days low on protein, Today shows the protein tip under the coach note with a food you eat. The tip card has no button, isn't orange, and isn't shown on a day the weekly check-in card shows. After closing and reopening the app the same day it is still there; the next day that kind rests for 7 days.
