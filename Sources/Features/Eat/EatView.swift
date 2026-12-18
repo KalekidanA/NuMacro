@@ -28,6 +28,7 @@ private struct EatScreen: View {
     @State private var pendingUndo: PendingUndo?
     @State private var undoTask: Task<Void, Never>?
     @State private var mode: EatMode = .log
+    @State private var showsTargets = false
 
     private enum EatMode: String, CaseIterable, Identifiable {
         case log, plan
@@ -76,10 +77,7 @@ private struct EatScreen: View {
     private var heroSubtitle: String {
         switch mode {
         case .log:
-            guard let left = caloriesLeft else {
-                return String(localized: "Log your meals to see what is left.")
-            }
-            return FoodText.remainingText(left: left, unit: "kcal")
+            return FoodText.eatSubtitle(coachMode: model.coachMode, caloriesLeft: caloriesLeft)
         case .plan:
             return String(localized: "Your meals for the week.")
         }
@@ -184,7 +182,17 @@ private struct EatScreen: View {
                 undoRow(pendingUndo)
             }
             daySwitcher
-            macroBars
+            if FoodText.targetsHiddenUntilAsked(model.coachMode) && !showsTargets {
+                showTargetsRow
+            } else {
+                macroBars
+            }
+            if model.coachMode == .shared {
+                Text(verbatim: FoodText.sharedModeNote)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if entries.isEmpty {
                 Text("Nothing logged yet. Start with your next meal.")
                     .font(.system(size: 15, weight: .regular))
@@ -273,8 +281,14 @@ private struct EatScreen: View {
 
     private var macroBars: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            MacroBar(title: "Calories", eaten: totals.kcal, target: dayTarget?.calories, unit: "kcal")
-            MacroBar(title: "Protein", eaten: totals.protein, target: dayTarget?.proteinGrams, unit: "g")
+            MacroBar(
+                title: "Calories", eaten: totals.kcal, target: dayTarget?.calories,
+                unit: "kcal", coachMode: model.coachMode
+            )
+            MacroBar(
+                title: "Protein", eaten: totals.protein, target: dayTarget?.proteinGrams,
+                unit: "g", coachMode: model.coachMode
+            )
             MacroBar(title: "Carbs", eaten: totals.carbs, target: planTargets?.carbGrams, unit: "g")
             MacroBar(title: "Fat", eaten: totals.fat, target: planTargets?.fatGrams, unit: "g")
         }
@@ -290,6 +304,43 @@ private struct EatScreen: View {
             RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
                 .stroke(Theme.surfaceBorder, lineWidth: 1)
         )
+    }
+
+    /// Independent mode keeps the targets behind a quiet tap.
+    private var showTargetsRow: some View {
+        Button {
+            showsTargets = true
+        } label: {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "eye")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
+                Text(verbatim: FoodText.showTargets)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Shows your calorie and protein targets for today"))
     }
 
     // MARK: Undo
@@ -359,6 +410,7 @@ private struct MacroBar: View {
     let eaten: Double
     let target: Int?
     let unit: String
+    var coachMode: CoachMode = .guided
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
@@ -367,7 +419,7 @@ private struct MacroBar: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
-                Text(verbatim: FoodText.progressText(eaten: eaten, target: target, unit: unit))
+                Text(verbatim: FoodText.progressText(eaten: eaten, target: target, unit: unit, coachMode: coachMode))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)

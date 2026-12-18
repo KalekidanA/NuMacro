@@ -1,0 +1,256 @@
+{
+  "lessons": [
+    {
+      "id": "read-a-food-label",
+      "title": "Read a food label",
+      "body": "Start at the top of the label with the serving size. Every number below it is for that amount, not for the whole pack. A bag that says 2 servings and 200 kcal a serving is 400 kcal if you eat it all.\n\nNext look at protein per serving. Then check the ingredients list: items are listed by weight, so the first few matter most. Compare two similar products per 100 g so the pack sizes don't fool you. If you weigh your food, the label is easy to use: grams times the per-100 g value. Labels are a guide, not a test. Close is enough.",
+      "checks": [
+        {
+          "id": "whole-bag",
+          "question": "A bag has 2 servings and 200 kcal per serving. How many calories are in the whole bag?",
+          "options": ["200 kcal", "300 kcal", "400 kcal"],
+          "answerIndex": 2,
+          "reason": "Every number on the label is per serving, so 2 servings is 400 kcal."
+        },
+        {
+          "id": "serving-line",
+          "question": "Which part of a label tells you how much a serving weighs?",
+          "options": ["The ingredients list", "The serving size line", "The front of the pack"],
+          "answerIndex": 1,
+          "reason": "The serving size line gives the amount each number below it is based on."
+        }
+      ]
+    },
+    {
+      "id": "estimate-a-portion",
+      "title": "Estimate a portion",
+      "body": "Your hand is a portable scale. A palm of cooked meat or fish is about 100 to 120 g, roughly 25 g of protein. A fist is about one cup of rice, pasta or vegetables. A cupped hand is about a tablespoon of oil or nut butter. A thumb is about 30 g of cheese.\n\nThese are estimates, not rules. They help most when you eat out or can't weigh food. At home, weigh a few meals and compare them with your hand so your eye learns your own portions. A food scale is the most accurate tool and takes ten seconds to use. When you log, pick the closest portion and move on. Consistency matters more than perfect numbers.",
+      "checks": [
+        {
+          "id": "palm-protein",
+          "question": "A portion of cooked chicken about the size of your palm gives roughly how much protein?",
+          "options": ["5 g", "25 g", "60 g"],
+          "answerIndex": 1,
+          "reason": "A palm of cooked meat or fish is about 100 to 120 g, around 25 g of protein."
+        },
+        {
+          "id": "most-accurate",
+          "question": "What is the most accurate way to measure a portion at home?",
+          "options": ["Your hand", "A food scale", "The size of the plate"],
+          "answerIndex": 1,
+          "reason": "A food scale takes seconds and gives the closest number."
+        }
+      ]
+    },
+    {
+      "id": "protein-targets",
+      "title": "Protein targets",
+      "body": "Protein protects muscle, especially when you're losing fat. Your plan sets protein at {protein} a day. Spread it across your meals instead of saving it for dinner. Aim for 25 to 40 g at each main meal.\n\nGood sources include chicken, fish, eggs, Greek yogurt, cottage cheese, tofu, lentils, beans and milk. If you miss your target one day, nothing breaks. Look at the week and get close on most days. Protein is also filling, so hitting it can make your calorie target easier to keep. Log the protein foods you eat often and you'll learn which portions get you there.",
+      "checks": [
+        {
+          "id": "spread-out",
+          "question": "Which pattern gets the most out of your protein target?",
+          "options": ["All of it at dinner", "25 to 40 g at each main meal", "Only on workout days"],
+          "answerIndex": 1,
+          "reason": "Muscle uses protein across the day, so spacing it out works well."
+        },
+        {
+          "id": "one-day-under",
+          "question": "One day under your protein target means what?",
+          "options": ["Your plan needs to restart", "Nothing breaks; look at the week", "You should skip a meal tomorrow"],
+          "answerIndex": 1,
+          "reason": "Plans work on averages, so a single day is just data."
+        }
+      ]
+    },
+    {
+      "id": "why-weight-moves",
+      "title": "Why weight moves day to day",
+      "body": "Your scale measures everything in your body, not just fat. A big meal, salty food, a hard workout or a short night's sleep can move the number by a kilogram or more. Water is the biggest reason. After a salty meal you hold more water. After a long workout you may weigh less for a day. Weight can rise before it falls during a fat-loss phase.\n\nNone of this describes your fat. That's why your plan uses trend weight: a smoothed line that gives less weight to single readings. Step on the scale most days at a similar time, and let the trend tell the story. Day to day is noise; weeks show the signal.",
+      "checks": [
+        {
+          "id": "daily-jump",
+          "question": "What is the main reason weight can jump from one day to the next?",
+          "options": ["Fat gained overnight", "Water changes", "Muscle loss"],
+          "answerIndex": 1,
+          "reason": "Meals, salt, training and sleep mostly move water in the short term."
+        },
+        {
+          "id": "which-number",
+          "question": "Which number should you follow to see if your plan is working?",
+          "options": ["Today's reading", "The trend weight", "The lowest reading this month"],
+          "answerIndex": 1,
+          "reason": "Trend weight smooths daily swings so weeks make sense."
+        }
+      ]
+    },
+    {
+      "id": "calories-vs-trend",
+      "title": "Calories and trend weight",
+      "body": "Your calorie target is {calories} a day. It is built on your estimated daily energy use and the pace of your goal. If you eat near it most days, your trend weight should move at about the planned rate. One day over or under changes very little. A full week of normal eating shows up in your trend, not on any single morning.\n\nSo when the weekly check looks at your results, it compares your trend to the plan and makes a small change when needed. Use your day target as a direction, not a test you pass or fail. Log your food most days and let the trend and weekly check do the math with you.",
+      "checks": [
+        {
+          "id": "check-reads",
+          "question": "What does the weekly check compare with your plan?",
+          "options": ["One day's calories", "Your trend weight and food log", "Your mood"],
+          "answerIndex": 1,
+          "reason": "The check reads the trend and logged days, then makes small changes when they don't match the plan."
+        },
+        {
+          "id": "one-day-over",
+          "question": "How much does one day over your calorie target change your trend?",
+          "options": ["Very little", "It undoes the week", "It stops the plan"],
+          "answerIndex": 0,
+          "reason": "Results come from the pattern across weeks."
+        }
+      ]
+    },
+    {
+      "id": "choose-a-starting-weight",
+      "title": "Choose a starting weight",
+      "body": "Pick a starting weight for each exercise that feels like work but lets you finish every set with good form. The last two reps should feel like effort, not a grind. Beginners often start a little too heavy, which makes form slip and leaves the muscles tired before enough reps. A good test: if you can finish 2 or 3 more reps than planned with clean form, the weight is about right. If your form breaks down before the last rep, go lighter.\n\nSlight soreness the next day is normal. Sharp pain is not, and it's fine to stop and pick a safer exercise. In your units, weights show in {weightUnit}. The app suggests a starting load and updates it as you log sets.",
+      "checks": [
+        {
+          "id": "about-right",
+          "question": "How do you know a starting weight is about right?",
+          "options": ["You finish the planned reps with 2 or 3 left in reserve", "You can't finish the last set", "The weight matches a friend's"],
+          "answerIndex": 0,
+          "reason": "A load that leaves a couple of good reps in reserve builds strength safely."
+        },
+        {
+          "id": "form-breaks",
+          "question": "What should you do if form breaks down before your last rep?",
+          "options": ["Push through anyway", "Use a lighter weight", "Skip the exercise for a month"],
+          "answerIndex": 1,
+          "reason": "A lighter load lets you finish the reps with clean form."
+        }
+      ]
+    },
+    {
+      "id": "progressive-overload",
+      "title": "Progressive overload",
+      "body": "Muscle adapts when the work gets a little harder over time. That's progressive overload. The main ways to add challenge are more weight, more reps at the same weight, another set, or better form with less rest. Start with the same weight and add a rep each session until you reach the top of the rep range. Then take the next load step up and start again at the bottom of the range.\n\nYour app writes down each set so it can suggest the next one for you. Small, steady steps add up. If you are tired or short on time, doing a few good sets still counts. Rest weeks are built into your plan so progress can hold.",
+      "checks": [
+        {
+          "id": "what-is-it",
+          "question": "What is progressive overload?",
+          "options": ["Training to failure every session", "Gradually making the work a little harder", "Changing your exercises every week"],
+          "answerIndex": 1,
+          "reason": "Muscle adapts to a slow increase in weight, reps, sets or quality."
+        },
+        {
+          "id": "next-weight",
+          "question": "When do you move to the next weight?",
+          "options": ["When you reach the top of the rep range on every set", "After the first workout", "When you feel bored"],
+          "answerIndex": 0,
+          "reason": "Hitting the top of the range is the signal to add a small step and start lower in the range."
+        }
+      ]
+    },
+    {
+      "id": "reps-in-reserve",
+      "title": "Reps in reserve",
+      "body": "Reps in reserve, or RIR, is how many more reps you could have done before you couldn't lift the weight again. Two reps in reserve means you stop when you have two good reps left. Most working sets in your plan sit around 1 to 3 reps in reserve. That's close enough to challenge your muscles without making every set a test.\n\nIf you finish a set and could have done many more, the weight or reps can go up. If you barely finish, stay at that load next time. The app asks after your last set how many more you could have done. Answer honestly. It uses that number to pick your next weight, and honesty makes the plan fit you better.",
+      "checks": [
+        {
+          "id": "five-more",
+          "question": "You finish a set and could have done 5 more reps. What does that tell you?",
+          "options": ["The set was too light to count", "The load can go up or reps can increase", "You should rest for an hour"],
+          "answerIndex": 1,
+          "reason": "Many reps left in the tank means the set was well under your capacity."
+        },
+        {
+          "id": "two-rir",
+          "question": "What does '2 reps in reserve' mean?",
+          "options": ["You stopped with 2 good reps still possible", "You did 2 sets total", "You rested for 2 minutes"],
+          "answerIndex": 0,
+          "reason": "RIR counts the reps you could still do with good form."
+        }
+      ]
+    },
+    {
+      "id": "rest-and-sleep",
+      "title": "Rest and sleep",
+      "body": "Muscle grows between workouts, not during them. Sleep and rest days are when your body repairs. Aim for 7 to 9 hours of sleep most nights. Keep consistent sleep and wake times where you can. A short walk or easy movement on rest days helps recovery.\n\nRest between sets is in your plan too: longer for heavy compound lifts, shorter for smaller ones. If your strength drops for a few sessions, check food, sleep and stress before adding more. A planned lighter week every few weeks lets fatigue clear. None of this needs to be perfect. Good sleep most nights and showing up for the planned sessions does most of the work.",
+      "checks": [
+        {
+          "id": "when-repair",
+          "question": "When does your body repair and build muscle?",
+          "options": ["During the workout", "Between workouts, with sleep and rest", "Only on cheat days"],
+          "answerIndex": 1,
+          "reason": "Training is the signal; sleep and recovery are when adaptation happens."
+        },
+        {
+          "id": "lifts-drop",
+          "question": "Your lifts drop for a few sessions. What's a sensible first check?",
+          "options": ["Food, sleep and stress", "Add two more exercises", "Train every day"],
+          "answerIndex": 0,
+          "reason": "Recovery basics explain most short-term dips in strength."
+        }
+      ]
+    },
+    {
+      "id": "eating-out",
+      "title": "Eating out",
+      "body": "Eating out is easier when you plan the meal, not the whole day. Look at the menu before you go and pick one you'll enjoy that fits your calories. Meals with grilled or roasted protein, a starch and vegetables are usually easy to estimate. Restaurant portions are often larger than home portions, so log about what you would serve at home and add a little for cooking oil.\n\nSauces, dressings and drinks can hold more calories than the main dish. Enjoy the meal, log your best estimate and return to your usual meals at the next one. One meal out doesn't change your week. The pattern across days does.",
+      "checks": [
+        {
+          "id": "hidden-calories",
+          "question": "What usually adds hidden calories in a restaurant meal?",
+          "options": ["The vegetables", "Sauces, dressings and drinks", "The timing of the meal"],
+          "answerIndex": 1,
+          "reason": "Oils and sweet drinks add energy without making the meal feel bigger."
+        },
+        {
+          "id": "after-meal-out",
+          "question": "After a meal out, what is the best next step?",
+          "options": ["Skip all meals tomorrow", "Log your best estimate and continue your usual meals", "Cut calories for a week"],
+          "answerIndex": 1,
+          "reason": "One meal is a small part of the week; skipping meals usually backfires."
+        }
+      ]
+    },
+    {
+      "id": "a-plateau",
+      "title": "A plateau",
+      "body": "Weight can stay flat for a week or two while fat is still changing. Water shifts can hide progress, and the trend needs time to catch up. Look first at the trend over three or four weeks, not a few days. Then check the basics: are you logging most meals, weighing in often, and hitting your protein.\n\nIf the trend hasn't moved in three weeks and your logging is steady, your plan's weekly check makes a small adjustment. If measurements and clothes are changing while the scale stays flat, recomposition may be happening. Keep the plan steady and give it data. A plateau is a signal to look closer, not a reason to start over.",
+      "checks": [
+        {
+          "id": "how-long",
+          "question": "How long should you look at the trend before calling it a plateau?",
+          "options": ["Three or four weeks", "Two days", "One weigh-in"],
+          "answerIndex": 0,
+          "reason": "Short flat stretches are common; three to four weeks shows the real direction."
+        },
+        {
+          "id": "clothes-fit",
+          "question": "The scale is flat, but your clothes fit better. What may be happening?",
+          "options": ["Recomposition", "Your scale is broken", "Your logging must be off"],
+          "answerIndex": 0,
+          "reason": "Losing fat while gaining muscle can hold weight steady."
+        }
+      ]
+    },
+    {
+      "id": "a-bad-week",
+      "title": "A bad week",
+      "body": "Every plan has weeks that don't go to script: travel, illness, a busy stretch or a few meals out. One hard week doesn't undo your progress. What matters is the next normal day. Go back to your usual meals and workouts when you can. No need to cut calories or add extra sessions to make up for it, because that rarely helps.\n\nYour plan has no backlog. The next workout is simply the next one, and the weekly check keeps using your recent data. Look at what made the week hard and ask what would make the next one simpler, like a shorter session or a quick, familiar meal. Then start where you are.",
+      "checks": [
+        {
+          "id": "after-hard-week",
+          "question": "What should you do after a hard week?",
+          "options": ["Return to your usual plan on the next normal day", "Cut calories to make up for it", "Wait until next month"],
+          "answerIndex": 0,
+          "reason": "The next normal day matters more than making up for lost time."
+        },
+        {
+          "id": "missed-workouts",
+          "question": "What does your plan do if you miss several workouts?",
+          "options": ["Adds them as a backlog", "Moves on to the next workout with no backlog", "Resets your plan to day one"],
+          "answerIndex": 1,
+          "reason": "Missed days never pile up. The next workout is just the next one."
+        }
+      ]
+    }
+  ]
+}

@@ -41,6 +41,17 @@ final class AppModel {
     var sharedFoodsOptIn: Bool {
         didSet { defaults.set(sharedFoodsOptIn, forKey: Key.sharedFoodsOptIn) }
     }
+    /// Learning progress. Screens use the calls in `AppModel+Learning`.
+    var learningProgress = LearningProgress()
+    /// Bundled lessons, loaded from `lessons.json` at launch.
+    var lessonCatalog: LessonCatalog?
+    /// How much guidance the app gives. Saved in `UserDefaults` under `coachMode`.
+    var coachMode: CoachMode {
+        didSet {
+            guard coachMode != oldValue else { return }
+            defaults.set(coachMode.rawValue, forKey: Key.coachMode)
+        }
+    }
 
     // Food. Screens use the calls in `AppModel+Food`, never these values.
     /// Logged food by day key, oldest first, from `firstLoadedDay` on.
@@ -88,6 +99,7 @@ final class AppModel {
         static let weightAnchor = "healthWeightAnchor"
         static let seenCheckInWeek = "seenCheckInWeek"
         static let sharedFoodsOptIn = "sharedFoodsOptIn"
+        static let coachMode = "coachMode"
     }
 
     /// Scales also weigh luggage and pets, so values outside this range are not imported.
@@ -116,6 +128,8 @@ final class AppModel {
         self.defaults = defaults
         self.calendar = calendar
         sharedFoodsOptIn = defaults.bool(forKey: Key.sharedFoodsOptIn)
+        coachMode = CoachMode(rawValue: defaults.string(forKey: Key.coachMode) ?? "") ?? .guided
+        lessonCatalog = LessonCatalogLoader.load()
         if !health.isAvailable {
             healthStatus = .unavailable
         } else {
@@ -308,11 +322,13 @@ final class AppModel {
             try context.delete(model: MealPlanRecord.self)
             try context.delete(model: GroceryCheckRecord.self)
             try context.delete(model: ScanRecord.self)
+            try context.delete(model: LearningRecord.self)
         }
         forgetMealWeeks()
         forgetTips()
         forgetScans()
         forgetSharedFoods()
+        forgetLearning()
         try reloadFood()
         setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)
@@ -386,5 +402,6 @@ final class AppModel {
         let swapRecords = try context.fetch(FetchDescriptor<SwapRecord>())
         swaps = Dictionary(swapRecords.map { ($0.exerciseID, $0.replacementID) }, uniquingKeysWith: { first, _ in first })
         try reloadScans()
+        try reloadLearning()
     }
 }

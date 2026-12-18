@@ -1,0 +1,216 @@
+// Sources/Features/Learn/LearnView.swift — Learn: the 12 short lessons, progress and the coach-mode offer.
+//
+// 1. Objective: pick a short lesson and see how much has been read so far.
+// 2. Most important: the lesson list in order with read marks, and the next lesson to open.
+// 3. Primary action: tapping a lesson. The coach-mode offer is quiet and can be ignored.
+// 4. Removed: points, streaks and locked lessons; every lesson is open from the start.
+// 5. Feedback: a bar and count show lessons read, and a finished lesson marks itself right away.
+import NuMacroKit
+import SwiftUI
+
+struct LearnView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var initialLessonID: String?
+    @State private var path: [String] = []
+    @State private var seeded = false
+    @State private var suggestionDismissed = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                    if let suggestion = model.coachModeSuggestion, !suggestionDismissed {
+                        suggestionCard(suggestion)
+                    }
+                    progressSection
+                    if model.lessons.isEmpty {
+                        Text(verbatim: LearnText.lessonsUnavailable)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        ForEach(Array(model.lessons.enumerated()), id: \.element.id) { index, lesson in
+                            NavigationLink(value: lesson.id) {
+                                lessonRow(lesson, number: index + 1)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(.horizontal, Theme.Spacing.xl)
+                .padding(.vertical, Theme.Spacing.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle(Text(verbatim: LearnText.listTitle))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(LocalizedStringKey(LearnText.done)) {
+                        dismiss()
+                    }
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                }
+            }
+            .navigationDestination(for: String.self) { id in
+                if let lesson = model.lesson(id) {
+                    LessonView(lesson: lesson)
+                }
+            }
+            .onAppear {
+                guard !seeded else { return }
+                seeded = true
+                if let initialLessonID, model.lesson(initialLessonID) != nil {
+                    path = [initialLessonID]
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .presentationCornerRadius(Theme.Radius.sheet)
+    }
+
+    // MARK: Progress
+
+    private var progressSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel(LocalizedStringKey(LearnText.progressSection))
+            Text(verbatim: LearnText.progressText(read: model.readLessonCount, total: model.lessons.count))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+            let total = model.lessons.count
+            ProgressBar(progress: total > 0 ? Double(model.readLessonCount) / Double(total) : 0)
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .learnCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func lessonRow(_ lesson: Lesson, number: Int) -> some View {
+        let read = model.isLessonRead(lesson.id)
+        return HStack(alignment: .top, spacing: Theme.Spacing.m) {
+            Group {
+                if read {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(Theme.positive)
+                } else {
+                    Text(verbatim: "\(number)")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(Theme.track))
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text(verbatim: lesson.title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: LearnText.lessonSubtitle(read: read, checkCount: lesson.checks.count))
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: Theme.Spacing.s)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityHidden(true)
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .learnCard()
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Opens this lesson"))
+    }
+
+    // MARK: Coach mode offer
+
+    private func suggestionCard(_ mode: CoachMode) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel(LocalizedStringKey(LearnText.coachSection))
+            Text(verbatim: LearnText.suggestionTitle(mode))
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: LearnText.suggestionDetail(mode))
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    suggestionButtons(mode)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    suggestionButtons(mode)
+                }
+            }
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .learnCard()
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private func suggestionButtons(_ mode: CoachMode) -> some View {
+        Button {
+            model.acceptCoachModeSuggestion()
+            suggestionDismissed = true
+        } label: {
+            Text(verbatim: LearnText.suggestionAction(mode))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.accentText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        Spacer(minLength: Theme.Spacing.s)
+        Button {
+            suggestionDismissed = true
+        } label: {
+            Text(verbatim: LearnText.notNow)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private extension View {
+    func learnCard() -> some View {
+        self
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+                    .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                    .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+    }
+}
+
+#Preview("Light") {
+    if let model = PreviewData.model() {
+        LearnView()
+            .environment(model)
+            .preferredColorScheme(.light)
+    }
+}
+
+#Preview("Dark") {
+    if let model = PreviewData.model() {
+        LearnView()
+            .environment(model)
+            .preferredColorScheme(.dark)
+    }
+}

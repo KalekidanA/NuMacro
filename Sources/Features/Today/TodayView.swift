@@ -32,6 +32,9 @@ private struct TodayScreen: View {
     @State private var showingCheckIn = false
     @State private var activeCheckIn: WeeklyCheckIn?
     @State private var tipsAreReady = false
+    @State private var showingLearn = false
+    @State private var learnLessonID: String?
+    @State private var weeklyLesson: Lesson?
     /// Set by "Keep the plan" and "Keep going" so the card rests for this event and goal.
     @AppStorage("eventPlanKeptKey") private var eventPlanKeptKey = ""
     @AppStorage("eventEndHandledKey") private var eventEndHandledKey = ""
@@ -74,10 +77,19 @@ private struct TodayScreen: View {
                     .environment(model)
             }
         }
+        .sheet(isPresented: $showingLearn) {
+            LearnView(initialLessonID: learnLessonID)
+                .environment(model)
+        }
         .task {
             viewModel.runWeeklyCheck()
             await model.loadMealPlanner()
             tipsAreReady = true
+            let now = Date.now
+            if let lesson = model.weeklyLesson(on: now) {
+                weeklyLesson = lesson
+                try? model.markWeeklyLessonShown(lesson.id, now: now)
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -111,6 +123,10 @@ private struct TodayScreen: View {
             if tipsAreReady, let tip = model.tip() {
                 tipCard(TipText.text(for: tip))
             }
+            if let weeklyLesson {
+                weeklyLessonCard(weeklyLesson)
+            }
+            learnRow
             healthCard
         }
         .padding(.top, Theme.Spacing.xxl + 8)
@@ -493,6 +509,93 @@ private struct TodayScreen: View {
                 .stroke(Theme.surfaceBorder, lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Learn
+
+    /// A quiet card with the week's lesson. It never takes the primary slot.
+    private func weeklyLessonCard(_ lesson: Lesson) -> some View {
+        Button {
+            learnLessonID = lesson.id
+            showingLearn = true
+        } label: {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                SectionLabel(LocalizedStringKey(LearnText.weeklyCardLabel))
+                Text(verbatim: lesson.title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: Theme.Spacing.xs) {
+                    Text(verbatim: LearnText.readAction)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.Spacing.l)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens this lesson"))
+    }
+
+    private var learnRow: some View {
+        Button {
+            learnLessonID = nil
+            showingLearn = true
+        } label: {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "book")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: LearnText.rowTitle)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: LearnText.rowSubtitle)
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens the lessons"))
     }
 
     // MARK: Apple Health

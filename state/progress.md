@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33 is done, P34 to P37 are explicit [DeepSeek] phases.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33 and P34 are done, P35 to P37 are explicit [DeepSeek] phases.
 
 ## Next
-P34 [DeepSeek] Learn tab: lessons, skill checks, coach mode. Run `cds`.
+P35 [DeepSeek] Reminders and 3 / 10 / 30-day nudges. Run `cds`.
 
 ## Last build
-P33: Kit tests pass (15 new in EventPlanTests; full suite only the known BrandedTests timing flake). App builds with zero warnings and 215 app tests pass (8 new in EventTextTests and OnboardingDraftEditTests).
+P34: Kit tests pass (11 new in LearningTests; full suite only the known BrandedTests timing flake). App builds with zero warnings and 225 app tests pass (10 new in LearningAppTests).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -218,6 +218,12 @@ P33: Kit tests pass (15 new in EventPlanTests; full suite only the known Branded
   - Terms version stays 1.0 because the app has no re-agree flow for a newer bundled version; noted in `state/feedback.md`. `legal/privacy-draft.md` created.
 
 - 2026-12-18 P33: Event goals. `EventPlan.make` in `NuMacroKit/Sources/NuMacroKit/Events/EventPlan.swift` returns nil without an event; `usedKgPerWeek` is the plan's own rate after floors and doctor limits, clamped to the chosen/safe 2.3 pace and never moving away from the goal (a doctor minimum that forces a surplus gives 0). `UserProfile.eventName` is optional and old saves decode. GoalStep has the optional event row (name and date) for every goal, validated in `OnboardingDraft.eventProblem` (14 to 365 days). Today shows the quiet countdown row under the hero, the needs-more-time card (Move the date, Change the goal weight, Keep the plan) and the Event day card after the date passes; "Keep the plan" and "Keep going" are remembered in `UserDefaults` keys `eventPlanKeptKey` and `eventEndHandledKey` per event and goal. ProgressTab.swift and SummaryStep.swift were also edited (not in the file list) to pass the chart event marker and show the quiet reachable-weight card on Summary with a line to go back.
+- 2026-12-18 P34: Learn tab and coach mode. Choices behind it:
+  - `lessons.json` lives in `Sources/Resources/` (app bundle) and is loaded once by `LessonCatalogLoader`; `LessonCatalog.problems()` checks order, 150-word limit, 3 options, one answer, kebab ids, banned words and the tokens `{protein}`, `{calories}`, `{weightUnit}`. Kit tests read the file from the repo path like BrandedTests.
+  - Progress is one `LearningRecord` row with an encoded `LearningProgress` (`readLessons` dates, `answers` oldest first, weekly card week). Coach mode is `UserDefaults` `coachMode`, default Guided; delete all data removes both.
+  - Weekly card: first unread lesson, at most once per calendar week, recorded when Today shows it, and skipped if a lesson was read that week.
+  - `LearnView` opens as a sheet from Today's quiet Learn row and weekly card (RootView unchanged). Learn shows the advisor's quiet offer; the user accepts or taps Not now.
+  - Shared mode shows calories and protein as a range (5% each side, rounded out to 5 g or 50 kcal; 160 g gives "about 150 to 170 g") plus a quiet note. Independent mode hides Eat's bars behind "Show today's targets" and the hero shows no number. Targets never change.
 - 2026-12-17 P32: Milestone 7 design is plan 2.14. Choices behind it:
   - The app never speeds past safe limits to meet an event date; it shows the reachable weight and offers to move the date, change the goal weight or keep the plan.
   - Coach mode (Guided, Shared, Independent) only changes wording and what is shown first; the app suggests the next level and the user accepts. Targets and limits never change.

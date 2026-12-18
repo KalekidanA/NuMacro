@@ -53,11 +53,51 @@ enum FoodText {
         return String(localized: "\(left.formatted()) \(unit) left")
     }
 
-    /// "940 of 2,180 kcal" or "62 of 144 g".
-    static func progressText(eaten: Double, target: Int?, unit: String) -> String {
+    /// "940 of 2,180 kcal" or "62 of 144 g". In Shared mode the target is a range.
+    static func progressText(
+        eaten: Double, target: Int?, unit: String, coachMode: CoachMode = .guided
+    ) -> String {
         guard let target else { return "—" }
         let amount = unit == "kcal" ? kcal(eaten) : grams(eaten)
-        return "\(amount) of \(target.formatted()) \(unit)"
+        switch coachMode {
+        case .shared:
+            return "\(amount) of \(rangeText(target: target, unit: unit))"
+        case .guided, .independent:
+            return "\(amount) of \(target.formatted()) \(unit)"
+        }
+    }
+
+    /// Shared mode shows a target as a range, like "about 150 to 170 g".
+    static func rangeText(target: Int, unit: String) -> String {
+        let step = unit == "kcal" ? 50.0 : 5.0
+        let low = Int(floor(Double(target) * 0.95 / step) * step)
+        let high = Int(ceil(Double(target) * 1.05 / step) * step)
+        return String(localized: "about \(low.formatted()) to \(high.formatted()) \(unit)")
+    }
+
+    /// The Eat hero line for the coach mode. Shared points to the range; Independent hides the number until asked.
+    static func eatSubtitle(coachMode: CoachMode, caloriesLeft: Int?) -> String {
+        switch coachMode {
+        case .guided:
+            guard let left = caloriesLeft else {
+                return String(localized: "Log your meals to see what is left.")
+            }
+            return remainingText(left: left, unit: "kcal")
+        case .shared:
+            return String(localized: "Aim for the range below.")
+        case .independent:
+            return String(localized: "Your log for today.")
+        }
+    }
+
+    /// Quiet line under the bars in Shared mode.
+    static let sharedModeNote = String(localized: "Shared mode: check the portion before you log it.")
+    /// Quiet row that reveals targets in Independent mode.
+    static let showTargets = String(localized: "Show today's targets")
+
+    /// In Independent mode, targets stay behind a tap.
+    static func targetsHiddenUntilAsked(_ mode: CoachMode) -> Bool {
+        mode == .independent
     }
 
     /// Progress from 0 to 1 for the bars. Unknown or zero targets stay empty.

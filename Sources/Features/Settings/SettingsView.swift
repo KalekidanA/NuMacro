@@ -25,6 +25,7 @@ struct SettingsView: View {
                     appearanceSection
                     unitsSection
                     answersSection
+                    coachingSection
                     privacySection
                     aboutSection
                     deleteSection
@@ -269,6 +270,69 @@ struct SettingsView: View {
             parts.append(count == 1 ? String(localized: "1 liked food") : String(localized: "\(count) liked foods"))
         }
         return parts.isEmpty ? String(localized: "No diet, allergies or liked foods") : parts.joined(separator: ", ")
+    }
+
+    // MARK: Coaching
+
+    private var coachingSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel(LocalizedStringKey(LearnText.coachSection))
+            VStack(spacing: Theme.Spacing.s) {
+                ForEach(CoachMode.allCases, id: \.self) { mode in
+                    coachModeRow(mode)
+                    if mode != CoachMode.allCases.last {
+                        Divider().background(Theme.surfaceBorder)
+                    }
+                }
+            }
+            if let suggestion = model.coachModeSuggestion {
+                Button {
+                    model.acceptCoachModeSuggestion()
+                } label: {
+                    Text(verbatim: LearnText.suggestionAction(suggestion))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Text("Coach mode changes how your targets are shown. Targets and safety limits stay the same.")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .settingsCard()
+    }
+
+    private func coachModeRow(_ mode: CoachMode) -> some View {
+        let isSelected = model.coachMode == mode
+        return Button {
+            model.setCoachMode(mode)
+        } label: {
+            HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(verbatim: LearnText.coachModeTitle(mode))
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: LearnText.coachModeDetail(mode))
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: Theme.Spacing.s)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(isSelected ? Theme.accentText : Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     // MARK: Privacy
