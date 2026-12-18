@@ -53,3 +53,10 @@ Body maps are anatomy drawings, not 3D renders. `tools/exercise-figure/bodymap/d
 - Head: eyebrows (`hair_brow_L/R`) are dark bars bone-parented to the head. Shorts have a waistband shell (`cloth_band`).
 - Not done in this pass (small gains, many render rounds): textured hair, knurling and bench stitching. Muscle shapes are still separate ellipsoids, so a close-up looks like pills on skin; use the drawn SVG body maps for anatomy views.
 - Build time: `fig.sh build` about 25 s; one pose render about 50 s (was about 30 s).
+
+## Review rules (P44)
+- Thin props (dowel, band, rope) need radius 0.014 m or more and a dark material, or they vanish at sheet size.
+- A hand that is not holding anything must still be given a position: open palm, never left to the default claw.
+- Floor work (floor press, push-ups, planks) gets a floor mat under the figure so it does not look like it is hovering.
+- A prop built from two boxes (chair seat and back) must touch; check the sheet for gaps.
+- Light props (walls, mats) use mid grey so they stay visible on the white background.

@@ -1100,7 +1100,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [x] P43 [DeepSeek] Men's poses batch 2
 - Same as P42 with batch "2".
 
-#### [ ] P44 [Claude] Look at sheets 00 to 02 and correct the pose rules
+#### [x] P44 [Claude] Look at sheets 00 to 02 and correct the pose rules
 - Files: `review/batch-00.jpg` to `review/batch-02.jpg` and `review/bodymaps.jpg` (read only), `context/07-exercise-art.md`, `state/feedback.md`, pose files only for a fix that needs judgment.
 - Steps: open each sheet. For each pose that looks wrong (wrong movement, wrong equipment, odd joint, figure clipping or too small), write one line in `state/feedback.md` with the id and what to change in numbers DeepSeek can apply. Add any rule that would have avoided the mistake to `context/07-exercise-art.md`. Keep this phase short: no rendering.
 - Done when: feedback lines are written (or "sheets 00 to 02 look right" in progress).

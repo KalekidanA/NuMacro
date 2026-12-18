@@ -11,7 +11,7 @@ Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Tra
 
 ## Next
 2026-12-18 (Claude, chat): Milestone 9 (P63 to P72) added after P55 and before the women's images: no new features, only making existing features look, feel and work better (audit, look, speed, motion, then a pass per feature and a reliability pass). All [DeepSeek]. Kal tests it at the P56 phone test.
-P40b, P40c and P40d done (see Decisions). P43 is done (men's poses batch 2: 19 lunge and chest push pose files, check `0 failed`, 57 renders, sheet `tools/exercise-figure/review/batch-02.jpg`). P44 (Claude, look at sheets 00 to 02, run `claude`) follows.
+P40b, P40c and P40d done (see Decisions). P43 is done (men's poses batch 2: 19 lunge and chest push pose files, check `0 failed`, 57 renders, sheet `tools/exercise-figure/review/batch-02.jpg`). P44 is done (sheets 00 to 02 reviewed, 6 fix notes in `state/feedback.md`, rules added to `context/07-exercise-art.md`). P45 (`cds`) applies them, then batch 3.
 Milestone 8 (exercise art and muscle map, plan 2.15): Part A men's pictures, maps and app screens. P41b is done (men's body maps drawn as SVG anatomy: `tools/exercise-figure/bodymap/`, sheet `review/bodymaps.jpg`). P43 is done (batch 2). Next P44 (Claude review of sheets 00 to 02, run `claude`), then P45 to P56, then Part B women's (P57 to P62). Kal: earlier TestFlight and phone checks still stand.
 
 ## Decisions (P40c)

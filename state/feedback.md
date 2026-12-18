@@ -7,6 +7,13 @@ Example: `- [ ] Today screen: protein ring label is cut off at large text. Wrap 
 Add "build now" to an idea if you want it done now instead of saved for later.
 
 ## Open
+- [ ] Art review P44 (Claude, sheets 00 to 02, 2026-12-18): `dowel-hip-hinge`: the dowel is almost invisible (reads as a ponytail at the head). Make the dowel radius 0.014 m and black, held along the spine from head to tailbone in both phases. Re-render `--skip-done` after touching the file.
+- [ ] Art review P44: `fist-push-up` start: one hand floats near the hip instead of on the floor. Put both fists `at` z 0.04 under the shoulders (x equal to the shoulder x, 0.2 m apart) like `push-up`, then run the check.
+- [ ] Art review P44: `chair-squat`: the brown back panel floats behind the box and does not join the seat. Either remove the panel or move it to the seat's back edge, 0.4 m tall, touching the box top. Hips should end on the box top at the bottom of the squat.
+- [ ] Art review P44: `bodyweight-squat`, `chair-squat`: hands are clawed in the bottom pose. Use open hands, palms down, arms straight at shoulder height (same as `band-squat` arms without the band).
+- [ ] Art review P44: `dumbbell-floor-press`: no floor is drawn, so the figure seems to hover. Add a thin `box` floor mat (2 m x 1 m, 0.02 m thick, dark grey) under the figure and check the elbows touch it at the bottom.
+- [ ] Art review P44: `wall-sit`: the wall is as light as the background and loses its edge. Make the wall material mid grey (0.55) instead of near white.
+- [ ] Art review P44: everything else on sheets 00 to 02 looks right (movement, equipment, depth, no clipping). Body maps (`bodymaps.jpg`) read well; hands are mitten shapes and the face is blank, which is fine for now.
 - [x] Art batch 0 review (Claude with Kal, 2026-12-18): the equipment rendered white (barbell plates, dumbbell, bench) because the figure shading step cleared the prop materials. Fixed in `shading.py`. Before P41: delete `tools/exercise-figure/build/renders/male/*`, re-render batch 0 for the male figure (`fig.sh render --sex male --batch 0 --skip-done`, repeated until done), remake `review/batch-00.jpg`, and check that plates, dumbbells and the bench are black. The 3 poses themselves look right; no pose changes. (Done 2026-12-18 in P41: batch 0 re-rendered, plates, bench and dumbbell are black on the sheet.)
 
 - [ ] Terms (P31f): the Shared foods section is in both Terms of Use copies, but the version stays 1.0. The existing agreement flow doesn't ask existing users to agree again when the bundled version changes (RootView only checks for a profile), so the bump to 1.1 was left out. Bump the version once that re-agree flow exists.
