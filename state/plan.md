@@ -422,8 +422,47 @@ A kind isn't shown again within 7 days of the day it was first shown; on that da
 - **Source of every food**, shown on its row and portion sheet: Verified (USDA or a brand's published numbers), Community (with how many people confirmed it), Yours. Open Food Facts results count as Community, because users write them.
 - **Order in search:** own foods, bundled, branded, community.
 
-## 3. Screens
-- **Onboarding** (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
+### 2.12 Document import design (set in P30, implemented in P30b to P30d)
+**Scope.** v1 reads **body composition reports** (DEXA, InBody, other body-scan printouts, PDF or photo). Lab reports are not read: nothing in the targets uses them, and they are more sensitive. This is said in the Terms-friendly line on the import screen: "Body scan reports only for now."
+
+**Pipeline** (all on the phone, nothing is uploaded)
+1. `DocumentTextReader` (app, `Sources/Scanning/`): PDF gets `PDFDocument` text per page; a page with under 40 characters of text, and every photo, goes through Vision `RecognizeDocumentsRequest`/`VNRecognizeTextRequest` (accurate, language correction on). Output: `[String]` lines in reading order, at most 20 pages, at most 20,000 characters.
+2. `ScanExtracting` (app, `Sources/Intelligence/ScanExtractor.swift`, same shape as `MealDescribing`): Foundation Models with `@Generable`, greedy sampling, a new session each time. Like meal description it **copies text, never converts**: fields are strings copied from the report (`"18.4 %"`, `"73.2 kg"`), because asked for numbers the model misreads units. Fields: `reportDate`, `weight`, `bodyFatPercent`, `leanMass`, `fatMass`, `boneMass`, `visceralFat`, `skeletalMuscleMass`, `restingEnergy` (the report's own BMR), each optional (empty string when absent), plus `kind` copied from the title.
+3. `ScanParser` (Kit, `Import/`): works with or **without** the model. It first runs plain label matching on the lines (`body fat`, `PBF`, `% fat`, `lean`, `LBM`, `FFM`, `fat mass`, `weight`, `SMM`, `visceral`, `BMR`, and the date), then fills only the fields still empty from the model's strings. Anything the model returned that doesn't appear in the recognized text (after removing spaces) is dropped, so it can't invent numbers. Units are read by the Kit: kg, lb, g, %.
+4. `ScanValidator` (Kit): accepted ranges: weight 20 to 400 kg; body fat 3 to 60 %; lean mass 10 to 150 kg; fat mass 1 to 200 kg; skeletal muscle 5 to 100 kg; visceral fat 1 to 30 (a level, not a unit); BMR 800 to 4,500 kcal. A value outside its range is dropped and shown as "Couldn't read this". When weight, body fat, lean and fat mass are all present they must agree: lean + fat within 5% of weight, fat mass within 1.5 points of weight x body fat %. If they don't, the whole report is flagged "These numbers don't add up. Check them against your report", and nothing is saved until the user has edited or confirmed each field. A missing body fat % is worked out as fat mass / weight when both exist, marked as worked out.
+5. **Confirm screen.** Nothing is saved without it. Every field is an editable row (the user's units for weights), shows "From your report" or "Worked out", and can be cleared. The date defaults to the report date, else today. Primary button "Save scan" is off until at least one of body fat %, lean mass or weight is present and valid. No model and no readable text: the same screen opens empty, with "Type the numbers from your report".
+
+**What a saved scan changes (recalibration).**
+- A scan with body fat % (or lean mass and weight) updates `UserProfile.bodyFatPercent` and sets `bodyFatSource = .bodyScan`, **only if** it is the newest scan by report date and its date isn't in the future. This already switches BMR to Katch-McArdle and the lean-user rate cap, because those read the source. It goes through `updateProfile` with the same goal, so the plan does **not** restart. The weekly check then sees new targets as an ordinary change.
+- Weight in a scan is **not** added to the weigh-in log by itself (weight comes only from weigh-ins). The confirm screen has a toggle "Also log this weight" , off by default, which calls `logWeight(kg:date:)`.
+- A scan's own BMR is stored and shown but **never** used for targets: the app's estimate and the weekly check stay the only source.
+- Deleting a scan: if it was the one that set the profile's body fat, the profile goes back to the next newest scan, else keeps the value and sets `bodyFatSource = .selfEstimate` (the number stays, trust drops).
+- Delete all data deletes scans.
+
+**Storage.** Kit `BodyScan` (Codable, Sendable, Equatable): `id: UUID`, `date: Date`, `kind: ScanKind` (`dexa, inBody, other`), `weightKg, bodyFatPercent, leanMassKg, fatMassKg, skeletalMuscleKg, visceralFat, restingEnergyKcal` all `Double?`, `source: ScanValueSource` per field is not stored; a single `workedOutFields: Set<ScanField>`. SwiftData `ScanRecord`: `id: UUID` (unique), `date`, `payload: Data` (encoded `BodyScan`). The report file or photo is **never** saved, only the confirmed numbers.
+
+**App layer** (`Sources/App/AppModel+Scans.swift`, `AppModel` stays the only owner of data)
+| Need | Use on `AppModel` |
+|---|---|
+| Saved scans, newest first | `scans` |
+| Can the phone read documents with the model | `canExtractScans` |
+| Read a file or photo into a draft | `readScan(from: ScanSource) async -> ScanDraft` (`ScanSource`: `.pdf(URL)`, `.images([Data])`, `.typed`) |
+| Save a confirmed scan (and the profile change above) | `saveScan(_:logWeight:)` |
+| Delete a scan | `deleteScan(_:)` |
+
+`AppModel` takes `scanReader` and `scanExtractor` in its init with defaults, like `lookup` and `describer`; tests pass `FakeScanReader` and `FakeScanExtractor`.
+
+**Screens.** Entry points: Progress > "Body scans" card (list newest first, "Add scan"), and Settings > Your answers > Body fat has a quiet "Import from a report" row. Add scan: three rows "Choose a PDF" (`fileImporter`), "Choose a photo" (`PhotosPicker`), "Scan with camera" (`VNDocumentCameraViewController`, uses the existing camera sentence), plus "Type the numbers". Reading shows a spinner and "Reading your report on this phone". Voice: `context/05-coaching-voice.md`; never "error", "invalid", "failed".
+
+**Progress card.** Shows the newest scan's body fat %, lean mass, fat mass, date, and a small Swift Charts line of body fat % over scans when there are 2 or more. No judgement words about the numbers.
+
+### 2.13 Doctor limits (P31)
+Already built earlier: calorie floor and cap (`Targets`), session length (`ProgramBuilder`, `UserProfile.sessionMinutesEffective`), heavy and high-impact exercises (`ExerciseFilter`), and the sodium tip (`Tips`). `DoctorLimits` has no sugar or foods-to-avoid fields, and none are added now. What P31 adds:
+- **Sodium in the meal plan:** when `sodiumLimitMg` is set, `MealPlanner` prefers recipes whose day total of food sodium (from `foods.json`, ingredients weighed as bought) stays at or under the limit. It is a preference, not a promise, because many foods lack sodium. A day over the limit is planned with the lowest-sodium good fits first. If no combination fits, the plan still shows, and the recipe sheet says "Higher in sodium than your limit."
+- **Food rows:** in `PortionSheet`, when a limit is set and the portion has sodium over 40% of the limit, a quiet line "Uses about 45% of your sodium limit". Nothing else changes.
+- **Checks:** a test table that every limit in `DoctorLimits` changes the output it names (calories, session length, heavy, impact, sodium plan), and that a doctor cap beats every goal and pace.
+
+ (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
 - **Today:** one primary action at a time (weigh in, log food, start workout), calories and protein left, today's workout, trend weight, coach note.
 - **Train:** current program, session logger with pre-filled weights, rest timer, exercise swap, program library.
 - **Eat:** food log (search, barcode, quick add, describe it), meal ideas, grocery list, prep plan.
@@ -797,11 +836,37 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Done when: tests pass and the app builds with zero warnings. Add a phone test: after 5 logged days low on protein, Today shows the protein tip with a food you eat.
 
 ### Milestone 6: Scans, documents and doctor guidance
-- [ ] P30 [Claude] (STOP: phone test first) Plan document import (PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration): write the design into the plan and expand it into explicit [DeepSeek] phases P30b to P30d (exact files, steps, done when). No feature code.
-- [ ] P30b [DeepSeek] Document import, part 1. P30 expands this phase.
-- [ ] P30c [DeepSeek] Document import, part 2. P30 expands this phase.
-- [ ] P30d [DeepSeek] Document import, part 3. P30 expands this phase.
-- [ ] P31 [DeepSeek] Doctor limits wired into targets, foods, meal plan (sodium) and exercise filters + tests. P30 expands this phase.
+- [x] P30 [Claude] Document import planned: design is in 2.12 and 2.13; P30b to P31 below are explicit.
+
+#### [ ] P30b [DeepSeek] Scan values, parser and validator (Kit)
+- Files: `NuMacroKit/Sources/NuMacroKit/Import/BodyScan.swift`, `ScanParser.swift`, `ScanValidator.swift`, `NuMacroKit/Tests/NuMacroKitTests/ScanParserTests.swift`, `ScanValidatorTests.swift`.
+- Steps:
+  1. `BodyScan`, `ScanKind`, `ScanField` and `ScanDraft` (the same fields as editable optionals plus `workedOut: Set<ScanField>` and `flags`) exactly as in 2.12. Foundation only.
+  2. `ScanParser.parse(lines: [String], modelFields: ScanModelFields?) -> ScanDraft`. Label matching first, model strings second, and drop any model string not found in the text with spaces removed. Read kg, lb, g and %, decimal commas, and dates like `2026-12-01`, `01/12/2026` and `1 Dec 2026` (a day over 12 first means day first; otherwise month first). `ScanModelFields` is a plain struct of optional strings, so the Kit doesn't import FoundationModels.
+  3. `ScanValidator.check(_ draft:) -> ScanDraft`: ranges, the add-up check and the worked-out body fat from 2.12.
+- Tests: `Body fat 18.4 %`, `PBF 22.1`, `Lean Body Mass 61.2 kg`, `Soft Lean Mass` isn't taken as lean mass; 135.0 lb becomes 61.2 kg; `18,4 %` reads 18.4; 5 % passes and 70 % is dropped; weight 80, lean 60, fat 20 passes and weight 80, lean 60, fat 30 is flagged; body fat worked out from 16 kg / 80 kg is 20 and marked worked out; a model value not in the text is dropped; with `modelFields` nil the parser still reads a clean DEXA and a clean InBody sample (put both as strings in the test file, made up, no real person's data); empty text gives an empty draft with no crash; 3 date formats.
+- Done when: Kit tests pass, build has zero warnings. No phone test.
+
+#### [ ] P30c [DeepSeek] Reading documents, storage and recalibration (app layer)
+- Files: `Sources/Scanning/DocumentTextReader.swift`, `Sources/Intelligence/ScanExtractor.swift`, `Sources/Store/ScanRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+Scans.swift`, `AppModel.swift` (init takes `scanReader` and `scanExtractor`; delete all data removes scans), `Tests/FakeScan.swift`, `Tests/ScanModelTests.swift`.
+- Steps:
+  1. `DocumentTextReading` protocol and `DocumentTextReader` as in 2.12 step 1; `ScanExtracting` protocol and `ScanExtractor` as in 2.12 step 2 (copy `MealDescriber`'s shape, instructions say: copy numbers and units exactly as written, never convert, never guess, leave empty when absent).
+  2. `ScanRecord` and the schema entry. Old stores open unchanged.
+  3. The `AppModel` calls in the 2.12 table, with the recalibration rules: newest scan by report date wins, no future dates, the goal stays the same so the plan doesn't restart, scan BMR never used, weight logged only when asked, deleting the newest scan falls back as written.
+- Tests (with fakes): saving a scan with 18 % sets `bodyFatPercent` 18 and `.bodyScan`, and targets use Katch-McArdle (calories differ from before); an older scan saved later doesn't change the profile; a future-dated scan doesn't; the plan's `startDate` doesn't change; weight is logged only when asked; deleting the newest scan goes back to the older one; deleting the only scan keeps the number and sets `.selfEstimate`; the model throwing still gives a draft from the parser; delete all data removes scans; reading with no text gives an empty draft.
+- Done when: tests pass, build has zero warnings. No phone test yet.
+
+#### [ ] P30d [DeepSeek] Import screens
+- Files: `Sources/Features/Scans/ScanListView.swift`, `AddScanView.swift`, `ConfirmScanView.swift`, `ScanText.swift`, `DocumentCameraView.swift`, `Sources/Features/Progress/ProgressTab.swift` (Body scans card), `Sources/Features/Settings/EditAnswersView.swift` (quiet row), `Tests/ScanTextTests.swift`.
+- Steps: build the screens as in 2.12 "Screens" and "Progress card", using the design system and `context/04-design.md`. `ConfirmScanView` has one editable row per field in the user's units, "From your report" or "Worked out", the flags line when numbers don't add up, the "Also log this weight" toggle (off), and "Save scan" off until valid. Camera permission denied or no document camera: hide that row. No model: still works by typing.
+- Tests: `ScanText` words for each flag; weight rows show lb for imperial users; no em-dash, "error", "invalid", "failed" in any text.
+- Done when: tests pass and the app builds with zero warnings. Add phone tests to `state/phone-tests.md`: import a PDF report and a photo of one; check the confirm screen values against the paper; edit a wrong value; save, then see Body scans on Progress and a changed calorie target on Today; delete the scan; use it in Airplane Mode; type the numbers by hand.
+
+#### [ ] P31 [DeepSeek] Doctor limits: audit, sodium in the meal plan
+- Files: `NuMacroKit/Sources/NuMacroKit/Nutrition/MealPlanner.swift`, `NuMacroKit/Tests/NuMacroKitTests/DoctorLimitsTests.swift`, `Sources/Features/Eat/RecipeSheet.swift`, `PortionSheet.swift`, `PlanText.swift`, `Tests/DoctorLimitTextTests.swift`.
+- Steps: build 2.13. Do not add fields to `DoctorLimits`.
+- Tests: each limit changes the output it names; a calorie cap beats every goal and pace; with a 1,500 mg limit a week's days total at or under it when a combination exists, and recipes aren't changed otherwise; with no limit the plan is byte-identical to before; the sodium line shows at over 40% only.
+- Done when: tests pass, build has zero warnings. Add a phone test: set a sodium limit in Settings, open Plan and a food's portion sheet, and see the sodium line.
 
 ### Milestone 6b: More foods and shared foods
 Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.md`.

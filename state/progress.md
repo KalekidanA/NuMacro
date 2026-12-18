@@ -7,10 +7,10 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 done (design in plan 2.12 and 2.13). P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
 
 ## Next
-P30 [Claude] (STOP: phone test first) Document import: run `claude`.
+P30b [DeepSeek] Scan values, parser and validator (Kit): run `cds`.
 
 ## Last build
 P29: 233 Kit tests and 162 app tests pass on the simulator, and the app builds with zero warnings.
@@ -174,6 +174,8 @@ P29: 233 Kit tests and 162 app tests pass on the simulator, and the app builds w
   - `AppModel.defaults` is no longer private only so the extension in `AppModel+MealPlan.swift` can read and write `tipDates`.
 
 - 2026-12-18: Save Claude's limits. Autobuild runs [Claude] phases on Sonnet (`CLAUDE_MODEL=opus` to override). Claude phases write specs, DeepSeek writes the code: P30 is now a plan phase with P30b to P30d [DeepSeek], P31c and P31d are [DeepSeek]. A [DeepSeek] phase gets 3 tries (each reads the last try's notes) before it goes to Claude. The 5-hourly cloud scheduled task is off.
+
+- 2026-12-18 P30: Document import design (plan 2.12). Body composition reports only (no lab values). Model copies text, the Kit parses and validates, so numbers can't be invented. Nothing saves without the confirm screen. A scan with body fat sets `bodyFatSource = .bodyScan` (no plan restart); scan BMR and weight are not used unless the user asks to log weight. Doctor limits are mostly wired already; P31 is now sodium in the meal plan plus tests (2.13).
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
