@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d and P31e done. P13c, P14, P19 to P20, P22 to P29, P30d, P31 and P31e wait for Kal's phone test. P31f (shared foods with CloudKit) is next.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e and P31f done. P13c, P14, P19 to P20, P22 to P29, P30d, P31 and P31e wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. P31g (shared food screens) is next.
 
 ## Next
-P31f [DeepSeek] Shared foods with CloudKit (Kit and app layer, no screens) (2.11). Run `cds`.
+P31g [DeepSeek] Screens for shared foods (2.11). Run `cds`.
 
 ## Last build
-P31e: App builds with zero warnings and 193 app tests pass (6 new in BrandedAppTests). Kit unchanged; BrandedTests' load/index timing check passes alone (1.17 s) but flakes under the full parallel suite on this Mac (1.89 s vs 1.5 s).
+P31f: App builds with zero warnings and 202 app tests pass (9 new in SharedFoodTests). Kit: 8 new SharedFoodTests pass; full suite passes except the known BrandedTests load/index timing flake under the parallel suite (passes alone in 1.18 s).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -203,6 +203,14 @@ P31e: App builds with zero warnings and 193 app tests pass (6 new in BrandedAppT
 - 2026-12-18 P31e: Branded foods in the app. `loadFoods()` loads `branded.json` into `BrandedSearch` off the main thread (a failed branded load still leaves bundled and own foods working). `searchFoods` follows 2.11 limits (50 own, 30 bundled, 15 branded) and drops branded duplicates when the user's saved barcode food or a bundled food has the same id. `food(barcode:)` checks saved foods, then branded offline, then Open Food Facts. A branded food isn't saved at lookup; logging one saves it like a scanned food. `FoodText` holds the source words: row label "USDA", "Open Food Facts", "Community, N people confirmed", "Yours" shown next to the brand; portion sheet plain line for each source. About credits USDA FoodData Central (including branded) and Open Food Facts (ODbL).
 - 2026-12-18 P31d: `FoodSource` (`verified`, `community(confirmations:)`, `yours`), `Food.source` (nil in old saves, read via `displaySource`: `usda:` = verified, old `barcode:` = Open Food Facts, else yours), Open Food Facts parser sets community 1. `BrandedCatalog` reads `branded.json` with a small byte parser and skips rows failing rule 3. `BrandedSearch` builds a stem index once (same word rules as `FoodSearch.words`, prefix only on the last query word), answers barcodes with or without leading zeros offline, and returns `Food` only for the limited results. ASCII tokenizer keeps debug load + index under the 1.5 s target.
 - 2026-12-18 P31b: More foods design (2.11). The USDA Branded CSV (440 MB) has 1.98M rows but only 432k barcodes (old versions repeat). Keep the newest row per barcode, US, 2021 or later, deduped by brand and name: at most 100k foods and 12 MB, as compact arrays in `branded.json`, searched through a separate index that builds `Food` only for results. Sources: Verified (USDA, branded), Community (Open Food Facts, shared foods), Yours. Shared foods use public CloudKit with votes as new records (public databases can't edit others' records), hidden at 3 report votes. Phases renumbered: P31c file, P31d Kit search, P31e app, P31f CloudKit, P31g screens.
+
+- 2026-12-18 P31f: Shared foods Kit and app layer. Choices behind it:
+  - `SharedFood` encodes exactly the 18 listed fields (nil optionals omitted); contentHash is the first 16 hex of SHA-256 over `barcode|kcal|protein|carbs|fat|fiber|sugar|satFat|sodium` at 1 decimal (nil is `-`), using a small Swift SHA-256 so the Kit stays Foundation only. Record names pad EAN-8 barcodes to 13 digits.
+  - `SharedFoodVotes.resolve` adds the record's stored counts to the vote records; a version is hidden when the record is hidden or it has 3+ report votes. `best(of:)` picks the visible version with the most confirmations, then newest, then smallest record name.
+  - `CloudKitFoodStore` creates its `CKContainer` lazily on the first call, so launch and unsigned simulator builds never touch CloudKit. It does not log through OSLog (the app layer logs quietly).
+  - `AppModel` takes `sharedStore` in its init; `sharedFoodsOptIn` is a saved property (key `sharedFoodsOptIn`), off by default. Vote history is remembered in `UserDefaults` under `sharedFoodVotes` as `<recordName>:<confirm|report>`.
+  - `food(barcode:)` order is saved, branded, Open Food Facts, then community (only when opt-in is on; Open Food Facts errors still pass on when community has nothing). Logging any barcode food that isn't saved saves it, including community foods.
+  - Terms version stays 1.0 because the app has no re-agree flow for a newer bundled version; noted in `state/feedback.md`. `legal/privacy-draft.md` created.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.

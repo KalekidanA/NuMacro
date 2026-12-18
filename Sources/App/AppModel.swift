@@ -37,6 +37,10 @@ final class AppModel {
     private(set) var swaps: [String: String] = [:]
     /// Saved body scans, newest first. Screens use the calls in `AppModel+Scans`.
     var scans: [BodyScan] = []
+    /// The user allows sharing foods with other NuMacro users. Off by default and saved in `UserDefaults`.
+    var sharedFoodsOptIn: Bool {
+        didSet { defaults.set(sharedFoodsOptIn, forKey: Key.sharedFoodsOptIn) }
+    }
 
     // Food. Screens use the calls in `AppModel+Food`, never these values.
     /// Logged food by day key, oldest first, from `firstLoadedDay` on.
@@ -70,6 +74,7 @@ final class AppModel {
     @ObservationIgnored let describer: any MealDescribing
     @ObservationIgnored let scanReader: any DocumentTextReading
     @ObservationIgnored let scanExtractor: any ScanExtracting
+    @ObservationIgnored let sharedStore: any SharedFoodStore
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let calendar: Calendar
@@ -78,10 +83,11 @@ final class AppModel {
     /// Only for `AppModel` and its extensions.
     var context: ModelContext { container.mainContext }
 
-    private enum Key {
+    enum Key {
         static let healthConnected = "healthConnected"
         static let weightAnchor = "healthWeightAnchor"
         static let seenCheckInWeek = "seenCheckInWeek"
+        static let sharedFoodsOptIn = "sharedFoodsOptIn"
     }
 
     /// Scales also weigh luggage and pets, so values outside this range are not imported.
@@ -95,6 +101,7 @@ final class AppModel {
         describer: any MealDescribing = MealDescriber(),
         scanReader: any DocumentTextReading = DocumentTextReader(),
         scanExtractor: any ScanExtracting = ScanExtractor(),
+        sharedStore: any SharedFoodStore = CloudKitFoodStore(),
         defaults: UserDefaults = .standard,
         calendar: Calendar = .current,
         now: Date = .now
@@ -105,8 +112,10 @@ final class AppModel {
         self.describer = describer
         self.scanReader = scanReader
         self.scanExtractor = scanExtractor
+        self.sharedStore = sharedStore
         self.defaults = defaults
         self.calendar = calendar
+        sharedFoodsOptIn = defaults.bool(forKey: Key.sharedFoodsOptIn)
         if !health.isAvailable {
             healthStatus = .unavailable
         } else {
@@ -303,6 +312,7 @@ final class AppModel {
         forgetMealWeeks()
         forgetTips()
         forgetScans()
+        forgetSharedFoods()
         try reloadFood()
         setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)

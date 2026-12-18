@@ -42,34 +42,41 @@ NuMacro is for your own personal planning and tracking. You agree not to:
 ## 7. Your data and privacy
 Your health and personal data is stored on your device. We do not sell your data. Barcode lookups send the barcode number to a public food database. How we handle data is described in our Privacy Policy at [privacy policy URL], which is part of these Terms.
 
-## 8. Apple Health and third-party services
+## 8. Shared foods
+- Shared foods are optional and off by default. You turn them on in Settings > Privacy.
+- When you share a food, the app sends its barcode, name, brand, the nutrition numbers per 100 g, serving size and label, whether it is a liquid, and a fingerprint of those numbers. It never sends your name, your food log, when you ate it, your device or your iCloud account.
+- Shared foods are public: other NuMacro users can see and use them. Because they belong to no single account, a food you share can stay in the shared database after you turn sharing off or delete the app, and we may remove any shared food at any time.
+- Shared food numbers are added by other users and are not checked by us. Check the label before you log a shared food or change the numbers to match it, and never rely on a shared food to avoid an allergen.
+- Confirmations and reports are stored with the food. Reports contain no text from you. A food with enough reports is hidden.
+
+## 9. Apple Health and third-party services
 NuMacro can read from and write to Apple Health with your permission, and it uses third-party services such as public food databases. We don't control those services and aren't responsible for their availability, accuracy or terms.
 
-## 9. Projections and results
+## 10. Projections and results
 Progress charts, projections and timelines are estimates based on averages and your data. **Results are not guaranteed** and vary from person to person.
 
-## 10. Purchases
+## 11. Purchases
 If NuMacro offers paid features, purchases and subscriptions are processed by Apple under Apple's terms. Manage or cancel subscriptions in your Apple Account settings. Refunds are handled by Apple.
 
-## 11. Ownership and license
+## 12. Ownership and license
 We own the App and its content. We give you a personal, non-transferable, non-exclusive license to use the App on Apple devices you own or control, as permitted by Apple's Usage Rules. You keep ownership of the data you enter.
 
-## 12. Disclaimer of warranties
+## 13. Disclaimer of warranties
 The App is provided "as is" and "as available". To the fullest extent the law allows, we make no warranties of any kind, express or implied, including fitness for a particular purpose, accuracy or uninterrupted availability.
 
-## 13. Limitation of liability
+## 14. Limitation of liability
 To the fullest extent the law allows, Upbeam Tech is not liable for any injury, illness, health outcome, or indirect, incidental, special or consequential damages arising from your use of the App or reliance on its estimates. Our total liability for any claim related to the App is limited to the amount you paid for the App in the 12 months before the claim, or US$50, whichever is greater. Some places don't allow these limits, so they may not fully apply to you.
 
-## 14. Indemnity
+## 15. Indemnity
 You agree to cover any claims, losses or costs brought against Upbeam Tech that result from your misuse of the App or your breaking these Terms.
 
-## 15. Changes and termination
+## 16. Changes and termination
 We may update the App or these Terms. If we make a significant change to the Terms, the App will ask you to review and accept the new version. You can stop using the App and delete your data at any time. We may end your access if you break these Terms.
 
-## 16. Governing law
+## 17. Governing law
 These Terms are governed by the laws of the Commonwealth of Virginia, USA, without regard to conflict-of-law rules. Disputes will be handled in the state or federal courts located in Virginia, unless the law where you live requires otherwise.
 
-## 17. Apple-required terms
+## 18. Apple-required terms
 - These Terms are between you and Upbeam Tech only, not Apple. Upbeam Tech, not Apple, is solely responsible for the App and its content.
 - Apple has no obligation to provide maintenance or support for the App.
 - If the App fails to meet any applicable warranty, you may notify Apple, and Apple will refund the purchase price (if any). To the extent the law allows, Apple has no other warranty obligation for the App.
@@ -78,5 +85,5 @@ These Terms are governed by the laws of the Commonwealth of Virginia, USA, witho
 - You confirm you are not located in a country subject to a US Government embargo and are not on any US Government list of prohibited or restricted parties.
 - Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you.
 
-## 18. Contact
+## 19. Contact
 Questions about these Terms: [support email]

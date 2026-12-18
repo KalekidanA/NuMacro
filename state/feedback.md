@@ -7,6 +7,7 @@ Example: `- [ ] Today screen: protein ring label is cut off at large text. Wrap 
 Add "build now" to an idea if you want it done now instead of saved for later.
 
 ## Open
+- [ ] Terms (P31f): the Shared foods section is in both Terms of Use copies, but the version stays 1.0. The existing agreement flow doesn't ask existing users to agree again when the bundled version changes (RootView only checks for a profile), so the bump to 1.1 was left out. Bump the version once that re-agree flow exists.
 - [x] 2026-12-18: Kal tested Milestone 5 on the iPhone (meal plan, recipes, swaps, grocery list, cook ahead, data kept): all worked. Go ahead with P30.
 Nothing blocks P26b to P29.
 

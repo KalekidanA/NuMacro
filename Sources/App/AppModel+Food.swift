@@ -81,8 +81,9 @@ extension AppModel {
 
     // MARK: Barcodes
 
-    /// A saved food answers from the phone, then the branded file offline, then Open Food Facts once.
-    /// A branded food isn't saved until the user logs it, when it is saved like a scanned food.
+    /// A saved food answers from the phone, then the branded file offline, then Open Food Facts once,
+    /// then shared foods from other NuMacro users (only with the opt-in on).
+    /// A branded or shared food isn't saved until the user logs it, when it is saved like a scanned food.
     func food(barcode: String) async throws -> BarcodeResult {
         guard let code = Barcode.normalized(barcode) else { return .notFound }
         let foodID = "barcode:\(code)"
@@ -93,10 +94,21 @@ extension AppModel {
         if let branded = brandedSearch?.food(barcode: code) {
             return .found(branded)
         }
-        let data = try await lookup.product(code: code)
-        let result = try OpenFoodFactsParser.parse(data, code: code)
+        let result: BarcodeResult
+        do {
+            let data = try await lookup.product(code: code)
+            result = try OpenFoodFactsParser.parse(data, code: code)
+        } catch {
+            // Open Food Facts couldn't answer. Shared foods get a turn before the error is passed on.
+            if let shared = await communityFood(barcode: code) { return .found(shared) }
+            throw error
+        }
         if case .found(let food) = result {
             try saveFood(food)
+            return result
+        }
+        if case .notFound = result, let shared = await communityFood(barcode: code) {
+            return .found(shared)
         }
         return result
     }
@@ -160,8 +172,8 @@ extension AppModel {
 
     /// `date` is when it was eaten: now, or a time on the past day being filled in.
     func logFood(_ food: Food, amount: FoodAmount, meal: Meal, on date: Date = .now, now: Date = .now) throws {
-        // A branded food found in the bundled file is saved once the user logs it, like a scanned food.
-        if Self.isBranded(food), dayTarget(on: date, now: now) != nil,
+        // A branded or shared food isn't saved at lookup, so logging it once saves it like a scanned food.
+        if food.id.hasPrefix("barcode:"), dayTarget(on: date, now: now) != nil,
            !savedFoods.contains(where: { $0.food.id == food.id }) {
             try saveFood(food)
         }
@@ -394,9 +406,4 @@ extension AppModel {
     }
 
     private static func isBundled(_ food: Food) -> Bool { food.id.hasPrefix("usda:") }
-
-    /// A food from the bundled branded file, not one the user scanned or a saved older barcode food.
-    private static func isBranded(_ food: Food) -> Bool {
-        food.id.hasPrefix("barcode:") && food.displaySource == .verified
-    }
 }
