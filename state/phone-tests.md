@@ -144,3 +144,8 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P31g: From the Community confirm screen tap Fix numbers, change a value and save: the food opens in the portion sheet as Yours, and the corrected version is shared when the switch is on.
 - [ ] P31g: Report the shared food from 3 devices or accounts (or ask Kal to set `hidden` to 1 in the CloudKit dashboard): it disappears from scans.
 - [ ] P31g: In Airplane Mode, scan a known product and log food: logging still works and votes show a quiet line when they can't be sent.
+
+- [ ] P33: In Settings > Your answers > Goal, turn on "Add an event date", name it (for example "Sam's wedding") and set it 45 days ahead. Save: Today shows "45 days to Sam's wedding" under the hero, and Progress shows a small marker with the name on the last week of the weight chart.
+- [ ] P33: Set an event date 14 days ahead with a goal weight that needs longer. Today and the onboarding Summary show a quiet card with the reachable weight and the choices Move the date, Change the goal weight and Keep the plan. Tap Keep the plan: the card rests. Progress shows the event marker.
+- [ ] P33: Change only the event name in Settings > Your answers > Goal and save: Today still shows the same Day X (the plan didn't restart) and the new name in the countdown.
+- [ ] P33: With an event date in the past (set the phone date forward past it), Today shows the Event day card with Switch to Maintain, Set a new goal and Keep going.

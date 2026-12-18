@@ -16,6 +16,10 @@ struct OnboardingDraft: Equatable {
     var goal: Goal?
     var pace: Pace = .standard
     var targetWeightText = ""
+    /// Optional event on top of the normal goal (wedding, trip).
+    var hasEvent = false
+    var eventName = ""
+    var eventDate: Date = OnboardingDraft.defaultEventDate()
 
     var sex: Sex?
     var birthDate: Date?
@@ -62,6 +66,30 @@ struct OnboardingDraft: Equatable {
     /// About 30 years ago, used when the user starts entering a birth date by hand.
     var defaultBirthDate: Date {
         Calendar.current.date(byAdding: .year, value: -30, to: .now) ?? .now
+    }
+
+    /// Eight weeks ahead, a calm default when the user turns on an event date.
+    static func defaultEventDate(now: Date = .now, calendar: Calendar = .current) -> Date {
+        calendar.date(byAdding: .day, value: 56, to: now) ?? now.addingTimeInterval(56 * 86_400)
+    }
+
+    /// The event date saved with the profile, or nil when no event is set.
+    var eventDateValue: Date? {
+        hasEvent ? eventDate : nil
+    }
+
+    /// The event name saved with the profile, or nil when blank.
+    var eventNameValue: String? {
+        let trimmed = eventName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Shown when the event date is outside the allowed 14 to 365 days from `today`.
+    func eventProblem(today: Date = .now, calendar: Calendar = .current) -> String? {
+        guard hasEvent else { return nil }
+        return EventPlan.isAllowedDate(eventDate: eventDate, today: today, calendar: calendar)
+            ? nil
+            : EventText.dateProblem
     }
 
     // MARK: Parsed values
@@ -193,7 +221,7 @@ struct OnboardingDraft: Equatable {
     }
 
     /// What stops the user moving on from `step`, or nil when the step is ready.
-    func problem(for step: OnboardingStep) -> String? {
+    func problem(for step: OnboardingStep, today: Date = .now, calendar: Calendar = .current) -> String? {
         switch step {
         case .goal:
             if goal == nil {
@@ -204,7 +232,7 @@ struct OnboardingDraft: Equatable {
                     return Self.goalWeightEntryProblem(in: unitSystem)
                 }
             }
-            return goalWeightProblem
+            return goalWeightProblem ?? eventProblem(today: today, calendar: calendar)
         case .aboutYou:
             if !isHeightBlank {
                 guard let height = heightCm, (100...250).contains(height) else {
@@ -323,7 +351,8 @@ struct OnboardingDraft: Equatable {
         return mappedProfile(
             startDate: startDate,
             startWeightKg: weightKg,
-            eventDate: nil,
+            eventDate: eventDateValue,
+            eventName: eventNameValue,
             proteinPerKg: nil,
             goal: goal,
             sex: sex,
@@ -339,7 +368,8 @@ struct OnboardingDraft: Equatable {
         var edited = mappedProfile(
             startDate: profile.startDate,
             startWeightKg: profile.startWeightKg,
-            eventDate: profile.eventDate,
+            eventDate: eventDateValue,
+            eventName: eventNameValue,
             proteinPerKg: profile.proteinPerKg,
             goal: goal,
             sex: sex,
@@ -355,6 +385,7 @@ struct OnboardingDraft: Equatable {
         startDate: Date,
         startWeightKg: Double,
         eventDate: Date?,
+        eventName: String?,
         proteinPerKg: Double?,
         goal: Goal,
         sex: Sex,
@@ -383,6 +414,7 @@ struct OnboardingDraft: Equatable {
             pace: pace,
             targetWeightKg: goal.direction == 0 ? nil : targetWeightKg,
             eventDate: eventDate,
+            eventName: eventName,
             trainingDaysPerWeek: trainingDaysPerWeek,
             sessionMinutes: sessionMinutes,
             equipment: equipment,
@@ -439,6 +471,11 @@ extension OnboardingDraft {
             targetWeightText = Self.text(forKg: target, in: profile.unitSystem)
             exactTargetWeight = ExactValue(text: targetWeightText, metric: target)
         }
+        if let event = profile.eventDate {
+            hasEvent = true
+            eventDate = event
+        }
+        eventName = profile.eventName ?? ""
         sex = profile.sex
         birthDate = profile.birthDate
         setHeight(cm: profile.heightCm)

@@ -170,6 +170,77 @@ struct GoalStep: View {
                     caption: "Leave blank if you would rather not set one. A goal weight lets your progress chart show the path ahead."
                 )
             }
+
+            if draft.goal != nil {
+                eventSection
+            }
+        }
+    }
+
+    private var eventSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel("Event")
+            Toggle(isOn: $draft.hasEvent) {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    Text(verbatim: EventText.addEventTitle)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: EventText.addEventDetail)
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Theme.accent)
+            .padding(Theme.Spacing.l)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+
+            if draft.hasEvent {
+                OnboardingField(
+                    label: "Event name (optional)",
+                    placeholder: "For example Sam's wedding",
+                    text: $draft.eventName,
+                    autocapitalization: .words
+                )
+                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    SectionLabel("Event date")
+                    DatePicker(selection: $draft.eventDate, displayedComponents: .date) {
+                        Text(verbatim: EventText.eventDateLabel)
+                    }
+                    .datePickerStyle(.compact)
+                    .tint(Theme.accent)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, Theme.Spacing.l)
+                    .frame(minHeight: 52)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                            .fill(Theme.surface)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                            .stroke(Theme.surfaceBorder, lineWidth: 1)
+                    )
+                    Text(verbatim: EventText.dateCaption)
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let problem = draft.eventProblem() {
+                        Text(verbatim: problem)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Theme.accentText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         }
     }
 

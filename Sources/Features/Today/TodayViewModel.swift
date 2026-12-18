@@ -123,14 +123,19 @@ final class TodayViewModel {
     }
 
     /// Start workout is the primary action after today's weigh-in, unless a workout is already done
-    /// today or the goal-reached card is taking the primary slot.
+    /// today or a goal card is taking the primary slot.
     var showsStartWorkout: Bool {
-        hasWeighedInToday && !hasFinishedWorkoutToday && goalReached == nil
+        hasWeighedInToday && !hasFinishedWorkoutToday && !showsGoalStyleCard
     }
 
     /// After the weigh-in and a finished workout, Log food takes the primary slot. Before that it is a quiet row.
     var showsLogFoodPrimary: Bool {
-        hasWeighedInToday && hasFinishedWorkoutToday && goalReached == nil
+        hasWeighedInToday && hasFinishedWorkoutToday && !showsGoalStyleCard
+    }
+
+    /// True when the goal-reached card or the event-day card owns the primary slot.
+    var showsGoalStyleCard: Bool {
+        goalReached != nil || showsEventEnd
     }
 
     var trendCaption: String {
@@ -244,6 +249,68 @@ final class TodayViewModel {
             goalErrorMessage = String(localized: "We couldn't save your choice. Please try again.")
             logger.error("Goal choice not saved: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: Event
+
+    /// The event date lined up with the plan, or nil without an event.
+    var eventPlan: EventPlan? {
+        guard let profile = model.profile, let weight = model.currentWeightKg else { return nil }
+        return EventPlan.make(profile: profile, currentWeightKg: weight, today: now(), calendar: calendar)
+    }
+
+    /// True while the event is today or ahead, so the countdown row shows.
+    var showsEventCountdown: Bool {
+        guard let plan = eventPlan else { return false }
+        return plan.daysLeft >= 0
+    }
+
+    /// True after the event day, for the plan that was running when the date arrived.
+    /// Maintain, a new goal or Keep going closes the card.
+    var showsEventEnd: Bool {
+        guard let profile = model.profile, let event = profile.eventDate,
+              let plan = eventPlan, plan.daysLeft < 0 else { return false }
+        let start = calendar.startOfDay(for: profile.startDate)
+        let eventDay = calendar.startOfDay(for: event)
+        // A new goal or Maintain restarts the plan after the event, so the card is done.
+        guard start <= eventDay else { return false }
+        if profile.goal == .maintain { return false }
+        if let target = profile.targetWeightKg, profile.keptGoingPastKg == target { return false }
+        return true
+    }
+
+    /// The event plan when the goal weight can't be reached by the date at the plan's pace.
+    var needsMoreTimePlan: EventPlan? {
+        guard let plan = eventPlan, plan.daysLeft >= 0,
+              case .needsMoreTime = plan.status else { return nil }
+        return plan
+    }
+
+    /// Changes when the event, goal weight or goal changes, so "Keep the plan" applies to that plan only.
+    var eventCardKey: String {
+        guard let profile = model.profile, let event = profile.eventDate else { return "" }
+        let day = Int(calendar.startOfDay(for: event).timeIntervalSince1970)
+        let grams = Int(((profile.targetWeightKg ?? 0) * 100).rounded())
+        return "\(day)|\(grams)|\(profile.goal.rawValue)"
+    }
+
+    func eventCountdownText(_ plan: EventPlan) -> String {
+        EventText.countdown(daysLeft: plan.daysLeft, name: model.profile?.eventName)
+    }
+
+    func eventReachableText(_ plan: EventPlan) -> String {
+        guard case .needsMoreTime(let reachable) = plan.status else { return "" }
+        let goalKg = model.profile?.targetWeightKg ?? reachable
+        return EventText.reachable(
+            weightText: units.weightText(kg: reachable),
+            goalText: units.weightText(kg: goalKg),
+            date: model.profile?.eventDate ?? now()
+        )
+    }
+
+    func eventPassedText() -> String {
+        let trend = model.currentWeightKg.map { units.weightText(kg: $0) } ?? "—"
+        return EventText.eventPassed(trendText: trend, name: model.profile?.eventName)
     }
 
     // MARK: Weigh-in

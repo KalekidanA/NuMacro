@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33 to P37 are explicit [DeepSeek] phases.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33 is done, P34 to P37 are explicit [DeepSeek] phases.
 
 ## Next
-P33 [DeepSeek] Event goals with countdown. Run `cds`.
+P34 [DeepSeek] Learn tab: lessons, skill checks, coach mode. Run `cds`.
 
 ## Last build
-P31g: App builds with zero warnings and 207 app tests pass (5 new in SharedFoodTextTests). Kit: full suite passes except the known BrandedTests load/index timing flake under the parallel suite.
+P33: Kit tests pass (15 new in EventPlanTests; full suite only the known BrandedTests timing flake). App builds with zero warnings and 215 app tests pass (8 new in EventTextTests and OnboardingDraftEditTests).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -217,6 +217,7 @@ P31g: App builds with zero warnings and 207 app tests pass (5 new in SharedFoodT
   - `food(barcode:)` order is saved, branded, Open Food Facts, then community (only when opt-in is on; Open Food Facts errors still pass on when community has nothing). Logging any barcode food that isn't saved saves it, including community foods.
   - Terms version stays 1.0 because the app has no re-agree flow for a newer bundled version; noted in `state/feedback.md`. `legal/privacy-draft.md` created.
 
+- 2026-12-18 P33: Event goals. `EventPlan.make` in `NuMacroKit/Sources/NuMacroKit/Events/EventPlan.swift` returns nil without an event; `usedKgPerWeek` is the plan's own rate after floors and doctor limits, clamped to the chosen/safe 2.3 pace and never moving away from the goal (a doctor minimum that forces a surplus gives 0). `UserProfile.eventName` is optional and old saves decode. GoalStep has the optional event row (name and date) for every goal, validated in `OnboardingDraft.eventProblem` (14 to 365 days). Today shows the quiet countdown row under the hero, the needs-more-time card (Move the date, Change the goal weight, Keep the plan) and the Event day card after the date passes; "Keep the plan" and "Keep going" are remembered in `UserDefaults` keys `eventPlanKeptKey` and `eventEndHandledKey` per event and goal. ProgressTab.swift and SummaryStep.swift were also edited (not in the file list) to pass the chart event marker and show the quiet reachable-weight card on Summary with a line to go back.
 - 2026-12-17 P32: Milestone 7 design is plan 2.14. Choices behind it:
   - The app never speeds past safe limits to meet an event date; it shows the reachable weight and offers to move the date, change the goal weight or keep the plan.
   - Coach mode (Guided, Shared, Independent) only changes wording and what is shown first; the app suggests the next level and the user accepts. Targets and limits never change.

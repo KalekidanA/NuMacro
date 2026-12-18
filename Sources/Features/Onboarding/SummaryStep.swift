@@ -19,6 +19,9 @@ struct SummaryStep: View {
             if let plan = makePlan() {
                 targetsSection(plan.targets)
                 chartSection(plan)
+                if let event = plan.eventPlan, let reachable = reachableKg(event) {
+                    eventCard(reachableKg: reachable)
+                }
             } else {
                 Text("Some answers are missing. Go back and check each step.")
                     .font(.system(size: 15, weight: .medium))
@@ -127,6 +130,41 @@ struct SummaryStep: View {
         )
     }
 
+    /// Quiet card when the event date is sooner than the goal weight needs at the plan's pace.
+    private func eventCard(reachableKg: Double) -> some View {
+        let goalKg = draft.targetWeightKg ?? reachableKg
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel(LocalizedStringKey(EventText.sectionLabel))
+            Text(verbatim: EventText.reachable(
+                weightText: draft.unitSystem.weightText(kg: reachableKg),
+                goalText: draft.unitSystem.weightText(kg: goalKg),
+                date: draft.eventDate
+            ))
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Theme.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: EventText.summaryChoicesNote)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    private func reachableKg(_ plan: EventPlan) -> Double? {
+        guard plan.daysLeft >= 0, case .needsMoreTime(let reachable) = plan.status else { return nil }
+        return reachable
+    }
+
     private func legendRow(color: Color, dashed: Bool, title: LocalizedStringKey, value: String) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             LineSwatch(color: color, dashed: dashed)
@@ -156,7 +194,18 @@ struct SummaryStep: View {
             today: now,
             calendar: calendar
         )
-        return SummaryPlan(targets: targets, points: points, horizonWeeks: points.last?.week ?? 0)
+        let eventPlan = EventPlan.make(
+            profile: profile,
+            currentWeightKg: weightKg,
+            today: now,
+            calendar: calendar
+        )
+        return SummaryPlan(
+            targets: targets,
+            points: points,
+            horizonWeeks: points.last?.week ?? 0,
+            eventPlan: eventPlan
+        )
     }
 
     private func weightText(_ kg: Double?) -> String {
@@ -169,6 +218,7 @@ private struct SummaryPlan {
     let targets: Targets
     let points: [ThreePathPoint]
     let horizonWeeks: Int
+    let eventPlan: EventPlan?
 }
 
 private struct MiniThreePathChart: View {

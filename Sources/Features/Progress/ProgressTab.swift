@@ -116,7 +116,7 @@ struct ProgressTab: View {
             }
 
             if let data = chartData {
-                ThreePathChart(points: data.points, logged: data.logged, units: data.units)
+                ThreePathChart(points: data.points, logged: data.logged, units: data.units, event: data.event)
             } else {
                 emptyState
             }
@@ -393,7 +393,13 @@ struct ProgressTab: View {
             let days = calendar.dateComponents([.day], from: start, to: day).day ?? 0
             return LoggedWeightPoint(id: index, week: Double(max(days, 0)) / 7.0, kg: sample.kg)
         }
-        return ProgressChartData(points: points, logged: logged, units: profile.unitSystem)
+        let event = profile.eventDate.map { date -> ChartEventMarker in
+            let eventDay = calendar.startOfDay(for: date)
+            let days = calendar.dateComponents([.day], from: start, to: eventDay).day ?? 0
+            let name = EventText.displayName(profile.eventName) ?? EventText.chartFallbackName
+            return ChartEventMarker(week: Double(max(days, 0)) / 7.0, name: name)
+        }
+        return ProgressChartData(points: points, logged: logged, units: profile.unitSystem, event: event)
     }
 
     private var chartData: ProgressChartData? {
@@ -422,6 +428,7 @@ private struct ProgressChartData {
     let points: [ThreePathPoint]
     let logged: [LoggedWeightPoint]
     let units: UnitSystem
+    let event: ChartEventMarker?
 }
 
 private struct ScanBodyFatPoint: Identifiable {

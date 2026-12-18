@@ -10,11 +10,18 @@ struct LoggedWeightPoint: Identifiable, Equatable, Sendable {
     let kg: Double
 }
 
+/// The event date placed on the week axis, with the event's name.
+struct ChartEventMarker: Equatable, Sendable {
+    let week: Double
+    let name: String
+}
+
 struct ThreePathChart: View {
     let points: [ThreePathPoint]
     let logged: [LoggedWeightPoint]
     let units: UnitSystem
     var subject = Subject.weight
+    var event: ChartEventMarker?
 
     /// The words around the lines.
     enum Subject {
@@ -110,6 +117,18 @@ struct ThreePathChart: View {
                             .overlay(Circle().stroke(Theme.surface, lineWidth: 1.5))
                     }
                 }
+
+                if let event {
+                    RuleMark(x: .value("Event", event.week))
+                        .foregroundStyle(Theme.textSecondary.opacity(0.7))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .annotation(position: .top, alignment: .trailing, spacing: 2) {
+                            Text(verbatim: event.name)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                }
             }
             .chartXScale(domain: 0...xMax)
             .chartYScale(domain: yDomain)
@@ -142,7 +161,7 @@ struct ThreePathChart: View {
             .chartPlotStyle { plot in
                 plot.clipped()
             }
-            .padding(.top, Theme.Spacing.s) // room for an axis label at the very top
+            .padding(.top, event == nil ? Theme.Spacing.s : Theme.Spacing.l) // room for a label at the very top
             .frame(height: 238)
             .clipped()
             .accessibilityElement(children: .ignore)
@@ -249,9 +268,12 @@ struct ThreePathChart: View {
         let pace = units.weightText(kg: last.yourPaceKg)
         let full = units.weightText(kg: last.fullPlanKg)
         let loggedCount = logged.count
-        return String(
+        let base = String(
             localized: "At week \(last.week): no change \(noChange), your pace \(pace), full plan \(full). Logged: \(loggedCount)."
         )
+        guard let event else { return base }
+        return base + " " + String(localized: "Event: \(event.name) at week \(Int(event.week.rounded())).")
+
     }
 }
 

@@ -50,6 +50,8 @@ public struct UserProfile: Codable, Sendable, Equatable {
     /// The goal weight the user reached and chose to keep going past, so it isn't announced again.
     public var keptGoingPastKg: Double?
     public var eventDate: Date?
+    /// Optional label for the event, for example "Sam's wedding".
+    public var eventName: String?
     public var trainingDaysPerWeek: Int
     public var sessionMinutes: Int
     public var equipment: Equipment
@@ -78,6 +80,7 @@ public struct UserProfile: Codable, Sendable, Equatable {
         targetWeightKg: Double? = nil,
         keptGoingPastKg: Double? = nil,
         eventDate: Date? = nil,
+        eventName: String? = nil,
         trainingDaysPerWeek: Int = 4,
         sessionMinutes: Int = 60,
         equipment: Equipment = .fullGym,
@@ -104,6 +107,7 @@ public struct UserProfile: Codable, Sendable, Equatable {
         self.targetWeightKg = targetWeightKg
         self.keptGoingPastKg = keptGoingPastKg
         self.eventDate = eventDate
+        self.eventName = eventName
         self.trainingDaysPerWeek = trainingDaysPerWeek
         self.sessionMinutes = sessionMinutes
         self.equipment = equipment
@@ -161,6 +165,7 @@ extension UserProfile {
             targetWeightKg: try c.decodeIfPresent(Double.self, forKey: .targetWeightKg),
             keptGoingPastKg: try c.decodeIfPresent(Double.self, forKey: .keptGoingPastKg),
             eventDate: try c.decodeIfPresent(Date.self, forKey: .eventDate),
+            eventName: try c.decodeIfPresent(String.self, forKey: .eventName),
             trainingDaysPerWeek: try c.decodeIfPresent(Int.self, forKey: .trainingDaysPerWeek) ?? 4,
             sessionMinutes: try c.decodeIfPresent(Int.self, forKey: .sessionMinutes) ?? 60,
             equipment: try c.decodeIfPresent(Equipment.self, forKey: .equipment) ?? .fullGym,

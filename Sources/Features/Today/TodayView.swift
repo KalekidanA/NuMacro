@@ -32,6 +32,9 @@ private struct TodayScreen: View {
     @State private var showingCheckIn = false
     @State private var activeCheckIn: WeeklyCheckIn?
     @State private var tipsAreReady = false
+    /// Set by "Keep the plan" and "Keep going" so the card rests for this event and goal.
+    @AppStorage("eventPlanKeptKey") private var eventPlanKeptKey = ""
+    @AppStorage("eventEndHandledKey") private var eventEndHandledKey = ""
 
     init(model: AppModel, onStartWorkout: @escaping () -> Void, onLogFood: @escaping () -> Void) {
         self.model = model
@@ -86,10 +89,17 @@ private struct TodayScreen: View {
 
     private var sheetContent: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-            if let reached = viewModel.goalReached {
+            if viewModel.showsEventCountdown, let plan = viewModel.eventPlan {
+                eventCountdownRow(plan)
+            }
+            if viewModel.showsEventEnd && eventEndHandledKey != viewModel.eventCardKey {
+                eventEndCard
+            } else if let reached = viewModel.goalReached {
                 GoalReachedCard(viewModel: viewModel, reached: reached) {
                     showingGoalEditor = true
                 }
+            } else if let plan = viewModel.needsMoreTimePlan, eventPlanKeptKey != viewModel.eventCardKey {
+                eventReachableCard(plan)
             }
             primaryArea
             if let checkIn = model.weeklyCheckIn() {
@@ -128,7 +138,7 @@ private struct TodayScreen: View {
                 } else if viewModel.showsStartWorkout {
                     PrimaryButton("Start workout", systemImage: "play.fill", action: onStartWorkout)
                 }
-            } else if viewModel.goalReached != nil {
+            } else if viewModel.showsGoalStyleCard {
                 weighInRow("Today's weigh-in", systemImage: "scalemass", tint: Theme.textSecondary, action: "Log weight")
             } else {
                 PrimaryButton("Log weight", systemImage: "scalemass", action: openLogSheet)
@@ -139,6 +149,133 @@ private struct TodayScreen: View {
                 logFoodRow
             }
         }
+    }
+
+    // MARK: Event
+
+    /// A calm countdown under the hero. No red, no pressure.
+    private func eventCountdownRow(_ plan: EventPlan) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Image(systemName: "calendar")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.accentText)
+                .accessibilityHidden(true)
+            Text(verbatim: viewModel.eventCountdownText(plan))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .frame(minHeight: 48)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Quiet card when the goal weight needs more time than the event date allows.
+    private func eventReachableCard(_ plan: EventPlan) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel(LocalizedStringKey(EventText.sectionLabel))
+            Text(verbatim: viewModel.eventReachableText(plan))
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: EventText.choicesNote)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack { eventChoiceButtons }
+                VStack(alignment: .leading, spacing: 0) { eventChoiceButtons }
+            }
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                .fill(Theme.surface)
+                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder private var eventChoiceButtons: some View {
+        quietEventButton(EventText.moveDate) { showingGoalEditor = true }
+        Spacer(minLength: Theme.Spacing.s)
+        quietEventButton(EventText.changeGoalWeight) { showingGoalEditor = true }
+        Spacer(minLength: Theme.Spacing.s)
+        quietEventButton(EventText.keepPlan) { eventPlanKeptKey = viewModel.eventCardKey }
+    }
+
+    /// The goal-reached style card after the event day has passed.
+    private var eventEndCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel(LocalizedStringKey(EventText.eventDayLabel))
+            Text(verbatim: viewModel.eventPassedText())
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(viewModel.maintainText)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let message = viewModel.goalErrorMessage {
+                Text(message)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.accentText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            PrimaryButton("Switch to Maintain") {
+                viewModel.switchToMaintain()
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack { eventEndQuietButtons }
+                VStack(alignment: .leading, spacing: 0) { eventEndQuietButtons }
+            }
+        }
+        .padding(Theme.Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                .fill(Theme.surface)
+                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
+                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder private var eventEndQuietButtons: some View {
+        quietEventButton(String(localized: "Set a new goal")) { showingGoalEditor = true }
+        Spacer(minLength: Theme.Spacing.s)
+        quietEventButton(String(localized: "Keep going")) {
+            eventEndHandledKey = viewModel.eventCardKey
+            viewModel.keepGoing()
+        }
+    }
+
+    private func quietEventButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.accentText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// A quiet card for the week's check-in. It never takes the primary slot.
