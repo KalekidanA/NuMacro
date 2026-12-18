@@ -1105,7 +1105,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Steps: open each sheet. For each pose that looks wrong (wrong movement, wrong equipment, odd joint, figure clipping or too small), write one line in `state/feedback.md` with the id and what to change in numbers DeepSeek can apply. Add any rule that would have avoided the mistake to `context/07-exercise-art.md`. Keep this phase short: no rendering.
 - Done when: feedback lines are written (or "sheets 00 to 02 look right" in progress).
 
-#### [ ] P45 [DeepSeek] Apply review notes, then men's poses batch 3
+#### [x] P45 [DeepSeek] Apply review notes, then men's poses batch 3
 - Steps: first fix every unchecked pose note in `state/feedback.md` (check, re-render with `--sex male --skip-done` after touching the pose file, remake those sheets) and tick the notes; then do batch "3" exactly like P42.
 
 #### [ ] P46 [DeepSeek] Men's poses batch 4
