@@ -118,7 +118,7 @@ def make(body, rig, sex, joint):
     # ---- eyes
     for s in ('L', 'R'):
         e = B['eye.' + s]
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0115, location=e.head_local + Vector((0, 0.002, 0)), segments=20, ring_count=10)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0135, location=e.head_local + Vector((0, -0.003, 0)), segments=20, ring_count=10)
         ob = bpy.context.active_object; ob.name = 'eye_' + s
         bpy.ops.object.shade_smooth()
         _bone_parent(ob, rig, 'head')

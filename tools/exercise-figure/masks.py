@@ -62,7 +62,7 @@ def atlas(L):
     f0, f1 = bone('lowerarm01', 0.0), bone('lowerarm02', 1.0)
     fa = (f1 - f0).normalized()
     for d in (LEFT + UP, -LEFT + UP * 0.2, -UP):
-        M.append((None, [(L.hit(f0.lerp(f1, 0.3), L.perp(d, fa)), fa, 0.095, 0.024)], 5))
+        M.append((None, [(L.hit(f0.lerp(f1, 0.3), L.perp(d, fa)), fa, 0.125, 0.026)], 4))
     # ---------- hips and legs
     M.append(('glutes', [P((0.08, 0.0, 0.95), BACK, (0.5, 0, -1), 0.11, 0.08),
                          P((0.115, 0.0, 1.02), BACK * 0.5 + LEFT, (0.3, 0, -1), 0.07, 0.05)], 12))
@@ -81,7 +81,7 @@ def atlas(L):
     M.append(('calves', [(S(0.28, BACK - LEFT * 0.5), sa, 0.115, 0.036)], 12))
     M.append(('calves', [(S(0.25, BACK + LEFT * 0.5), sa, 0.10, 0.033)], 11))
     M.append(('calves', [(S(0.55, LEFT), sa, 0.10, 0.022)], 5))
-    M.append((None, [(S(0.35, FRONT + LEFT * 0.6), sa, 0.12, 0.02)], 5))          # tibialis
+    M.append((None, [(S(0.35, FRONT + LEFT * 0.6), sa, 0.15, 0.024)], 4))          # tibialis
     return M
 
 
@@ -135,7 +135,7 @@ def paint(body, sex, rig=None):
 
     L = Landmarks(body, rig)
     musc = atlas(L)
-    gain = 1.5 if sex == 'male' else 0.78
+    gain = 0.9 if sex == 'male' else 0.47   # P40d: 40% lower than P40b
     disp = np.zeros(n)
     masks = {g: np.zeros(n) for g in GROUPS}
     fibre = np.zeros(n); fcov_r = np.full(n, 9.0)
@@ -149,7 +149,7 @@ def paint(body, sex, rig=None):
                 c = np.array(c) * mir; cn = np.array(cn) * mir; u = np.array(axis, float) * mir
                 u = u - cn * u.dot(cn); u /= np.linalg.norm(u)
                 v = np.cross(cn, u)
-                rn = max(rv, 0.03)
+                rn = max(rv * 1.7, 0.05)
                 d = co - c
                 rp = np.sqrt((d @ u / ru) ** 2 + (d @ v / rv) ** 2 + (d @ cn / rn) ** 2)
                 f = np.clip((nr @ cn - 0.05) / 0.4, 0, 1)
@@ -158,15 +158,16 @@ def paint(body, sex, rig=None):
                 fb = np.where(better, d @ v / 0.003, fb)
                 r = np.minimum(r, rp)
             r2 = np.minimum(r * r, 1)
-            bump = (1 - r2) ** 1.3 * fac
-            groove = np.exp(-((r - 1.0) / 0.06) ** 2) * fac
-            g_gain = gain * (0.25 if (sex == 'female' and g == 'chest') else 1.0)
-            disp += g_gain * (h * 0.001 * bump - 0.0012 * groove)
+            sm = np.clip((1 - r) / 0.5, 0, 1)
+            bump = sm * sm * (3 - 2 * sm) * fac          # flat top, soft fall-off
+            groove = np.exp(-((r - 1.0) / 0.035) ** 2) * fac
+            g_gain = gain * (0.25 if (sex == 'female' and g == 'chest') else 1.0) * (0.55 if g == 'core' else 1.0)
+            disp += g_gain * (h * 0.001 * bump - 0.0007 * groove)
             inside = (r < 0.97) & (fac > 0.3)
             fibre = np.where(inside & (r < fcov_r), fb, fibre)
             fcov_r = np.where(inside & (r < fcov_r), r, fcov_r)
             if g:
-                mk = np.clip((1.0 - r) / 0.1, 0, 1) * (fac > 0.3)
+                mk = np.clip((1.0 - r) / 0.3, 0, 1) * (fac > 0.3)
                 masks[g] = np.maximum(masks[g], mk)
     co += nr * disp[:, None]
     me.vertices.foreach_set('co', co.ravel())
