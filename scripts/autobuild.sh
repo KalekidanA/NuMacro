@@ -41,6 +41,7 @@ next_phase() {
 }
 
 runs=0
+EXTRA=""
 last=""
 tries=0
 
@@ -70,14 +71,18 @@ while [ "$runs" -lt "$MAX" ]; do
       if [ "$NONSTOP" -eq 1 ]; then
         printf -- '- [ ] Milestone check before %s (autopilot did not stop here)\n' "$phase" >> state/phone-tests.md
         git add state/phone-tests.md && git commit -qm "Log phone test point" && git push -q || true
-      elif [ "$GO" -eq 1 ]; then
+      elif [ "$GO" -eq 1 ] || [ "$phase" = "${GO_PHASE:-}" ]; then
         GO=0
+        GO_PHASE="$phase"
+        EXTRA=" Kal has finished the phone test for this STOP point and said go: start this phase now. Phone checks still unticked in state/phone-tests.md are not a reason to stop."
       else
         echo "STOP point: $phase"
         echo "Test the app on your iPhone, write notes in state/feedback.md, then run: ./scripts/autobuild.sh --go"
         exit 0
       fi ;;
   esac
+
+  case "$phase" in *"STOP: phone test first"*) ;; *) EXTRA="" ;; esac
 
   if [ "$phase" = "$last" ]; then tries=$((tries + 1)); else tries=1; last="$phase"; fi
   if [ "$tries" -gt 3 ]; then
@@ -88,7 +93,7 @@ while [ "$runs" -lt "$MAX" ]; do
 
   echo ""
   echo "=== $(date '+%H:%M') running $cmd for: $phase"
-  "${SHELL:-/bin/zsh}" -ic "$cmd -p \"$PROMPT\" --permission-mode acceptEdits --allowedTools \"$TOOLS\"" \
+  "${SHELL:-/bin/zsh}" -ic "$cmd -p \"$PROMPT$EXTRA\" --permission-mode acceptEdits --allowedTools \"$TOOLS\"" \
     || {
       if [ "${waits:-0}" -lt 16 ]; then
         waits=$(( ${waits:-0} + 1 ))

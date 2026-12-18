@@ -7,8 +7,7 @@ Example: `- [ ] Today screen: protein ring label is cut off at large text. Wrap 
 Add "build now" to an idea if you want it done now instead of saved for later.
 
 ## Open
-- P30 is a STOP point (phone test of Milestone 5 first). An unattended run did not start it. After testing, run `caffeinate -i ./scripts/autobuild.sh --go` or `claude`.
-- 2026-12-17 (unattended re-run): P30 skipped again. The Milestone 5 phone checks (P26 to P29) in `state/phone-tests.md` are still unticked.
+- [x] 2026-12-18: Kal tested Milestone 5 on the iPhone (meal plan, recipes, swaps, grocery list, cook ahead, data kept): all worked. Go ahead with P30.
 Nothing blocks P26b to P29.
 
 ## Choices for Kal
