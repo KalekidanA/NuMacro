@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33 and P34 are done, P35 to P37 are explicit [DeepSeek] phases.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33, P34 and P35 are done, P36 and P37 are explicit [DeepSeek] phases.
 
 ## Next
-P35 [DeepSeek] Reminders and 3 / 10 / 30-day nudges. Run `cds`.
+P36 [DeepSeek] Hero photos per screen and CREDITS.md. Run `cds`.
 
 ## Last build
-P34: Kit tests pass (11 new in LearningTests; full suite only the known BrandedTests timing flake). App builds with zero warnings and 225 app tests pass (10 new in LearningAppTests).
+P35: Kit tests pass (11 new in NudgePlanTests; full suite only the known BrandedTests timing flake). App builds with zero warnings and 237 app tests pass (12 new in ReminderTests).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -218,6 +218,12 @@ P34: Kit tests pass (11 new in LearningTests; full suite only the known BrandedT
   - Terms version stays 1.0 because the app has no re-agree flow for a newer bundled version; noted in `state/feedback.md`. `legal/privacy-draft.md` created.
 
 - 2026-12-18 P33: Event goals. `EventPlan.make` in `NuMacroKit/Sources/NuMacroKit/Events/EventPlan.swift` returns nil without an event; `usedKgPerWeek` is the plan's own rate after floors and doctor limits, clamped to the chosen/safe 2.3 pace and never moving away from the goal (a doctor minimum that forces a surplus gives 0). `UserProfile.eventName` is optional and old saves decode. GoalStep has the optional event row (name and date) for every goal, validated in `OnboardingDraft.eventProblem` (14 to 365 days). Today shows the quiet countdown row under the hero, the needs-more-time card (Move the date, Change the goal weight, Keep the plan) and the Event day card after the date passes; "Keep the plan" and "Keep going" are remembered in `UserDefaults` keys `eventPlanKeptKey` and `eventEndHandledKey` per event and goal. ProgressTab.swift and SummaryStep.swift were also edited (not in the file list) to pass the chart event marker and show the quiet reachable-weight card on Summary with a line to go back.
+- 2026-12-18 P35: Reminders and nudges. Choices behind it:
+  - `NudgePlan.dates` moves a nudge off a day with a user reminder to the next day at 10:00, up to 7 days; if a whole week is busy (for example a daily weigh-in reminder), that nudge is skipped so there is still only one notification that day. Past nudges are dropped, not moved. `debugDelayMinutes` in `NudgePlan.swift` is a DEBUG-only constant for testing nudges in 1, 2 and 3 minutes.
+  - Workout reminders fire weekly on a fixed set of weekdays for the plan's training days (`NudgePlan.workoutWeekdays`): 1 day Mon; 2 Mon, Thu; 3 Mon, Wed, Fri; 4 Mon, Tue, Thu, Fri; 5 Mon to Fri; 6 Mon to Sat. They are rescheduled when the app goes to the background, so a changed training day count is picked up.
+  - Reminder switches and times are stored in `UserDefaults` under `reminders`; all off by default. Permission is asked only on the first switch-on; a denied permission keeps the switch off and shows a plain line with Open Settings.
+  - Scene phase: `.active` cancels nudges and saves `lastOpen`; `.background` refreshes the user's reminders and sets the nudges again from now. `AppModel` init takes `scheduler` (default `NotificationReminderScheduler`) for tests, and `deleteAllData` calls `forgetReminders()`. `AppModel.swift` was edited for those stored properties and the delete hook even though it wasn't in the phase's file list.
+
 - 2026-12-18 P34: Learn tab and coach mode. Choices behind it:
   - `lessons.json` lives in `Sources/Resources/` (app bundle) and is loaded once by `LessonCatalogLoader`; `LessonCatalog.problems()` checks order, 150-word limit, 3 options, one answer, kebab ids, banned words and the tokens `{protein}`, `{calories}`, `{weightUnit}`. Kit tests read the file from the repo path like BrandedTests.
   - Progress is one `LearningRecord` row with an encoded `LearningProgress` (`readLessons` dates, `answers` oldest first, weekly card week). Coach mode is `UserDefaults` `coachMode`, default Guided; delete all data removes both.

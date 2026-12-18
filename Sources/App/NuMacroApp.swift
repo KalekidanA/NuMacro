@@ -38,8 +38,18 @@ struct NuMacroApp: App {
             .preferredColorScheme(AppearanceSetting(rawValue: appearance)?.colorScheme)
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active, let model else { return }
-            Task { await model.syncWeights() }
+            guard let model else { return }
+            switch phase {
+            case .active:
+                Task {
+                    await model.syncWeights()
+                    await model.appDidBecomeActive()
+                }
+            case .background:
+                Task { await model.appDidEnterBackground() }
+            default:
+                break
+            }
         }
     }
 }

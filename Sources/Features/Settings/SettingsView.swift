@@ -26,6 +26,7 @@ struct SettingsView: View {
                     unitsSection
                     answersSection
                     coachingSection
+                    remindersSection
                     privacySection
                     aboutSection
                     deleteSection
@@ -333,6 +334,46 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    // MARK: Reminders
+
+    private var remindersSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel(LocalizedStringKey(ReminderText.title))
+            NavigationLink {
+                RemindersView()
+            } label: {
+                HStack(spacing: Theme.Spacing.m) {
+                    Image(systemName: "bell")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                        Text(verbatim: ReminderText.title)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text(verbatim: reminderSummary)
+                            .font(.system(size: 13, weight: .regular))
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: Theme.Spacing.s)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens reminder switches and times."))
+        }
+        .settingsCard()
+    }
+
+    private var reminderSummary: String {
+        let count = ReminderKind.allCases.filter { model.reminderSettings[$0].enabled }.count
+        return ReminderText.rowSummary(enabledCount: count)
     }
 
     // MARK: Privacy

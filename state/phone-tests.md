@@ -155,3 +155,10 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P34: In Settings > Coaching switch to Independent: Eat hides the bars behind "Show today's targets" and the hero says "Your log for today." Tap it and the bars appear. Switch back to Guided: exact targets show again.
 - [ ] P34: Delete all data: coach mode returns to Guided and Learn shows "0 of 12 lessons read", and the weekly lesson card shows again.
 - [ ] P34: On Today, the weekly lesson card shows once. Close and reopen the app in the same week: the card is gone and only the Learn row shows. Next week it shows again for the next unread lesson.
+
+- [ ] P35: Settings > Reminders shows switches for Weigh-in, Workout days, Breakfast, Lunch and Dinner, all off with no reminders scheduled. Open Reminders: no permission prompt appears until you switch one on.
+- [ ] P35: Switch on Weigh-in and allow notifications. Set its time 2 minutes ahead and lock the phone: the weigh-in reminder arrives. Switch it off: no further reminders.
+- [ ] P35: Switch on Workout days: the row shows the weekdays of your plan's training days (for example Mon, Wed, Fri for 3 days). Change your training days in Settings > Your answers > Training, put the app in the background and back: the weekday list and scheduled days update.
+- [ ] P35: Turn NuMacro notifications off in iPhone Settings > Notifications, then open Settings > Reminders and switch a reminder on: it stays off and a plain line with "Open Settings" shows; tapping it opens NuMacro's notification settings.
+- [ ] P35: For the nudge test, in `NuMacroKit/Sources/NuMacroKit/Reminders/NudgePlan.swift` set `debugDelayMinutes` to `[1, 2, 3]`, rebuild in Debug (remember to set it back to `nil` afterwards). With at least one reminder switched on (so notifications are allowed), send the app to the background and lock the phone: three nudges arrive at 1, 2 and 3 minutes, then none more. Set it back to `nil` after the test.
+- [ ] P35: Open the app after a background: the pending nudges are cleared (no further nudges arrive). With Delete all data: all reminders are cancelled and Settings > Reminders shows every switch off.

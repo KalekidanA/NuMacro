@@ -52,6 +52,10 @@ final class AppModel {
             defaults.set(coachMode.rawValue, forKey: Key.coachMode)
         }
     }
+    /// Reminder switches and times. Screens use the calls in `AppModel+Reminders`.
+    var reminderSettings = ReminderSettings()
+    /// The system's notification permission for NuMacro.
+    var reminderPermission: ReminderPermission = .notDetermined
 
     // Food. Screens use the calls in `AppModel+Food`, never these values.
     /// Logged food by day key, oldest first, from `firstLoadedDay` on.
@@ -86,6 +90,7 @@ final class AppModel {
     @ObservationIgnored let scanReader: any DocumentTextReading
     @ObservationIgnored let scanExtractor: any ScanExtracting
     @ObservationIgnored let sharedStore: any SharedFoodStore
+    @ObservationIgnored let scheduler: any ReminderScheduler
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let calendar: Calendar
@@ -100,6 +105,8 @@ final class AppModel {
         static let seenCheckInWeek = "seenCheckInWeek"
         static let sharedFoodsOptIn = "sharedFoodsOptIn"
         static let coachMode = "coachMode"
+        static let reminders = "reminders"
+        static let lastOpen = "lastOpen"
     }
 
     /// Scales also weigh luggage and pets, so values outside this range are not imported.
@@ -114,6 +121,7 @@ final class AppModel {
         scanReader: any DocumentTextReading = DocumentTextReader(),
         scanExtractor: any ScanExtracting = ScanExtractor(),
         sharedStore: any SharedFoodStore = CloudKitFoodStore(),
+        scheduler: any ReminderScheduler = NotificationReminderScheduler(),
         defaults: UserDefaults = .standard,
         calendar: Calendar = .current,
         now: Date = .now
@@ -125,10 +133,12 @@ final class AppModel {
         self.scanReader = scanReader
         self.scanExtractor = scanExtractor
         self.sharedStore = sharedStore
+        self.scheduler = scheduler
         self.defaults = defaults
         self.calendar = calendar
         sharedFoodsOptIn = defaults.bool(forKey: Key.sharedFoodsOptIn)
         coachMode = CoachMode(rawValue: defaults.string(forKey: Key.coachMode) ?? "") ?? .guided
+        reminderSettings = ReminderSettings.load(from: defaults, key: Key.reminders)
         lessonCatalog = LessonCatalogLoader.load()
         if !health.isAvailable {
             healthStatus = .unavailable
@@ -329,6 +339,7 @@ final class AppModel {
         forgetScans()
         forgetSharedFoods()
         forgetLearning()
+        await forgetReminders()
         try reloadFood()
         setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)
