@@ -539,7 +539,7 @@ Already built earlier: calorie floor and cap (`Targets`), session length (`Progr
 | Body map masks | `musclemap-<sex>-<front or back>-<group>` for the 10 `MuscleGroup` cases (white with alpha, 600 x 1200) |
 If a female image is missing, the app shows the male one; if both are missing, the existing placeholder.
 
-**Body maps.** Relaxed standing pose with arms slightly away from the body, facing the camera (front) and turned 180 degrees (back), long lens, the same light as the exercise images, no clothing (smooth anatomy figure like Kal's examples), hair kept. Masks are rendered with the skin emitting the group mask `m_<group>` and everything else black, then saved as white with that brightness as alpha, so each mask covers only the visible part of the muscle. The app stacks the base, then each coloured mask with `.blendMode(.multiply)` so the shading shows through.
+**Body maps (changed 2026-12-18).** Kal: the rendered 3D maps look nothing like real muscles. They are now drawn as original vector anatomy drawings (SVG, see P41b) with every muscle its own shape, in the clean illustrated style of a premium fitness app: light grey muscles with soft shading and fine fibre lines, thin white lines between muscles, faceless head with hair. Anatomy must be correct (real muscle shapes, sizes and positions); never trace or copy any existing app's or library's drawing. The asset names and the app side below stay the same. Old 3D method, kept only for reference: relaxed standing pose with arms slightly away from the body, facing the camera (front) and turned 180 degrees (back), long lens, the same light as the exercise images, no clothing (smooth anatomy figure like Kal's examples), hair kept. Masks are rendered with the skin emitting the group mask `m_<group>` and everything else black, then saved as white with that brightness as alpha, so each mask covers only the visible part of the muscle. The app stacks the base, then each coloured mask with `.blendMode(.multiply)` so the shading shows through.
 
 **Weekly muscle summary (Kit, `Training/WeeklyMuscleSummary.swift`).**
 - Week = Monday to Sunday in the user's calendar, containing `today`. Only finished workouts count.
@@ -1068,6 +1068,20 @@ Kal (2026-12-18): the figure looks good but must look much closer to a real pers
 - Steps: build 2.15 "Body maps". `fig.sh maps --sex male|female|both` runs `bodymap.py`: for each sex and view, pose the figure standing (root at `stand`, arms about 20 degrees out from the body, palms facing forward slightly), hide every object whose name starts with `cloth_`, render the base at 600 x 1200 with the exercise lighting (no highlights), then for each of the 10 groups render a mask: replace the skin material with an Emission shader whose strength comes from the attribute `m_<group>`, give hair, eyes and everything else a black Emission, 8 samples, then save as white RGB with the red channel as alpha. Output to `build/maps/musclemap-<sex>-<view>[-<group>].png`. Run it for `male` only. Make `review/bodymaps.jpg`: for each view the base, and the base with all 10 masks tinted in 10 different colours on top (multiply), side by side.
 - Done when: the 22 male PNGs exist (2 views x 11), each mask is non-empty on the view where that muscle is visible (chest, core, quads, biceps on front; back, glutes, hamstrings, triceps on back; shoulders and calves on both), and the sheet is committed.
 
+#### [ ] P41b [Claude] Men's body maps as anatomy drawings
+Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Replace them with drawn maps that match a real anatomy chart in muscle shapes, sizes and types. This is a drawing job, so it is a Claude phase; draw the left half and mirror it to save tokens.
+- Files: `tools/exercise-figure/bodymap/male-front.svg`, `male-back.svg` (new), `tools/exercise-figure/bodymap/render.py` (new), `tools/exercise-figure/fig.sh` (`maps` runs `render.py`), `tools/exercise-figure/review/bodymaps.jpg`, `context/07-exercise-art.md` (short section on the SVG rules).
+- Drawing rules:
+  - viewBox 0 0 600 1200, figure about 1100 high, centred. Standing straight facing the viewer (front) or away (back), arms hanging slightly away from the body, palms forward, feet a little apart, athletic and lean, well-built proportions (8 heads tall, shoulders about 2 head widths, narrow waist).
+  - One `<path>` per muscle, `id="<group>--<muscle>"` (for example `chest--pectoralis-major-L`), `class` = one of the 10 app groups or `none`. A silhouette path under them for skin between muscles. Faceless head with short hair drawn as dark grey texture. Hands with fingers, feet with toes.
+  - Style: muscle fill light grey with a soft radial gradient (lighter in the middle) for roundness, fine fibre lines inside each muscle following its real fibre direction (a hatch pattern clipped to the muscle, thin, low contrast), thin white lines between muscles, a soft grey outline around the body. No colours in the source.
+  - Front muscles: sternocleidomastoid, upper trapezius, deltoid (front and side), pectoralis major (clavicular and sternal parts), serratus anterior, biceps, brachialis, brachioradialis, forearm flexors, rectus abdominis (8 blocks with the centre line), external obliques, tensor fasciae latae, sartorius, rectus femoris, vastus lateralis, vastus medialis, adductors, gracilis, tibialis anterior, gastrocnemius (inner edge), soleus, peroneus. Patella and the shins' bony line shown as skin.
+  - Back muscles: trapezius (upper, middle, lower), rear deltoid, infraspinatus, teres major, rhomboids edge, latissimus dorsi, erector spinae, triceps (long and lateral heads), forearm extensors, gluteus medius, gluteus maximus, biceps femoris, semitendinosus, semimembranosus, adductor magnus, gastrocnemius (both heads), soleus, Achilles tendon.
+  - Groups: chest = pectoralis; shoulders = deltoids; back = trapezius, rhomboids, infraspinatus, teres, latissimus, erectors; biceps = biceps, brachialis; triceps = triceps; core = rectus abdominis, obliques, serratus; glutes = gluteus maximus and medius; quads = rectus femoris, vastus lateralis and medialis; hamstrings = biceps femoris, semitendinosus, semimembranosus; calves = gastrocnemius, soleus. Everything else `none` (never coloured).
+- `render.py` (run by `fig.sh maps`): with `rsvg-convert` (`brew install librsvg`), render each SVG to `build/maps/musclemap-<sex>-<view>.png` (600 x 1200, transparent outside the body), and for each of the 10 groups a mask `musclemap-<sex>-<view>-<group>.png`: a copy of the SVG where only that group's paths are white and everything else is transparent. Masks may be empty for a view (for example hamstrings on the front); then write no file and list the view in a `maps.json` index the app can read.
+- Review sheet `review/bodymaps.jpg`: front and back plain, and front and back with chest orange `#FF5A1F` plus shoulders and triceps peach `#FFBB95` (multiply), like Kal's reference screen, on white.
+- Done when: the 2 SVGs and their PNGs exist, `review/bodymaps.jpg` is committed. Keep the drawing work within one session; if the back view doesn't fit, leave it as an unticked note in `state/feedback.md` and stop.
+
 #### [ ] P42 [DeepSeek] Men's poses batch 1
 - Files: `tools/exercise-figure/poses/<id>.json` for the ids in `batches.json` key "1", `tools/exercise-figure/review/batch-01.jpg`, `state/feedback.md` (only if blocked).
 - Steps: for each id, read its `name`, `pattern`, `cue` and `equipment` in `exercises.json`, then write the pose file following `context/07-exercise-art.md` and the three example poses. Pick the equipment from the name (barbell, dumbbell, cable, band, machine, bodyweight). Run `fig.sh check --sex male --batch 1` and fix until it prints `0 failed`. Then render (repeat `timeout 540 tools/exercise-figure/fig.sh render --sex male --batch 1 --skip-done` until nothing is left) and `fig.sh sheet --batch 1 --sex male`.
@@ -1100,7 +1114,7 @@ Kal (2026-12-18): the figure looks good but must look much closer to a real pers
 - Same as P42 with batch "8".
 
 #### [ ] P51 [Claude] Final men's art review (STOP: phone test first)
-- Same as P44 for sheets 03 to 08, plus any re-rendered sheets. Kal has looked at the sheets on his phone and written notes in `state/feedback.md`; include them.
+- Same as P44 for sheets 03 to 08, plus any re-rendered sheets and `review/bodymaps.jpg`. Kal has looked at the sheets on his phone and written notes in `state/feedback.md`; include them.
 
 #### [ ] P52 [DeepSeek] Apply art notes and export the men's images to the app
 - Files: pose files named in feedback, `tools/exercise-figure/export.py` (new), `Sources/Resources/ExerciseImages.xcassets/**`, `Tests/ExerciseImageTests.swift`.
@@ -1139,9 +1153,9 @@ Kal (2026-12-18): the figure looks good but must look much closer to a real pers
 #### [ ] P58 [DeepSeek] Women's poses, batches 5 to 8
 - Same as P57 for batches 5 to 8.
 
-#### [ ] P59 [DeepSeek] Women's body maps
-- Steps: `fig.sh maps --sex female`; add the female rows to `review/bodymaps.jpg`.
-- Done when: the 22 female PNGs exist with the same mask checks as P41, sheet committed.
+#### [ ] P59 [Claude] Women's body maps as anatomy drawings
+- Same as P41b for `female-front.svg` and `female-back.svg`: start from the male drawings and reshape them for a lean, athletic woman (narrower shoulders, smaller waist, wider hips, fuller glutes and thighs, smaller muscle bulk, hair in a bun), same muscle ids and classes. Add the female rows to `review/bodymaps.jpg`.
+- Done when: the 2 SVGs and their PNGs exist and the sheet is committed.
 
 #### [ ] P60 [Claude] Women's art review (STOP: phone test first)
 - Same as P51 for the `-female` sheets and the female body maps. Kal's notes in `state/feedback.md` are included.
