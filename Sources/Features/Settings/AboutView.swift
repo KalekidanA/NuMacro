@@ -51,10 +51,10 @@ struct AboutView: View {
                 )
 
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    Text("Food data: USDA FoodData Central.")
+                    Text("Food and branded food data: USDA FoodData Central.")
                         .font(.system(size: 13, weight: .regular))
                         .foregroundStyle(Theme.textSecondary)
-                    Text("Packaged food data: [Open Food Facts](https://openfoodfacts.org), under the Open Database License.")
+                    Text("Packaged food data: [Open Food Facts](https://openfoodfacts.org), under the Open Database License (ODbL).")
                         .font(.system(size: 13, weight: .regular))
                         .foregroundStyle(Theme.textSecondary)
                         .tint(Theme.accentText)

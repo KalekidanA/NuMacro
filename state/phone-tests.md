@@ -132,3 +132,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P30d: Settings > Your answers > About you has a quiet "Import from a report" row that opens the same add scan screen.
 - [ ] P30d: With camera access off for NuMacro (or in the simulator), "Scan with camera" is hidden on Add scan. On the iPhone with camera access on, Scan with camera opens the document camera and reads the pages.
 - [ ] P31: In Settings > Your answers > Limits, set a sodium limit (for example 1,500 mg). Open Eat > Plan and a recipe: if the day's plan is over the limit, the recipe sheet shows "Higher in sodium than your limit." Open a food in Add food whose portion is over 40% of the limit: a quiet line "Uses about X% of your sodium limit" shows under the macros; a low-sodium food shows no line.
+- [ ] P31e: On Add food, search "cheerios" and "chobani": branded results show with the USDA source under the brand.
+- [ ] P31e: Scan a boxed product in Airplane Mode: it is found right away from the branded list (or the saved food if scanned before).
+- [ ] P31e: Search "chicken breast": the bundled food comes first.
+- [ ] P31e: Open Settings > General > iPhone Storage on the iPhone and write down the NuMacro app size.

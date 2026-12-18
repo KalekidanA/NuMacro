@@ -245,7 +245,8 @@ struct FoodModelTests {
         #expect(model.foodsAreReady)
         let bundled = model.searchFoods("egg")
         #expect(bundled.first?.isCommon == true)
-        #expect(bundled.count == 50)
+        #expect(bundled.filter { $0.id.hasPrefix("usda:") }.count == 30)
+        #expect(bundled.count <= 50)
 
         // A favorite bundled food isn't listed twice.
         try model.setFavorite(try #require(bundled.first), true)

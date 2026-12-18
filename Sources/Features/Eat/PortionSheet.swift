@@ -140,6 +140,10 @@ struct PortionSheet: View {
                             .font(.system(size: 14, weight: .regular))
                             .foregroundStyle(Theme.textSecondary)
                     }
+                    Text(verbatim: FoodText.sourceDetail(food.displaySource))
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Theme.Spacing.s)
                 Button(action: toggleFavorite) {

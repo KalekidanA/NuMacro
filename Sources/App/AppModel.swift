@@ -47,8 +47,10 @@ final class AppModel {
     var savedFoods: [SavedFood] = []
     /// nil until the bundled foods are loaded.
     var bundledSearch: FoodSearch?
+    /// nil until the branded foods are loaded.
+    var brandedSearch: BrandedSearch?
     @ObservationIgnored var ownFoodSearch = FoodSearch(foods: [])
-    @ObservationIgnored var foodLoading: Task<FoodSearch, Never>?
+    @ObservationIgnored var foodLoading: Task<FoodLoad, Never>?
     @ObservationIgnored var firstLoadedDay = 0
     /// The day each deleted entry was on, for undo.
     @ObservationIgnored var deletedEntryDays: [UUID: Int] = [:]

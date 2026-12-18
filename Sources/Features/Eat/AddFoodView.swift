@@ -435,12 +435,10 @@ private struct AddFoodScreen: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Theme.textPrimary)
                             .multilineTextAlignment(.leading)
-                        if let brand = food.brand, !brand.isEmpty {
-                            Text(verbatim: brand)
-                                .font(.system(size: 13, weight: .regular))
-                                .foregroundStyle(Theme.textSecondary)
-                                .lineLimit(1)
-                        }
+                        Text(verbatim: FoodText.brandAndSource(brand: food.brand, source: food.displaySource))
+                            .font(.system(size: 13, weight: .regular))
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
                         Text(verbatim: FoodText.amountText(amount))
                             .font(.system(size: 13, weight: .regular))
                             .foregroundStyle(Theme.textSecondary)

@@ -14,48 +14,84 @@ struct RecentFood: Equatable, Sendable, Identifiable {
     var id: String { food.id }
 }
 
+/// What `loadFoods` reads off the main thread: the bundled search and the branded row index.
+struct FoodLoad: Sendable {
+    let bundled: FoodSearch
+    let branded: BrandedSearch
+}
+
 extension AppModel {
     /// Days of food kept in memory and used for recents, counting today.
     private static let recentDays = 60
 
     // MARK: Finding foods
 
-    var foodsAreReady: Bool { bundledSearch != nil }
+    var foodsAreReady: Bool { bundledSearch != nil && brandedSearch != nil }
 
-    /// Loads the bundled foods off the main thread. Safe to call often.
+    /// Loads the bundled and branded foods off the main thread. Safe to call often.
     func loadFoods() async {
-        guard bundledSearch == nil else { return }
+        guard bundledSearch == nil || brandedSearch == nil else { return }
+        let needsBranded = brandedSearch == nil
         let task = foodLoading ?? Task.detached(priority: .userInitiated) {
+            let bundled: FoodSearch
             do {
-                return FoodSearch(foods: try FoodCatalog.load())
+                bundled = FoodSearch(foods: try FoodCatalog.load())
             } catch {
                 // Own foods and quick add still work without the bundled file.
                 foodLogger.fault("Could not load foods: \(error.localizedDescription)")
-                return FoodSearch(foods: [])
+                bundled = FoodSearch(foods: [])
             }
+            let branded: BrandedSearch
+            if needsBranded {
+                do {
+                    branded = BrandedSearch(rows: try BrandedCatalog.load())
+                } catch {
+                    // Bundled and own foods still work without the branded file.
+                    foodLogger.fault("Could not load branded foods: \(error.localizedDescription)")
+                    branded = BrandedSearch(rows: [])
+                }
+            } else {
+                branded = BrandedSearch(rows: [])
+            }
+            return FoodLoad(bundled: bundled, branded: branded)
         }
         foodLoading = task
-        let search = await task.value
-        if bundledSearch == nil { bundledSearch = search }
+        let loaded = await task.value
+        if bundledSearch == nil { bundledSearch = loaded.bundled }
+        if brandedSearch == nil { brandedSearch = loaded.branded }
         foodLoading = nil
     }
 
-    /// Up to 50 foods. The user's own scanned and custom foods come first, then the bundled ones.
+    /// Up to 50 foods in the 2.11 order: the user's own first, then bundled up to 30, then branded up to 15.
     func searchFoods(_ query: String) -> [Food] {
         let limit = 50
         let own = ownFoodSearch.results(for: query, limit: limit)
-        let bundled = bundledSearch?.results(for: query, limit: limit - own.count) ?? []
-        return own + bundled
+        var remaining = limit - own.count
+        let bundledLimit = min(remaining, 30)
+        let bundled = bundledLimit > 0 ? (bundledSearch?.results(for: query, limit: bundledLimit) ?? []) : []
+        remaining -= bundled.count
+        let brandedLimit = min(remaining, 15)
+        var branded: [Food] = []
+        if brandedLimit > 0, let brandedSearch {
+            let known = Set(own.map(\.id)).union(bundled.map(\.id))
+            branded = brandedSearch.results(for: query, limit: brandedLimit).filter { !known.contains($0.id) }
+        }
+        return own + bundled + branded
     }
 
     // MARK: Barcodes
 
-    /// A saved food answers from the phone. Otherwise asks Open Food Facts once and saves a found food.
+    /// A saved food answers from the phone, then the branded file offline, then Open Food Facts once.
+    /// A branded food isn't saved until the user logs it, when it is saved like a scanned food.
     func food(barcode: String) async throws -> BarcodeResult {
         guard let code = Barcode.normalized(barcode) else { return .notFound }
         let foodID = "barcode:\(code)"
         if let saved = savedFoods.first(where: { $0.food.id == foodID }) {
             return .found(saved.food)
+        }
+        await loadFoods()
+        if let branded = brandedSearch?.food(barcode: code) {
+            return .found(branded)
         }
         let data = try await lookup.product(code: code)
         let result = try OpenFoodFactsParser.parse(data, code: code)
@@ -124,6 +160,11 @@ extension AppModel {
 
     /// `date` is when it was eaten: now, or a time on the past day being filled in.
     func logFood(_ food: Food, amount: FoodAmount, meal: Meal, on date: Date = .now, now: Date = .now) throws {
+        // A branded food found in the bundled file is saved once the user logs it, like a scanned food.
+        if Self.isBranded(food), dayTarget(on: date, now: now) != nil,
+           !savedFoods.contains(where: { $0.food.id == food.id }) {
+            try saveFood(food)
+        }
         try addEntry(
             name: food.name, food: food, amount: amount, nutrients: food.nutrients(for: amount),
             meal: meal, on: date, now: now
@@ -353,4 +394,9 @@ extension AppModel {
     }
 
     private static func isBundled(_ food: Food) -> Bool { food.id.hasPrefix("usda:") }
+
+    /// A food from the bundled branded file, not one the user scanned or a saved older barcode food.
+    private static func isBranded(_ food: Food) -> Bool {
+        food.id.hasPrefix("barcode:") && food.displaySource == .verified
+    }
 }

@@ -66,6 +66,49 @@ enum FoodText {
         return eaten / Double(target)
     }
 
+    // MARK: Sources
+
+    /// The short source word on a food row, next to the brand. Rules are in plan 2.11.
+    static func sourceLabel(_ source: FoodSource) -> String {
+        switch source {
+        case .verified:
+            String(localized: "USDA")
+        case .community(let confirmations):
+            if confirmations <= 1 {
+                String(localized: "Open Food Facts")
+            } else {
+                String(localized: "Community, \(confirmations) people confirmed")
+            }
+        case .yours:
+            String(localized: "Yours")
+        }
+    }
+
+    /// The brand and source on the second line of a food row: "Chobani · USDA", or just the source.
+    static func brandAndSource(brand: String?, source: FoodSource) -> String {
+        let label = sourceLabel(source)
+        if let brand, !brand.isEmpty {
+            return "\(brand) · \(label)"
+        }
+        return label
+    }
+
+    /// The plain source line on the portion sheet.
+    static func sourceDetail(_ source: FoodSource) -> String {
+        switch source {
+        case .verified:
+            String(localized: "From the USDA FoodData Central database")
+        case .community(let confirmations):
+            if confirmations <= 1 {
+                String(localized: "From Open Food Facts, written by its users. Check the label")
+            } else {
+                String(localized: "Added by NuMacro users, \(confirmations) confirmed. Check the label")
+            }
+        case .yours:
+            String(localized: "Your food")
+        }
+    }
+
     /// "Today", "Yesterday" or a short date like "Mon, Dec 15".
     static func dayLabel(for day: Date, today: Date, calendar: Calendar) -> String {
         if calendar.isDate(day, inSameDayAs: today) {
