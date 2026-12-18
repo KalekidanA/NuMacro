@@ -20,6 +20,9 @@ struct CustomFoodSheet: View {
     @State private var draft: CustomFoodDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
+    @State private var shareChoice: Bool?
+    @State private var pendingFood: Food?
+    @State private var showingOptInQuestion = false
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
@@ -80,6 +83,7 @@ struct CustomFoodSheet: View {
                 servingField
                 calorieField
                 macroFields
+                shareSection
                 if let message = errorMessage {
                     Text(verbatim: message)
                         .font(.system(size: 14, weight: .medium))
@@ -100,6 +104,12 @@ struct CustomFoodSheet: View {
         .presentationCornerRadius(Theme.Radius.sheet)
         .onChange(of: draft) { _, _ in
             errorMessage = nil
+        }
+        .alert(LocalizedStringKey(SharedFoodText.optInTitle), isPresented: $showingOptInQuestion) {
+            Button(SharedFoodText.optInTurnOn) { answerOptIn(true) }
+            Button(SharedFoodText.optInNotNow, role: .cancel) { answerOptIn(false) }
+        } message: {
+            Text(verbatim: SharedFoodText.optInMessage)
         }
         .sensoryFeedback(.success, trigger: saveSucceeded)
         .onAppear {
@@ -204,6 +214,36 @@ struct CustomFoodSheet: View {
         }
     }
 
+    @ViewBuilder private var shareSection: some View {
+        if SharedFoodPrompt.hasValidBarcode(id: foodID) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                SectionLabel(LocalizedStringKey(SharedFoodText.shareSection))
+                Toggle(isOn: shareBinding) {
+                    Text(verbatim: SharedFoodText.shareSwitch)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                .tint(Theme.accent)
+                .frame(minHeight: 44)
+                Text(verbatim: model.sharedFoodsOptIn ? SharedFoodText.shareSwitchDetail : SharedFoodText.shareOffDetail)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Theme.Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(cardBackground)
+        }
+    }
+
+    /// On by default only when shared foods are on.
+    private var shareBinding: Binding<Bool> {
+        Binding(
+            get: { shareChoice ?? model.sharedFoodsOptIn },
+            set: { shareChoice = $0 }
+        )
+    }
+
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
             .fill(Theme.surface)
@@ -251,16 +291,40 @@ struct CustomFoodSheet: View {
                 food.allergens = prefill.allergens
                 food.isLiquid = prefill.isLiquid
             }
-            do {
-                try model.saveFood(food)
-                saveSucceeded = true
-                onSaved(food)
-            } catch {
-                errorMessage = String(localized: "We couldn't save this food. Please try again.")
+            food.source = .yours
+            let prompt = SharedFoodPrompt(defaults: model.defaults)
+            if prompt.needsQuestion(for: food, optIn: model.sharedFoodsOptIn) {
+                pendingFood = food
+                showingOptInQuestion = true
+                return
             }
+            commit(food)
             return
         }
         errorMessage = problem
+    }
+
+    /// Records the one-time opt-in answer, then finishes the save that was waiting on it.
+    private func answerOptIn(_ turnOn: Bool) {
+        SharedFoodPrompt(defaults: model.defaults).markAsked()
+        if turnOn { model.sharedFoodsOptIn = true }
+        guard let food = pendingFood else { return }
+        pendingFood = nil
+        commit(food)
+    }
+
+    private func commit(_ food: Food) {
+        do {
+            try model.saveFood(food)
+            saveSucceeded = true
+            let wantsShare = shareChoice ?? model.sharedFoodsOptIn
+            if model.sharedFoodsOptIn, wantsShare, SharedFood(food: food) != nil {
+                Task { await model.shareFood(food) }
+            }
+            onSaved(food)
+        } catch {
+            errorMessage = String(localized: "We couldn't save this food. Please try again.")
+        }
     }
 }
 

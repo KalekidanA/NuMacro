@@ -15,16 +15,23 @@ struct PortionSheet: View {
     let food: Food
     let day: Date
     let editing: FoodEntry?
+    let sourceDetailOverride: String?
+    let onSaved: (() -> Void)?
     @State private var meal: Meal
     @State private var draft: PortionDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
     @FocusState private var quantityFocused: Bool
 
-    init(food: Food, day: Date, meal: Meal, initialAmount: FoodAmount? = nil, editing: FoodEntry? = nil) {
+    init(
+        food: Food, day: Date, meal: Meal, initialAmount: FoodAmount? = nil, editing: FoodEntry? = nil,
+        sourceDetailOverride: String? = nil, onSaved: (() -> Void)? = nil
+    ) {
         self.food = food
         self.day = day
         self.editing = editing
+        self.sourceDetailOverride = sourceDetailOverride
+        self.onSaved = onSaved
         _meal = State(initialValue: editing?.meal ?? meal)
         _draft = State(initialValue: PortionDraft(food: food, amount: editing?.amount ?? initialAmount))
     }
@@ -140,7 +147,7 @@ struct PortionSheet: View {
                             .font(.system(size: 14, weight: .regular))
                             .foregroundStyle(Theme.textSecondary)
                     }
-                    Text(verbatim: FoodText.sourceDetail(food.displaySource))
+                    Text(verbatim: sourceDetailOverride ?? SharedFoodText.portionSourceDetail(for: food))
                         .font(.system(size: 13, weight: .regular))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -300,6 +307,7 @@ struct PortionSheet: View {
                 }
                 saveSucceeded = true
                 dismiss()
+                onSaved?()
             } catch {
                 errorMessage = String(localized: "We couldn't save this food. Please try again.")
             }

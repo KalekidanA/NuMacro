@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e and P31f done. P13c, P14, P19 to P20, P22 to P29, P30d, P31 and P31e wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. P31g (shared food screens) is next.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done; Milestone 7 planning (P32) is next after the phone test.
 
 ## Next
-P31g [DeepSeek] Screens for shared foods (2.11). Run `cds`.
+P32 [Claude] Plan Milestone 7 (STOP: phone test first). Run `claude` after Kal tests Milestone 6 and 6b on the iPhone.
 
 ## Last build
-P31f: App builds with zero warnings and 202 app tests pass (9 new in SharedFoodTests). Kit: 8 new SharedFoodTests pass; full suite passes except the known BrandedTests load/index timing flake under the parallel suite (passes alone in 1.18 s).
+P31g: App builds with zero warnings and 207 app tests pass (5 new in SharedFoodTextTests). Kit: full suite passes except the known BrandedTests load/index timing flake under the parallel suite.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -204,6 +204,11 @@ P31f: App builds with zero warnings and 202 app tests pass (9 new in SharedFoodT
 - 2026-12-18 P31d: `FoodSource` (`verified`, `community(confirmations:)`, `yours`), `Food.source` (nil in old saves, read via `displaySource`: `usda:` = verified, old `barcode:` = Open Food Facts, else yours), Open Food Facts parser sets community 1. `BrandedCatalog` reads `branded.json` with a small byte parser and skips rows failing rule 3. `BrandedSearch` builds a stem index once (same word rules as `FoodSearch.words`, prefix only on the last query word), answers barcodes with or without leading zeros offline, and returns `Food` only for the limited results. ASCII tokenizer keeps debug load + index under the 1.5 s target.
 - 2026-12-18 P31b: More foods design (2.11). The USDA Branded CSV (440 MB) has 1.98M rows but only 432k barcodes (old versions repeat). Keep the newest row per barcode, US, 2021 or later, deduped by brand and name: at most 100k foods and 12 MB, as compact arrays in `branded.json`, searched through a separate index that builds `Food` only for results. Sources: Verified (USDA, branded), Community (Open Food Facts, shared foods), Yours. Shared foods use public CloudKit with votes as new records (public databases can't edit others' records), hidden at 3 report votes. Phases renumbered: P31c file, P31d Kit search, P31e app, P31f CloudKit, P31g screens.
 
+- 2026-12-18 P31g: Shared food screens. Choices behind it:
+  - `SharedFoodText` holds the community words and `SharedFoodPrompt` holds the one-time opt-in rules (question asked once on the first saved food with a valid barcode while shared foods are off; saved under `sharedFoodsOptInAsked`).
+  - `SharedFoodSheet` opens for a community food from a scan (unsaved `.community` food; Open Food Facts foods are saved at lookup and still open PortionSheet). It has Log, "This matches the label", Fix numbers (opens CustomFoodSheet prefilled, saved as Yours) and Report with the three reasons.
+  - `CustomFoodSheet` shows the share switch for a food with a valid barcode, on by default only when the opt-in is on, asks the opt-in question once on save, and shares after saving without blocking.
+  - `PrivacyView` opens from a new Privacy row in Settings (SettingsView edited even though not in the phase file list). PortionSheet shows the community source line with counts ("1 person confirmed" / "N people confirmed") through `SharedFoodText.portionSourceDetail`, except a single confirmation which stays Open Food Facts.
 - 2026-12-18 P31f: Shared foods Kit and app layer. Choices behind it:
   - `SharedFood` encodes exactly the 18 listed fields (nil optionals omitted); contentHash is the first 16 hex of SHA-256 over `barcode|kcal|protein|carbs|fat|fiber|sugar|satFat|sodium` at 1 decimal (nil is `-`), using a small Swift SHA-256 so the Kit stays Foundation only. Record names pad EAN-8 barcodes to 13 digits.
   - `SharedFoodVotes.resolve` adds the record's stored counts to the vote records; a version is hidden when the record is hidden or it has 3+ report votes. `best(of:)` picks the visible version with the most confirmations, then newest, then smallest record name.

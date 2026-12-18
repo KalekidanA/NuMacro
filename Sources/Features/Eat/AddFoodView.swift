@@ -36,6 +36,7 @@ private struct AddFoodScreen: View {
 
     private enum AddFoodSheet: Identifiable {
         case portion(Food, FoodAmount?)
+        case communityFood(Food)
         case quickAdd
         case describe
         case customFood(prefill: FoodDraft?, foodID: String?, notice: String?)
@@ -43,6 +44,7 @@ private struct AddFoodScreen: View {
         var id: String {
             switch self {
             case .portion(let food, _): "portion-\(food.id)"
+            case .communityFood(let food): "communityFood-\(food.id)"
             case .quickAdd: "quickAdd"
             case .describe: "describe"
             case .customFood(_, let foodID, _): "customFood-\(foodID ?? "new")"
@@ -543,7 +545,11 @@ private struct AddFoodScreen: View {
                 switch result {
                 case .found(let food):
                     lookupState = nil
-                    sheet = .portion(food, nil)
+                    if isCommunityFood(food) {
+                        sheet = .communityFood(food)
+                    } else {
+                        sheet = .portion(food, nil)
+                    }
                 case .incomplete(let draft):
                     lookupState = nil
                     sheet = .customFood(
@@ -560,10 +566,19 @@ private struct AddFoodScreen: View {
         }
     }
 
+    /// A shared food isn't saved at lookup, while an Open Food Facts food is saved right away.
+    private func isCommunityFood(_ food: Food) -> Bool {
+        guard case .community = food.displaySource else { return false }
+        return !model.savedFoods.contains { $0.food.id == food.id }
+    }
+
     @ViewBuilder private func sheetContent(_ item: AddFoodSheet) -> some View {
         switch item {
         case .portion(let food, let amount):
             PortionSheet(food: food, day: day, meal: viewModel.meal, initialAmount: amount)
+                .environment(model)
+        case .communityFood(let food):
+            SharedFoodSheet(food: food, day: day, meal: viewModel.meal)
                 .environment(model)
         case .quickAdd:
             QuickAddSheet(day: day, meal: viewModel.meal)

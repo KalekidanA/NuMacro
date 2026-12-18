@@ -25,6 +25,7 @@ struct SettingsView: View {
                     appearanceSection
                     unitsSection
                     answersSection
+                    privacySection
                     aboutSection
                     deleteSection
                 }
@@ -268,6 +269,35 @@ struct SettingsView: View {
             parts.append(count == 1 ? String(localized: "1 liked food") : String(localized: "\(count) liked foods"))
         }
         return parts.isEmpty ? String(localized: "No diet, allergies or liked foods") : parts.joined(separator: ", ")
+    }
+
+    // MARK: Privacy
+
+    private var privacySection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel("Privacy")
+            NavigationLink {
+                PrivacyView()
+            } label: {
+                HStack(spacing: Theme.Spacing.m) {
+                    Image(systemName: "hand.raised")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                    Text("Shared foods")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    Spacer(minLength: Theme.Spacing.s)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens shared foods and what is sent."))
+        }
+        .settingsCard()
     }
 
     // MARK: About
