@@ -919,7 +919,7 @@ Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.m
 
 - [x] P31b [Claude] Planning done. Design is in 2.11, phases below. Phase numbers P31d and P31e changed: shared foods are now P31f and P31g.
 
-#### [ ] P31c [DeepSeek] Branded foods file and build script
+#### [x] P31c [DeepSeek] Branded foods file and build script
 - Files: `scripts/foods/build_branded.py`, `NuMacroKit/Sources/NuMacroKit/Resources/branded.json`, `scripts/foods/README.md` (3 lines on how to run it).
 - Steps: write the script as in 2.11 "Branded file rules". Download is already a manual step: `mkdir /tmp/fdc_branded2 && cd /tmp/fdc_branded2 && curl -O https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2024-10-31.zip && unzip -q *.zip -x '*food_update_log_entry.csv' '*food_attribute.csv'`, then run `python3 -I scripts/foods/build_branded.py /tmp/fdc_branded2/FoodData_Central_branded_food_csv_2024-10-31 NuMacroKit/Sources/NuMacroKit/Resources/branded.json` from the repo root. If a download is not possible, write the problem to `state/feedback.md` and stop. Do not put the zip or CSVs in the repo.
 - Done when: running it twice gives byte-identical files; the file is at most 12 MB and has at most 100,000 rows; every row has 14 items; no kcal over 900; the script prints the counts after each rule. Commit the file only if it is at most 12 MB. Run `cd NuMacroKit && swift build` to make sure the resource still bundles.
