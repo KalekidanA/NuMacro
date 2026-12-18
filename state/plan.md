@@ -857,7 +857,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests (with fakes): saving a scan with 18 % sets `bodyFatPercent` 18 and `.bodyScan`, and targets use Katch-McArdle (calories differ from before); an older scan saved later doesn't change the profile; a future-dated scan doesn't; the plan's `startDate` doesn't change; weight is logged only when asked; deleting the newest scan goes back to the older one; deleting the only scan keeps the number and sets `.selfEstimate`; the model throwing still gives a draft from the parser; delete all data removes scans; reading with no text gives an empty draft.
 - Done when: tests pass, build has zero warnings. No phone test yet.
 
-#### [ ] P30d [DeepSeek] Import screens
+#### [x] P30d [DeepSeek] Import screens
 - Files: `Sources/Features/Scans/ScanListView.swift`, `AddScanView.swift`, `ConfirmScanView.swift`, `ScanText.swift`, `DocumentCameraView.swift`, `Sources/Features/Progress/ProgressTab.swift` (Body scans card), `Sources/Features/Settings/EditAnswersView.swift` (quiet row), `Tests/ScanTextTests.swift`.
 - Steps: build the screens as in 2.12 "Screens" and "Progress card", using the design system and `context/04-design.md`. `ConfirmScanView` has one editable row per field in the user's units, "From your report" or "Worked out", the flags line when numbers don't add up, the "Also log this weight" toggle (off), and "Save scan" off until valid. Camera permission denied or no document camera: hide that row. No model: still works by typing.
 - Tests: `ScanText` words for each flag; weight rows show lb for imperial users; no em-dash, "error", "invalid", "failed" in any text.

@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b and P30c done. P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c and P30d done. P13c, P14, P19 to P20, P22 to P29 and P30d wait for Kal's phone test.
 
 ## Next
-P30d [DeepSeek] Import screens: run `cds`.
+P31 [DeepSeek] Doctor limits: audit, sodium in the meal plan: run `cds`.
 
 ## Last build
-P30c: app builds with zero warnings, 177 app tests pass (15 new in ScanModelTests) and 259 Kit tests pass.
+P30d: app builds with zero warnings, 183 app tests pass (6 new in ScanTextTests) and 259 Kit tests pass.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -186,6 +186,13 @@ P30c: app builds with zero warnings, 177 app tests pass (15 new in ScanModelTest
   - A scan with only lean mass and weight gives body fat as (weight - lean) / weight when in 3 to 60 %.
   - `DocumentTextReader` uses `VNRecognizeTextRequest` (accurate, language correction on) for photos and PDF pages with under 40 characters of text, capped at 20 pages and 20,000 characters. `readScan` never throws: unreadable text gives an empty draft and a model failure keeps the parser's draft.
   - `saveScan` takes `logWeight:` (internal name `alsoLogsWeight` to avoid shadowing `logWeight(kg:date:)`) and is async because logging a weight is; `deleteScan` is sync.
+
+- 2026-12-18 P30d: Import screens in `Sources/Features/Scans/` (`ScanListView`, `AddScanView`, `ConfirmScanView`, `ScanText`, `DocumentCameraView`), Body scans card on Progress, and the quiet "Import from a report" row in Settings > Your answers > About you. Choices behind it:
+  - `ConfirmScanView` keeps typed text separate from validation, so an out-of-range number isn't erased while typing. Each edit replaces the report source label; clearing a field drops its "Couldn't read this" flag.
+  - Clearing a worked-out body fat leaves it empty instead of working it out again.
+  - Save is off while numbers don't add up, and needs body fat, lean mass or weight in range. A report date later today (noon from the parser) saves as now, so it is never in the future.
+  - The camera row is hidden when there's no document camera or camera access is denied. Photos and PDFs share the reading spinner and open the same confirm screen; no text opens it empty with "Type the numbers from your report".
+  - Progress shows the newest scan's body fat, lean mass, fat mass and date, a small body fat line with 2+ scans, and quiet "Add scan" and "All scans" rows. No judgement words.
 
 - 2026-12-18 P30: Document import design (plan 2.12). Body composition reports only (no lab values). Model copies text, the Kit parses and validates, so numbers can't be invented. Nothing saves without the confirm screen. A scan with body fat sets `bodyFatSource = .bodyScan` (no plan restart); scan BMR and weight are not used unless the user asks to log weight. Doctor limits are mostly wired already; P31 is now sodium in the meal plan plus tests (2.13).
 

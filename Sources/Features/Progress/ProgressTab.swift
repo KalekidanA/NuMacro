@@ -6,6 +6,7 @@
 // 4. Removed: stat grids, weigh-in history lists and milestones until those features exist.
 // 5. Feedback: weigh-ins and finished workouts show right after they are saved, and legend values follow the last week.
 //    One lift shows at a time, with a menu for the others, so the screen stays calm.
+import Charts
 import NuMacroKit
 import SwiftUI
 
@@ -14,6 +15,8 @@ struct ProgressTab: View {
     @State private var showingSettings = false
     /// Nil shows the first lift.
     @State private var selectedPattern: MovementPattern?
+    @State private var showingScanList = false
+    @State private var showingAddScan = false
 
     var body: some View {
         ScrollView {
@@ -29,6 +32,14 @@ struct ProgressTab: View {
         }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
+                .environment(model)
+        }
+        .sheet(isPresented: $showingScanList) {
+            ScanListView()
+                .environment(model)
+        }
+        .sheet(isPresented: $showingAddScan) {
+            AddScanView()
                 .environment(model)
         }
     }
@@ -76,6 +87,7 @@ struct ProgressTab: View {
             chartSection
             checkInSection
             strengthSection
+            scansSection
         }
         .padding(.top, Theme.Spacing.xxl + 8)
         .padding(.horizontal, Theme.Spacing.xl)
@@ -230,6 +242,135 @@ struct ProgressTab: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: Body scans
+
+    private var scansSection: some View {
+        let units = model.profile?.unitSystem ?? .regionDefault()
+        let bodyFatPoints = scanBodyFatPoints
+        return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            HStack(alignment: .center) {
+                SectionLabel("Body scans")
+                Spacer(minLength: Theme.Spacing.s)
+                Button {
+                    showingAddScan = true
+                } label: {
+                    Text(verbatim: ScanText.addScan)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Opens a body scan report to import."))
+            }
+            if let newest = model.scans.first {
+                scanSummary(newest, units: units)
+                if bodyFatPoints.count >= 2 {
+                    scanChart(bodyFatPoints)
+                }
+                Button {
+                    showingScanList = true
+                } label: {
+                    HStack(spacing: Theme.Spacing.s) {
+                        Text(verbatim: ScanText.allScans)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.accentText)
+                        Spacer(minLength: Theme.Spacing.s)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Opens every saved scan."))
+            } else {
+                Text(verbatim: ScanText.noScans)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .chartCard()
+    }
+
+    private func scanSummary(_ scan: BodyScan, units: UnitSystem) -> some View {
+        let fields: [ScanField] = [.bodyFatPercent, .leanMass, .fatMass]
+        return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            Text(verbatim: ScanText.dateText(scan.date))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.textSecondary)
+            let available = fields.filter { ScanText.value(of: $0, in: scan) != nil }
+            if available.isEmpty {
+                Text(verbatim: ScanText.noScanValues)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(available, id: \.self) { field in
+                    if let value = ScanText.value(of: field, in: scan) {
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                            Text(verbatim: ScanText.fieldTitle(field))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Theme.textSecondary)
+                            Spacer(minLength: Theme.Spacing.s)
+                            Text(verbatim: ScanText.valueText(value, for: field, units: units))
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .monospacedDigit()
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Body fat % from every scan that has one, oldest first.
+    private var scanBodyFatPoints: [ScanBodyFatPoint] {
+        var points: [ScanBodyFatPoint] = []
+        for scan in model.scans.reversed() {
+            guard let bodyFat = scan.bodyFatPercent else { continue }
+            points.append(ScanBodyFatPoint(id: points.count, date: scan.date, bodyFat: bodyFat))
+        }
+        return points.sorted { lhs, rhs in
+            if lhs.date != rhs.date { return lhs.date < rhs.date }
+            if lhs.bodyFat != rhs.bodyFat { return lhs.bodyFat < rhs.bodyFat }
+            return lhs.id < rhs.id
+        }
+    }
+
+    private func scanChart(_ points: [ScanBodyFatPoint]) -> some View {
+        let values = points.map(\.bodyFat)
+        let low = (values.min() ?? 0) - 1
+        let high = (values.max() ?? 0) + 1
+        let lastID = points.last?.id
+        return Chart {
+            ForEach(points) { point in
+                LineMark(
+                    x: .value("Date", point.date),
+                    y: .value("Body fat", point.bodyFat)
+                )
+                .foregroundStyle(Theme.accent)
+                .lineStyle(StrokeStyle(lineWidth: 3))
+                PointMark(
+                    x: .value("Date", point.date),
+                    y: .value("Body fat", point.bodyFat)
+                )
+                .foregroundStyle(Theme.accent)
+                .symbolSize(point.id == lastID ? 70 : 36)
+            }
+        }
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .chartYScale(domain: low...max(high, low + 1))
+        .frame(height: 84)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Body fat over scans"))
+    }
+
     // MARK: Chart data
 
     private func makeChartData() -> ProgressChartData? {
@@ -281,6 +422,12 @@ private struct ProgressChartData {
     let points: [ThreePathPoint]
     let logged: [LoggedWeightPoint]
     let units: UnitSystem
+}
+
+private struct ScanBodyFatPoint: Identifiable {
+    let id: Int
+    let date: Date
+    let bodyFat: Double
 }
 
 // MARK: Previews

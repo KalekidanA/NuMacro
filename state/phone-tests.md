@@ -121,3 +121,13 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [x] P28: Open Cook ahead: each batch shows its recipe, the cook day, the days it covers and the total amount of each ingredient. An empty week says "Nothing to cook ahead this week."
 - [x] P28: Log a planned meal on Plan, then reopen Grocery list and Cook ahead: that meal's ingredients are left out of both.
 - [ ] P29: After 5 logged days low on protein, Today shows the protein tip under the coach note with a food you eat. The tip card has no button, isn't orange, and isn't shown on a day the weekly check-in card shows. After closing and reopening the app the same day it is still there; the next day that kind rests for 7 days.
+- [ ] P30d: Progress shows a Body scans card with "Add scan". Tap Add scan > Choose a PDF and pick a body scan report PDF: a spinner shows "Reading your report on this phone", then the confirm screen opens. Check each field against the paper.
+- [ ] P30d: Add scan > Choose a photo and pick a photo of a report: same confirm screen. Edit a wrong value (or clear one): the row updates, warnings update as you type, and "Save scan" stays off until the numbers are valid and add up.
+- [ ] P30d: With numbers that don't add up (for example weight 80, lean 60, fat 30), "These numbers don't add up. Check them against your report." shows and "Save scan" is off until you edit or clear a field.
+- [ ] P30d: Save a scan with body fat: Progress shows the newest scan's body fat, lean mass, fat mass and date. With a second scan a small body fat line shows. Today's calorie target changes and Settings > Your answers > About you shows the new body fat.
+- [ ] P30d: Turn on "Also log this weight" before saving: the scan's weight shows in the weigh-in log. With it off, no weight is added.
+- [ ] P30d: Delete the scan from Progress > Body scans > All scans: it asks first, then the scan is gone and the card updates. If it set your body fat, the profile goes back to the older scan or keeps the number as your own estimate.
+- [ ] P30d: In Airplane Mode, import a PDF and a photo and type numbers by hand: everything works offline.
+- [ ] P30d: Add scan > Type the numbers: the confirm screen opens empty with "Type the numbers from your report". "Save scan" stays off until body fat, lean mass or weight is filled in.
+- [ ] P30d: Settings > Your answers > About you has a quiet "Import from a report" row that opens the same add scan screen.
+- [ ] P30d: With camera access off for NuMacro (or in the simulator), "Scan with camera" is hidden on Add scan. On the iPhone with camera access on, Scan with camera opens the document camera and reads the pages.

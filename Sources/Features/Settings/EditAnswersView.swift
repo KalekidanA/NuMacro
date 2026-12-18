@@ -18,6 +18,7 @@ struct EditAnswersView: View {
     @State private var draft: OnboardingDraft?
     @State private var errorMessage: String?
     @State private var showingGoalConfirmation = false
+    @State private var showingScanImport = false
 
     init(step: OnboardingStep, onSaved: @escaping (String?) -> Void = { _ in }) {
         self.step = step
@@ -29,6 +30,9 @@ struct EditAnswersView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 if let draftBinding = Binding($draft) {
                     stepContent(draft: draftBinding)
+                }
+                if step == .aboutYou {
+                    importFromReportRow
                 }
                 if let errorMessage {
                     Text(errorMessage)
@@ -72,6 +76,56 @@ struct EditAnswersView: View {
                 save()
             }
         }
+        .sheet(isPresented: $showingScanImport) {
+            AddScanView(onSaved: refreshBodyFatFromProfile)
+                .environment(model)
+        }
+    }
+
+    /// Quiet row under About you: body fat can come straight from a body scan report.
+    private var importFromReportRow: some View {
+        Button {
+            showingScanImport = true
+        } label: {
+            HStack(spacing: Theme.Spacing.m) {
+                Image(systemName: "doc.text")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
+                Text(verbatim: ScanText.importFromReport)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: Theme.Spacing.s)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Opens a body scan report to import."))
+    }
+
+    /// A saved scan updates the profile by itself; show its body fat in the field without touching other edits.
+    private func refreshBodyFatFromProfile() {
+        guard let profile = model.profile else { return }
+        if let bodyFat = profile.bodyFatPercent {
+            draft?.bodyFatText = OnboardingDraft.text(for: bodyFat)
+        } else {
+            draft?.bodyFatText = ""
+        }
+        draft?.bodyFatSource = profile.bodyFatSource
     }
 
     private var stepTitle: String {
