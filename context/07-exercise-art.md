@@ -37,6 +37,12 @@ Rules:
 ## Review
 `fig.sh sheet --batch N --sex male` writes `tools/exercise-figure/review/batch-NN.jpg` (each exercise: start and end on white, name under each; `--sex female` writes `batch-NN-female.jpg`). Commit it; Kal looks at it on his phone on GitHub. Claude review phases also open these sheets.
 
+## Body maps (drawn SVGs, P41b)
+Body maps are anatomy drawings, not 3D renders. `tools/exercise-figure/bodymap/draw.py` holds the left half of each muscle as a list of points and writes `male-front.svg` and `male-back.svg` (mirrored for the right half). Female drawings (P59) reuse the same script with reshaped points.
+- One `<path>` per muscle: `id="<group>--<muscle>-<L|R>"`, `class` = one of the 10 app groups or `none`. Front view: the viewer's left is the figure's right.
+- Edit the points in `draw.py`, run `python3 bodymap/draw.py`, then `fig.sh maps --sex male` (needs `brew install librsvg`). It writes `build/maps/musclemap-<sex>-<view>[-<group>].png` and `maps.json`, and `review/bodymaps.jpg`. Empty masks are not written.
+- Style: grey radial fill, thin fibre hatch per muscle, white lines between muscles, soft grey outline, no colour in the source. Never trace any existing chart.
+
 ## Never
 - Copy or trace any existing illustration or image library.
 - Commit `build/` or `vendor/` (they are in `.gitignore`); commit only pose files, tools, review sheets and the exported app assets.

@@ -56,7 +56,7 @@ case "$cmd" in
     for s in male female; do run mh.py "$s" "$MH/makehuman/data" "$HERE/build/$s.blend"; done ;;
   check)  run render_exercise.py --check "$@" ;;
   render) run render_exercise.py "$@" ;;
-  maps)   run bodymap.py "$@" ;;
+  maps)   python3 bodymap/render.py "$@" ;;
   sheet)  python3 contact.py "$@" ;;
   export) python3 export.py "$@" ;;
   look)   run look.py "$@" ;;
