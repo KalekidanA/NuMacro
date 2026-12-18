@@ -6,11 +6,13 @@
 #   ./scripts/autobuild.sh --go       same, but first continue past a STOP point (after you tested on the phone)
 #   ./scripts/autobuild.sh --deepseek-only   stop when the next phase is a [Claude] phase
 #   MAX=3 ./scripts/autobuild.sh      limit the number of phases this run
+#   CLAUDE_MODEL=opus ./scripts/autobuild.sh   use Opus for [Claude] phases (default: sonnet,
+#                                     which uses the weekly and 5-hour limits more slowly)
 #   ./scripts/autobuild.sh --nonstop  also skips phone-test stops (logs them to
 #                                     state/phone-tests.md), no phase cap, and when a session
 #                                     fails (Claude usage limit, network) waits 30 min and retries
 #
-# It picks `cds` for [DeepSeek] phases and `claude` for [Claude] phases, reading the
+# It picks `cds` for [DeepSeek] phases and `claude --model sonnet` for [Claude] phases, reading the
 # next unticked phase from state/plan.md. Your shell aliases are loaded, so `cds` works
 # the same way it does in your terminal. No keys or secrets are passed or stored here.
 
@@ -18,6 +20,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 
 MAX="${MAX:-999}"
+CLAUDE_MODEL="${CLAUDE_MODEL:-sonnet}"
 GO=0
 DS_ONLY=0
 NONSTOP=0
@@ -30,7 +33,7 @@ for arg in "$@"; do
   esac
 done
 
-PROMPT="Read AGENTS.md and do the next phase. You are running unattended: never ask questions. If something blocks you, write it to state/feedback.md and stop."
+PROMPT="Read AGENTS.md and do the next phase. You are running unattended: never ask questions. If state/feedback.md has notes from an earlier try of this phase, read them first and avoid that mistake. If something blocks you, write it to state/feedback.md and stop."
 TOOLS="Bash Edit Write Read Glob Grep"
 
 next_phase() {
@@ -58,7 +61,7 @@ while [ "$runs" -lt "$MAX" ]; do
         echo "Run ./scripts/autobuild.sh without --deepseek-only when your Claude limit allows."
         exit 0
       fi
-      cmd="claude" ;;
+      cmd="claude --model $CLAUDE_MODEL" ;;
     *) echo "Can't read the tag of: $phase"; exit 1 ;;
   esac
 
@@ -77,8 +80,8 @@ while [ "$runs" -lt "$MAX" ]; do
   esac
 
   if [ "$phase" = "$last" ]; then tries=$((tries + 1)); else tries=1; last="$phase"; fi
-  if [ "$tries" -gt 2 ]; then
-    echo "This phase did not finish after 2 sessions: $phase"
+  if [ "$tries" -gt 3 ]; then
+    echo "This phase did not finish after 3 sessions: $phase"
     echo "See state/feedback.md. Next step: run ./scripts/autobuild.sh again after it is retagged [Claude], or fix it with claude."
     exit 1
   fi

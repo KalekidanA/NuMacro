@@ -437,11 +437,11 @@ Tabs: Today, Train, Eat, Progress. Learn and Settings open from Today.
 
 ## 4. Phases
 
-**Model tags.** `[Claude]` = run `claude` (limited plan, use sparingly): planning, architecture and data model, tricky bugs DeepSeek failed twice, App Store / StoreKit / privacy, milestone reviews. `[DeepSeek]` = run `cds`: screens from a clear spec, simple features, tests, renames, copy, small fixes, docs.
+**Model tags.** `[Claude]` = run `claude` (limited plan, use as little as possible; autobuild runs it on Sonnet): planning, architecture and data model, tricky bugs DeepSeek failed three times, App Store / StoreKit / privacy, milestone reviews. Claude writes the spec; DeepSeek writes the code. `[DeepSeek]` = run `cds`: screens from a clear spec, simple features, tests, renames, copy, small fixes, docs.
 
 **Ticking.** A phase heading starts with `[ ]`; when done, change it to `[x]`. Phases marked `(STOP: phone test first)` are where Kal tests the last milestone on his iPhone before continuing.
 
-**Rules.** One phase per session, in order. Read only `AGENTS.md`, `state/plan.md`, `state/progress.md` and the files the phase names. Touch only the files listed. A phase is done only when its "Done when" check passes; then tick it, update `state/progress.md` and stop. If a [DeepSeek] phase fails twice, write the problem in `state/feedback.md` and retag the phase [Claude].
+**Rules.** One phase per session, in order. Read only `AGENTS.md`, `state/plan.md`, `state/progress.md` and the files the phase names. Touch only the files listed. A phase is done only when its "Done when" check passes; then tick it, update `state/progress.md` and stop. If a [DeepSeek] phase fails, write the problem in `state/feedback.md`; after the third failed try, retag the phase [Claude].
 
 Each milestone starts with a [Claude] planning phase that rewrites that milestone's [DeepSeek] phases into the same explicit format as Milestone 1 (exact files, steps, done when).
 
@@ -797,15 +797,18 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Done when: tests pass and the app builds with zero warnings. Add a phone test: after 5 logged days low on protein, Today shows the protein tip with a food you eat.
 
 ### Milestone 6: Scans, documents and doctor guidance
-- [ ] P30 [Claude] (STOP: phone test first) Document import: PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration.
+- [ ] P30 [Claude] (STOP: phone test first) Plan document import (PDFKit + Vision text recognition + Foundation Models extraction, confirm screen, recalibration): write the design into the plan and expand it into explicit [DeepSeek] phases P30b to P30d (exact files, steps, done when). No feature code.
+- [ ] P30b [DeepSeek] Document import, part 1. P30 expands this phase.
+- [ ] P30c [DeepSeek] Document import, part 2. P30 expands this phase.
+- [ ] P30d [DeepSeek] Document import, part 3. P30 expands this phase.
 - [ ] P31 [DeepSeek] Doctor limits wired into targets, foods, meal plan (sodium) and exercise filters + tests. P30 expands this phase.
 
 ### Milestone 6b: More foods and shared foods
 Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.md`.
 
-- [ ] P31b [Claude] (STOP: phone test first) Read Kal's choices, check the real USDA Branded Foods download (size, quality, duplicates), then write the design into 2.11 and expand P31c to P31e. Show every food's source.
-- [ ] P31c [Claude] Branded foods: build script, file, loading and search, with tests for speed, memory and app size.
-- [ ] P31d [Claude] Shared foods with CloudKit: opt-in, share, confirm, report and hide, with a fake for tests. Update the Terms and the draft privacy text.
+- [ ] P31b [Claude] (STOP: phone test first) Read Kal's choices, check the real USDA Branded Foods download (size, quality, duplicates), then write the design into 2.11 and expand P31c to P31e into explicit [DeepSeek] phases (exact files, steps, done when). Show every food's source. No feature code.
+- [ ] P31c [DeepSeek] Branded foods: build script, file, loading and search, with tests for speed, memory and app size.
+- [ ] P31d [DeepSeek] Shared foods with CloudKit: opt-in, share, confirm, report and hide, with a fake for tests. Update the Terms and the draft privacy text.
 - [ ] P31e [DeepSeek] Screens for shared foods: opt-in, source labels, confirm and report.
 
 ### Milestone 7: Events, learning, reminders and launch prep

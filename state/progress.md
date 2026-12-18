@@ -1,7 +1,7 @@
 # Progress
 
 ## Mode
-paused (cloud scheduled sessions make no changes; builds run on the Mac with ./scripts/autobuild.sh)
+paused (the cloud scheduled task is turned off; builds run on the Mac with ./scripts/autobuild.sh)
 
 ## How to run
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
@@ -172,6 +172,8 @@ P29: 233 Kit tests and 162 app tests pass on the simulator, and the app builds w
   - Fiber and sodium averages are nil unless 80% or more of the logged calories came from entries with that value. Weigh-ins count distinct days in the last 7, like the weekly check. Protein pulls the first allowed food from `Tips.allowedProteinIngredient` using the recipe catalog's ingredients and diet/allergy rules.
   - Today loads the meal planner, then shows the tip as a quiet card under the coach note, never with a button or accent color, and not when the weekly check-in card shows. `AppModel.tip(on:)` returns nil on check-in days so no tip is marked seen.
   - `AppModel.defaults` is no longer private only so the extension in `AppModel+MealPlan.swift` can read and write `tipDates`.
+
+- 2026-12-18: Save Claude's limits. Autobuild runs [Claude] phases on Sonnet (`CLAUDE_MODEL=opus` to override). Claude phases write specs, DeepSeek writes the code: P30 is now a plan phase with P30b to P30d [DeepSeek], P31c and P31d are [DeepSeek]. A [DeepSeek] phase gets 3 tries (each reads the last try's notes) before it goes to Claude. The 5-hourly cloud scheduled task is off.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
