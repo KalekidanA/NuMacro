@@ -1149,6 +1149,79 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Tests: the colours for each level; the empty state line; lines come from the Kit unchanged.
 - Done when: tests pass, build has zero warnings. Add phone tests: finish a workout and see its muscles coloured on Progress; check the next Monday that the map starts empty.
 
+### Milestone 9: Premium polish and smart extras (Claude-planned 2026-12-18, Kal gave free control)
+
+Goal: NuMacro should feel as fast, smooth and effortless as the best App Store apps, with fewer taps for daily tasks and a few features leading apps have that we didn't plan yet. All phases are [DeepSeek] except P69 (project and data-sharing setup). No STOP here: Kal tests Milestone 9 at the P56 phone test. Every phase adds its phone checks to `state/phone-tests.md` and follows `context/04-design.md`, `context/05-coaching-voice.md` and `context/06-visual-style.md`.
+
+#### [ ] P63 [DeepSeek] Audit the whole app (no code changes)
+- Files: create `state/audit.md` only. Read `Sources/**`, `context/04-design.md`, `context/06-visual-style.md`.
+- Steps: check every item below and write one table row per problem found: `ID | Group | File:line | Problem | Fix | Size (S/M)`. IDs A1, A2... for group A, B1... for B, C1... for C. Max 25 rows per group; keep the most important ones.
+  - **Group A, visual consistency:** colors not from `Theme` (search `Color(red`, `Color(hex`, `.orange`, `.gray`, `.secondary` used as a brand color); spacing, corner radius or fonts not from `Theme`/`Fonts`; a screen without the hero or a clear title; text that can truncate at the largest Dynamic Type size; tap targets under 44 pt; light or dark mode contrast problems; inconsistent button styles (every primary action must use `PrimaryButton`); emoji or icons outside SF Symbols.
+  - **Group B, speed:** work inside a view `body` (sorting, filtering, `DateFormatter()`/`NumberFormatter()` created in `body`); `@Query` or fetches without a predicate or `fetchLimit` on lists that grow (food log, weights, workouts); large images shown without downsampling; `ForEach` without stable ids; long lists not in `List` or `LazyVStack`; JSON catalogs or food files decoded more than once; slow work on the main actor (food search, scan parsing, plan building); launch work that could wait until after the first screen (HealthKit sync, notification scheduling, CloudKit).
+  - **Group C, friction:** count the taps for: log a weight, log a food from recents, log a usual breakfast, start today's workout, finish a set, do the weekly check-in. Any task over 2 taps from Today gets a row with a proposed shortcut. Also list dead ends (sheets with no clear next step), confusing labels and missing confirmations.
+- Done when: `state/audit.md` exists with groups A, B and C, and the summary at its top lists the 5 biggest wins.
+
+#### [ ] P64 [DeepSeek] Fix audit group A (visual consistency)
+- Files: only the files named in group A rows of `state/audit.md`, plus `Sources/DesignSystem/*` if a token is missing.
+- Steps: fix every A row, smallest first. If a needed token doesn't exist, add it to `Theme` with light and dark values from `context/06-visual-style.md`. Mark each row `Fixed` in `state/audit.md`.
+- Done when: every A row is Fixed or has a one-line reason, tests pass, build has zero warnings.
+
+#### [ ] P65 [DeepSeek] Fix audit group B (speed)
+- Files: only the files named in group B rows.
+- Rules: formatters become `static let`; sorting and filtering move to the view model or a computed property cached on change; growing lists use predicates and `fetchLimit` (default 200, "Show more" loads the next 200); images use `UIImage.preparingThumbnail(of:)` sized to the view; catalogs load once into a `static let` or the existing cache; food search and scan parsing run in a `Task.detached` or a non-main actor and publish results on the main actor; HealthKit sync, reminder scheduling and CloudKit start in `.task` after the first screen appears.
+- Tests: one test per moved piece of logic proving results are unchanged.
+- Done when: every B row is Fixed, tests pass, build has zero warnings.
+
+#### [ ] P66 [DeepSeek] Fix audit group C, plus haptics and motion
+- Files: group C files; `Sources/DesignSystem/Motion.swift` (new).
+- Steps: 1) Fix every C row (shortcuts, dead ends, labels, confirmations). 2) Add `Motion.swift` with shared springs (`.snappy` 0.25 s, `.smooth` 0.35 s) and use them for sheets and card changes. 3) Haptics with `.sensoryFeedback`: `.success` when a set, food, weight or check-in is saved; `.impact(weight: .heavy)` plus a short orange flash for a personal record; `.selection` on steppers and pickers. 4) Numbers that change (kcal left, protein, weight, timer) use `.contentTransition(.numericText())`. 5) Checkmarks use `.symbolEffect(.bounce)`. 6) With Reduce Motion on, use fades only.
+- Done when: every C row is Fixed, the taps table in `state/audit.md` shows the new counts, tests pass, zero warnings.
+
+#### [ ] P67 [DeepSeek] One-tap food logging
+- Files: `Sources/Store/SavedMealRecord.swift` (new), `Sources/Store/AppSchema.swift`, `Sources/App/AppModel+Food.swift`, `Sources/Features/Eat/AddFoodView.swift`, `Sources/Features/Eat/MealSection.swift`, `Sources/Features/Today/TodayView.swift`, `Sources/Features/Eat/SaveMealSheet.swift` (new), tests.
+- Data: `SavedMealRecord`: `id: UUID`, `name: String`, `itemsJSON: Data` (array of `{foodId: String, grams: Double}`), `createdAt: Date`, `lastUsedAt: Date`. Add it to the schema (new model, no migration needed).
+- Steps: 1) "Log again" row on Today: up to 3 chips with the foods or saved meals logged most often at this time of day over the last 14 days; one tap logs it with the same portion and shows an Undo toast for 4 s. 2) Each meal section gets a menu: "Copy yesterday's [meal]" and "Save as a meal". 3) AddFoodView shows Saved meals and Recents first, before search results. 4) Swipe a logged food to delete or change the portion.
+- Tests: ranking of Log again chips (time of day window ±2 h, then frequency, then recency); copy yesterday creates the same items with today's date; saved meal round-trips through JSON.
+- Done when: tests pass, zero warnings; phone tests added: log breakfast from a Log again chip in 1 tap; Undo removes it; copy yesterday's lunch.
+- (This replaces "Copy a whole meal or day, saved meals" in Later.)
+
+#### [ ] P68 [DeepSeek] Warm-up sets, plate calculator and a smarter rest timer
+- Files: `NuMacroKit/Sources/NuMacroKit/Training/WarmupCalculator.swift`, `.../Training/PlateCalculator.swift` (new), Kit tests, `Sources/Features/Train/ExerciseCard.swift`, `Sources/Features/Train/SetRow.swift`, `Sources/Features/Train/RestTimer.swift`, `Sources/Features/Train/PlateSheet.swift` (new).
+- Kit rules: warm-ups only for barbell compounds with a top set of at least 40 kg (90 lb): 40% x 8, 60% x 5, 80% x 3, rounded down to 2.5 kg (5 lb), never below the bar (20 kg / 45 lb), duplicates removed. Plates per side for a target: bar 20 kg with plates 25, 20, 15, 10, 5, 2.5, 1.25 kg; or bar 45 lb with 45, 35, 25, 10, 5, 2.5 lb; greedy from heaviest; return the leftover if it can't be made exactly.
+- Tests (exact): warm-ups for 100 kg = 40, 60, 80; for 50 kg = 20, 30, 40; 225 lb = 90, 135, 180. Plates for 100 kg = [25, 15]; 60 kg = [20]; 225 lb = [45, 45]; 102 kg = [25, 15] leftover 1 kg.
+- App: warm-up rows appear above work sets in a lighter style (tap to tick, not counted in volume); a "Plates" button on barbell sets opens PlateSheet with a drawn bar and colored plates; finishing a set starts the rest timer automatically (time from the exercise's rep range: 6 or fewer reps 180 s, 7 to 12 reps 120 s, more 75 s), with a haptic at 10 s left and at 0, and +15 s / Skip buttons.
+- Done when: Kit and app tests pass, zero warnings; phone tests added for warm-ups, plates and the auto timer.
+
+#### [ ] P69 [Claude] Widgets and Live Activity groundwork
+- Files: `project.yml` (widget extension target `NuMacroWidgets` with sources in `Widgets/`, App Group `group.com.upbeamtech.numacro` on both targets, `NSSupportsLiveActivities: YES`), `Sources/Shared/` (new, compiled into both targets): `WidgetSnapshot.swift` (Codable: kcalLeft, kcalTarget, proteinLeft, proteinTarget, trendWeight, unit, nextWorkoutName, nextWorkoutDate, dayOfPlan, updatedAt), `SnapshotStore.swift` (read/write JSON in the App Group container), `RestActivityAttributes.swift` (ActivityKit attributes: exerciseName, setNumber, endsAt). App writes a fresh snapshot after any log, check-in or plan change and calls `WidgetCenter.shared.reloadAllTimelines()`. Keep SwiftData in the app only (widgets read the snapshot, nothing else).
+- Done when: both targets build with zero warnings, a test round-trips `WidgetSnapshot`, and P70 below is updated if anything changed. Add a phone test: Kal enables the App Group in the developer portal if Xcode asks.
+
+#### [ ] P70 [DeepSeek] Home Screen, Lock Screen and Control Center widgets, rest timer Live Activity
+- Files: `Widgets/NuMacroWidgets.swift` (bundle), `Widgets/TodayWidget.swift`, `Widgets/LockScreenWidgets.swift`, `Widgets/StartWorkoutControl.swift`, `Widgets/RestTimerLiveActivity.swift`, `Sources/Features/Train/RestTimer.swift` (start/end the activity).
+- Widgets (all read `SnapshotStore`, refresh at least every 30 min and on reload): small = calorie ring with kcal left; medium = kcal ring, protein bar and next workout; Lock Screen = circular protein ring, rectangular "1,840 kcal left · Push A today", inline "Day 18 of 84". Styling from `context/06-visual-style.md` (Anton numbers, orange accent, dark/light). Tapping opens the matching tab via a `numacro://today` or `numacro://train` URL.
+- Control Center control (iOS 18+ `ControlWidgetButton`): "Start workout" opens Train on today's workout.
+- Live Activity: rest timer on the Lock Screen and Dynamic Island (compact: timer; expanded: exercise, set number, timer, +15 s and Skip as `LiveActivityIntent` buttons). Ends when the timer ends or the workout finishes.
+- Done when: build has zero warnings, previews exist for every widget family; phone tests added: add each widget, start a rest timer and lock the phone.
+
+#### [ ] P71 [DeepSeek] Siri and Shortcuts
+- Files: `Sources/Intents/LogWeightIntent.swift`, `StartWorkoutIntent.swift`, `LogSavedMealIntent.swift`, `MacrosLeftIntent.swift`, `NuMacroShortcuts.swift` (`AppShortcutsProvider`), tests for the intents' logic.
+- Intents: "Log my weight in NuMacro" (asks for the number in the user's unit, saves like LogWeightSheet); "Start my workout in NuMacro" (opens Train on today's session); "Log [saved meal] in NuMacro" (saved meals from P67 as an `AppEntity`); "How much protein do I have left in NuMacro" (answers with a spoken sentence, no app launch, e.g. "You have 68 grams of protein and 1,840 calories left today.").
+- Done when: tests pass, zero warnings; phone tests added: try each phrase with Siri and find NuMacro's actions in the Shortcuts app.
+
+#### [ ] P72 [DeepSeek] Progress photos and body measurements
+- Files: `Sources/Store/ProgressPhotoRecord.swift`, `Sources/Store/MeasurementRecord.swift` (new), `Sources/Store/AppSchema.swift`, `Sources/App/AppModel+Body.swift` (new), `Sources/Features/Progress/PhotosView.swift`, `PhotoCompareView.swift`, `MeasurementsView.swift` (new), `Sources/Features/Progress/ProgressTab.swift`, `NuMacroKit/Sources/NuMacroKit/Body/Measurements.swift`, tests.
+- Data: `ProgressPhotoRecord`: `id: UUID`, `date: Date`, `pose: String` (front, side, back), `fileName: String` (JPEG in Application Support/ProgressPhotos, file protection `.complete`, never in the photo library unless the user exports). `MeasurementRecord`: `id: UUID`, `date: Date`, `site: String` (waist, chest, hips, arm, thigh, neck), `cm: Double`.
+- Steps: 1) Progress tab gets a "Body" section: photos grid by month and a measurements list with a small trend chart per site. 2) Take a photo with the camera with a 30% see-through overlay of the last photo of the same pose, so poses line up; or pick from Photos. 3) Compare: two dates side by side with a drag slider. 4) Measurements entry in the user's unit; Kit computes change over 4 weeks and since start. 5) Monthly reminder (default off, in Reminders settings): "New month. A photo and a waist measurement show changes the scale can't."
+- Tests: measurement change math; unit conversion round trip; photo file is written with the complete protection option.
+- Done when: tests pass, zero warnings; phone tests added: take two front photos, compare them, add a waist measurement.
+
+#### [ ] P73 [DeepSeek] Weekly recap you can share
+- Files: `Sources/Features/Recap/WeeklyRecapView.swift`, `RecapCard.swift`, `RecapText.swift` (new), `Sources/Features/Today/TodayView.swift`, `NuMacroKit/Sources/NuMacroKit/Progress/WeeklyRecap.swift` (new), tests.
+- Kit: `WeeklyRecap` from the week's data: workouts done vs planned, total sets, personal records, average protein vs target, days on calorie target, trend weight change, one highlight chosen by fixed priority (PR, then best adherence, then weight on track).
+- App: on Monday, Today shows a "Your week" card at the top for 2 days; it opens a full-screen recap in the Kinetic style (big numbers, the week's hero photo). "Share" renders `RecapCard` with `ImageRenderer` at 1080 x 1920 and opens `ShareLink`. The card shows no body weight unless the user turns it on.
+- Tests: recap numbers for a fixed sample week; highlight priority.
+- Done when: tests pass, zero warnings; phone tests added: open the recap, share it to Photos and check the image.
+
 #### Part B images (moved here 2026-12-18 so all images finish in one unattended run)
 
 #### [ ] P57 [DeepSeek] Women's poses, batches 0 to 4
@@ -1188,12 +1261,15 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Exercise figure swap (Kal, 2026-12-18): Kal plans to buy the "Female and Male Muscle Anatomy Pack Rigged and Animated 43 Gym Exercises" (TurboSquid/CGTrader, $79, Blender 5.x, royalty-free; confirm the license covers rendered images in a paid app) and put it in `tools/exercise-figure/vendor/anatomy-pack/` (never committed). Then a Claude phase maps its rig to `posing.py`, uses its real muscle meshes for highlights and body maps, keeps all pose files, and every image is re-rendered.
 - Strength lines for bodyweight exercises (most reps in a set)
 - More training programs: body-part split, beginner linear, 70-day lean bulk, and a program library to pick from
-- Copy a whole meal or day, saved meals, and writing food to Apple Health
+- Writing food to Apple Health (saved meals moved to P67)
 - Plate photo calorie estimates (needs a cloud vision model and backend)
 - [Claude] Pricing (Free / Pro, similar to Novadia's model), StoreKit 2
 - Novadia sleep and wake data; recovery score from sleep, HRV and resting heart rate
-- Apple Watch workout logging, widgets, Live Activities for rest timers
+- Apple Watch workout logging (widgets and the rest-timer Live Activity moved to P69 and P70)
 - iCloud sync across devices
 - Affiliate link for the recommended scale
+- Ask Coach: an on-device Apple Intelligence chat that answers from the user's own data ("What should I eat tonight to hit protein?", "Why did my calories go up?"), using the existing Foundation Models setup in `Sources/Intelligence`
+- Water and caffeine tracking, written to Apple Health
+- Recovery score from Apple Health sleep, HRV and resting heart rate, used to suggest a lighter session
 - Meal plan that adapts the rest of the day to what was already logged, and a plan for next week
 - Privacy Policy (required for App Store release), hosted at getupbeam.com/numacro/privacy; lawyer review of Terms and Privacy Policy before public launch
