@@ -39,7 +39,7 @@ struct RemindersView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel(LocalizedStringKey(ReminderText.title))
             Text(verbatim: ReminderText.intro)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
@@ -51,7 +51,7 @@ struct RemindersView: View {
                 }
             }
             Text(verbatim: ReminderText.workoutDaysNote)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -71,10 +71,10 @@ struct RemindersView: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: ReminderText.kindTitle(kind))
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Text(verbatim: detailText(kind))
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -84,7 +84,7 @@ struct RemindersView: View {
             if option.enabled {
                 HStack(spacing: Theme.Spacing.m) {
                     Text(verbatim: ReminderText.timeLabel)
-                        .font(.system(size: 14, weight: .regular))
+                        .scaledFont(size: 14, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                     Spacer(minLength: Theme.Spacing.s)
                     DatePicker(
@@ -132,7 +132,7 @@ struct RemindersView: View {
     private var deniedCard: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text(verbatim: ReminderText.permissionDenied)
-                .font(.system(size: 14, weight: .medium))
+                .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
@@ -141,7 +141,7 @@ struct RemindersView: View {
                 }
             } label: {
                 Text(verbatim: ReminderText.openSettings)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -160,11 +160,11 @@ struct RemindersView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel(LocalizedStringKey(ReminderText.quietDaysTitle))
             Text(verbatim: ReminderText.nudgeNote)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: ReminderText.scheduleNote)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

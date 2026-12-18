@@ -165,3 +165,7 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 
 - [ ] P36 (Kal task): add licensed pictures to `Sources/Resources/HeroPhotos.xcassets` under the listed names (one image set per name, for example `hero-push`) and fill in `Sources/Resources/Photos/CREDITS.md` with photographer, source link and license. A build session never downloads pictures.
 - [ ] P36: With the pictures added, open Today, Train, Eat and Progress in light and dark: each hero shows its photo with the dark overlay and the headline and subtitle are readable. With a picture missing (or all missing), the hero shows the gradient as before. On Today and Train the hero matches the next workout (Push, Pull, Legs, Upper, Lower, Full Body), and the rest photo shows when there is no next workout.
+
+- [ ] P37: Set text size to the largest accessibility size (Settings > Accessibility > Display & Text Size > Larger Text) and open every tab: Today, Train, Eat (Log and Plan), Progress, Learn and Settings. No text is cut off; cards grow to fit.
+- [ ] P37: Turn on VoiceOver and swipe through Today: the hero reads as one item, the primary action is clear, tiles read label and value, the weekly check-in card and log food row are buttons, and decorative icons are not read.
+- [ ] P37: Turn on Reduce Motion (Settings > Accessibility > Motion): onboarding steps, progress bars and card expand/collapse change without spring animation.

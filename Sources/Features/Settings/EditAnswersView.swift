@@ -36,7 +36,7 @@ struct EditAnswersView: View {
                 }
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -59,7 +59,7 @@ struct EditAnswersView: View {
                 Button("Save") {
                     attemptSave()
                 }
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
             }
         }
@@ -89,15 +89,15 @@ struct EditAnswersView: View {
         } label: {
             HStack(spacing: Theme.Spacing.m) {
                 Image(systemName: "doc.text")
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .accessibilityHidden(true)
                 Text(verbatim: ScanText.importFromReport)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
             }

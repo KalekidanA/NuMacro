@@ -62,7 +62,7 @@ struct FoodStep: View {
                 }
             }
             Text("Pick every one that applies. Leave it blank if none.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -80,7 +80,7 @@ struct FoodStep: View {
                 }
             }
             Text("We filter foods and meal ideas around these. Always check labels too.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -96,7 +96,7 @@ struct FoodStep: View {
                     .autocorrectionDisabled()
                     .submitLabel(.done)
                     .onSubmit(addFood)
-                    .font(.system(size: 17, weight: .regular))
+                    .scaledFont(size: 17, weight: .regular)
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.horizontal, Theme.Spacing.l)
                     .frame(minHeight: 52)
@@ -111,7 +111,7 @@ struct FoodStep: View {
                     .accessibilityLabel(Text("Add a food you like"))
                 Button(action: addFood) {
                     Text("Add")
-                        .font(.system(size: 15, weight: .heavy))
+                        .scaledFont(size: 15, weight: .heavy)
                         .tracking(0.6)
                         .textCase(.uppercase)
                         .foregroundStyle(Theme.accentText)
@@ -134,7 +134,7 @@ struct FoodStep: View {
 
             if draft.likedFoods.isEmpty {
                 Text("Add a few foods you enjoy. Meal ideas will start from them, and you can add more later.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -154,10 +154,10 @@ struct FoodStep: View {
         } label: {
             HStack(spacing: Theme.Spacing.xs) {
                 Text(food)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
+                    .scaledFont(size: 11, weight: .bold)
                     .foregroundStyle(Theme.accentText)
             }
             .padding(.horizontal, Theme.Spacing.l)

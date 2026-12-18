@@ -63,7 +63,7 @@ struct AboutYouStep: View {
                 )
             } else {
                 Text("Your weight comes from your weigh-ins. Log a new one on Today.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -78,7 +78,7 @@ struct AboutYouStep: View {
             )
 
             Text("Not sure about a number? Leave it blank. Apple Health can fill it in next.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -146,15 +146,17 @@ struct AboutYouStep: View {
                 } label: {
                     HStack(spacing: Theme.Spacing.s) {
                         Image(systemName: "calendar")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.accentText)
+                            .accessibilityHidden(true)
                         Text("Add birth date")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
+                            .scaledFont(size: 13, weight: .semibold)
                             .foregroundStyle(Theme.textSecondary)
+                            .accessibilityHidden(true)
                     }
                     .padding(.horizontal, Theme.Spacing.l)
                     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)

@@ -13,24 +13,24 @@ struct DescribedFoodRow: View {
             HStack(alignment: .center, spacing: Theme.Spacing.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: row.draft?.food.name ?? row.item.food)
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if row.draft == nil {
                         Text("No match yet")
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
                 Spacer(minLength: Theme.Spacing.s)
                 if let draft = row.draft {
                     Text(verbatim: FoodText.caloriesText(draft.nutrients.kcal))
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .monospacedDigit()
                 } else {
                     Button("Search", action: onReplace)
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(size: 14, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .frame(minHeight: 44)
                         .buttonStyle(.plain)
@@ -51,7 +51,7 @@ struct DescribedFoodRow: View {
             Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 15, weight: .bold))
+                .scaledFont(size: 15, weight: .bold)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(width: 44, height: 44)
         }
@@ -71,7 +71,7 @@ struct DescribedFoodRow: View {
             ))
             .keyboardType(.decimalPad)
             .multilineTextAlignment(.center)
-            .font(.system(size: 17, weight: .bold))
+            .scaledFont(size: 17, weight: .bold)
             .foregroundStyle(Theme.textPrimary)
             .monospacedDigit()
             .frame(width: 64)
@@ -101,11 +101,11 @@ struct DescribedFoodRow: View {
         } label: {
             HStack(spacing: Theme.Spacing.xs) {
                 Text(verbatim: draft.portion.label)
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium)
                     .lineLimit(2)
                     .multilineTextAlignment(.trailing)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 12, weight: .semibold))
+                    .scaledFont(size: 12, weight: .semibold)
             }
             .foregroundStyle(Theme.accentText)
             .padding(.trailing, Theme.Spacing.s)
@@ -124,7 +124,7 @@ struct DescribedFoodRow: View {
             onChange(edited)
         } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 14, weight: .bold))
+                .scaledFont(size: 14, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.background).padding(4))
@@ -153,15 +153,15 @@ struct FoodPickerSheet: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: food.name)
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledFont(size: 15, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                         if let brand = food.brand, !brand.isEmpty {
                             Text(verbatim: brand)
-                                .font(.system(size: 13, weight: .regular))
+                                .scaledFont(size: 13, weight: .regular)
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -172,7 +172,7 @@ struct FoodPickerSheet: View {
             .overlay {
                 if results.isEmpty {
                     Text(query.isEmpty ? "Search for the right food." : "No match. Try another word.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledFont(size: 15, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }

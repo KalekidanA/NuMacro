@@ -127,7 +127,7 @@ private struct AddFoodScreen: View {
             Button("Cancel") {
                 dismiss()
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.textSecondary)
             .frame(minWidth: 44, minHeight: 44)
             .buttonStyle(.plain)
@@ -137,11 +137,11 @@ private struct AddFoodScreen: View {
     private var searchField: some View {
         HStack(spacing: Theme.Spacing.s) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .accessibilityHidden(true)
             TextField("Search foods", text: $viewModel.query)
-                .font(.system(size: 16, weight: .medium))
+                .scaledFont(size: 16, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .focused($searchFocused)
                 .submitLabel(.search)
@@ -153,7 +153,7 @@ private struct AddFoodScreen: View {
                     viewModel.query = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                         .frame(width: 44, height: 44)
                 }
@@ -199,13 +199,13 @@ private struct AddFoodScreen: View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.xs) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(size: 14, weight: .semibold)
             }
             .foregroundStyle(Theme.textPrimary)
             .padding(.horizontal, Theme.Spacing.l)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .background(Capsule().fill(Theme.surface))
             .overlay(Capsule().stroke(Theme.surfaceBorder, lineWidth: 1))
         }
@@ -214,7 +214,7 @@ private struct AddFoodScreen: View {
 
     private func errorText(_ message: String) -> some View {
         Text(verbatim: message)
-            .font(.system(size: 14, weight: .medium))
+            .scaledFont(size: 14, weight: .medium)
             .foregroundStyle(Theme.accentText)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -227,7 +227,7 @@ private struct AddFoodScreen: View {
             HStack(spacing: Theme.Spacing.s) {
                 ProgressView()
                 Text("Looking up barcode...")
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -266,10 +266,10 @@ private struct AddFoodScreen: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Text(message)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Theme.Spacing.s) {
@@ -292,10 +292,10 @@ private struct AddFoodScreen: View {
     private func cardButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.horizontal, Theme.Spacing.l)
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
                 .background(Capsule().fill(Theme.background))
                 .overlay(Capsule().stroke(Theme.surfaceBorder, lineWidth: 1))
         }
@@ -350,7 +350,7 @@ private struct AddFoodScreen: View {
         if viewModel.favorites.isEmpty && viewModel.recents.isEmpty {
             if model.foodsAreReady {
                 Text("Search for a food to log it. Favorites and recents show up here.")
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Theme.Spacing.xs)
@@ -378,7 +378,7 @@ private struct AddFoodScreen: View {
         HStack(spacing: Theme.Spacing.s) {
             ProgressView()
             Text("Loading foods...")
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -389,11 +389,11 @@ private struct AddFoodScreen: View {
     private var noMatchState: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text("No match for “\(viewModel.trimmedQuery)”")
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Try another word, or add it yourself.")
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -434,20 +434,20 @@ private struct AddFoodScreen: View {
                 HStack(spacing: Theme.Spacing.s) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: food.name)
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledFont(size: 15, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                             .multilineTextAlignment(.leading)
                         Text(verbatim: FoodText.brandAndSource(brand: food.brand, source: food.displaySource))
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
                         Text(verbatim: FoodText.amountText(amount))
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                     }
                     Spacer(minLength: Theme.Spacing.s)
                     Text(verbatim: FoodText.caloriesText(food.nutrients(for: amount).kcal))
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .monospacedDigit()
                 }
@@ -459,17 +459,19 @@ private struct AddFoodScreen: View {
                 if viewModel.loggedFoodID == food.id {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark")
+                            .accessibilityHidden(true)
                         Text("Logged")
                     }
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.positive)
                     .frame(minHeight: 44)
                     .fixedSize()
                 } else {
                     Button(action: onPlus) {
                         Image(systemName: "plus")
-                            .font(.system(size: 15, weight: .bold))
+                            .scaledFont(size: 15, weight: .bold)
                             .foregroundStyle(Theme.accentText)
+                            .accessibilityHidden(true)
                             .frame(width: 44, height: 44)
                             .background(Circle().fill(Theme.background))
                             .overlay(Circle().stroke(Theme.surfaceBorder, lineWidth: 1))
@@ -479,7 +481,7 @@ private struct AddFoodScreen: View {
                 }
             } else {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.trailing, Theme.Spacing.s)
                     .accessibilityHidden(true)
@@ -611,11 +613,11 @@ struct MealChipPicker: View {
                         meal = option
                     } label: {
                         Text(LocalizedStringKey(option.title))
-                            .font(.system(size: 14, weight: .semibold))
+                            .scaledFont(size: 14, weight: .semibold)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .foregroundStyle(selected ? Theme.onAccent : Theme.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Capsule().fill(selected ? Theme.accent : Theme.surface))
                             .overlay(
                                 Capsule().stroke(selected ? Color.clear : Theme.surfaceBorder, lineWidth: 1)

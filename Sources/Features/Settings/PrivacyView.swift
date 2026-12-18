@@ -34,13 +34,13 @@ struct PrivacyView: View {
             SectionLabel(LocalizedStringKey(SharedFoodText.privacyTitle))
             Toggle(isOn: isOn) {
                 Text(verbatim: SharedFoodText.privacySwitch)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
             }
             .tint(Theme.accent)
             .frame(minHeight: 44)
             Text(verbatim: optIn ? SharedFoodText.privacyOnNote : SharedFoodText.privacyOffNote)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -53,7 +53,7 @@ struct PrivacyView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel(LocalizedStringKey(title))
             Text(verbatim: text)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }

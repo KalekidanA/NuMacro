@@ -15,6 +15,7 @@ struct LearnView: View {
     @State private var path: [String] = []
     @State private var seeded = false
     @State private var suggestionDismissed = false
+    @ScaledMetric(relativeTo: .footnote) private var badgeSize: CGFloat = 28
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -26,7 +27,7 @@ struct LearnView: View {
                     progressSection
                     if model.lessons.isEmpty {
                         Text(verbatim: LearnText.lessonsUnavailable)
-                            .font(.system(size: 15, weight: .medium))
+                            .scaledFont(size: 15, weight: .medium)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
@@ -50,7 +51,7 @@ struct LearnView: View {
                     Button(LocalizedStringKey(LearnText.done)) {
                         dismiss()
                     }
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                 }
             }
@@ -77,7 +78,7 @@ struct LearnView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel(LocalizedStringKey(LearnText.progressSection))
             Text(verbatim: LearnText.progressText(read: model.readLessonCount, total: model.lessons.count))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             let total = model.lessons.count
             ProgressBar(progress: total > 0 ? Double(model.readLessonCount) / Double(total) : 0)
@@ -94,30 +95,30 @@ struct LearnView: View {
             Group {
                 if read {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 22, weight: .semibold))
+                        .scaledFont(size: 22, weight: .semibold)
                         .foregroundStyle(Theme.positive)
                 } else {
                     Text(verbatim: "\(number)")
-                        .font(.system(size: 14, weight: .bold))
+                        .scaledFont(size: 14, weight: .bold)
                         .foregroundStyle(Theme.textSecondary)
-                        .frame(width: 28, height: 28)
+                        .frame(width: badgeSize, height: badgeSize)
                         .background(Circle().fill(Theme.track))
                 }
             }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(verbatim: lesson.title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: LearnText.lessonSubtitle(read: read, checkCount: lesson.checks.count))
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: Theme.Spacing.s)
             Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .accessibilityHidden(true)
         }
@@ -135,11 +136,11 @@ struct LearnView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel(LocalizedStringKey(LearnText.coachSection))
             Text(verbatim: LearnText.suggestionTitle(mode))
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: LearnText.suggestionDetail(mode))
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
@@ -163,7 +164,7 @@ struct LearnView: View {
             suggestionDismissed = true
         } label: {
             Text(verbatim: LearnText.suggestionAction(mode))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -174,7 +175,7 @@ struct LearnView: View {
             suggestionDismissed = true
         } label: {
             Text(verbatim: LearnText.notNow)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())

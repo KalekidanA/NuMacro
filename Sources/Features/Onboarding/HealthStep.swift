@@ -39,14 +39,15 @@ struct HealthStep: View {
             case .unavailable:
                 HStack(alignment: .top, spacing: Theme.Spacing.m) {
                     Image(systemName: "heart.slash")
-                        .font(.system(size: 20, weight: .semibold))
+                        .scaledFont(size: 20, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                         Text("Apple Health is not available on this device.")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                         Text("You can enter your numbers by hand on the previous step.")
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -54,12 +55,12 @@ struct HealthStep: View {
             case .notConnected:
                 VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                     Text("NuMacro reads your weight, body fat, height, sex and birth date. Weigh-ins you log and workouts you finish here are saved to Apple Health too.")
-                        .font(.system(size: 14, weight: .regular))
+                        .scaledFont(size: 14, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let errorMessage {
                         Text(errorMessage)
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledFont(size: 14, weight: .medium)
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -74,18 +75,19 @@ struct HealthStep: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     HStack(spacing: Theme.Spacing.s) {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 20, weight: .semibold))
+                            .scaledFont(size: 20, weight: .semibold)
                             .foregroundStyle(Theme.positive)
+                            .accessibilityHidden(true)
                         Text("Apple Health is connected")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                     }
                     Text("Your scale weigh-ins sync on their own.")
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                     if let filledCount, filledCount > 0 {
                         Text("Filled in \(filledCount) \(filledCount == 1 ? "answer" : "answers") from Apple Health.")
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledFont(size: 14, weight: .medium)
                             .foregroundStyle(Theme.positive)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -109,15 +111,16 @@ struct HealthStep: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(alignment: .top, spacing: Theme.Spacing.m) {
                 Image(systemName: "scalemass")
-                    .font(.system(size: 20, weight: .semibold))
+                    .scaledFont(size: 20, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
                 Text("Don't have a smart scale? An affordable one like RENPHO syncs your weight to Apple Health.")
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text("Any scale that writes to Apple Health works. You can also type weigh-ins here.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -142,7 +145,7 @@ struct HealthStep: View {
             BodyDataRow(label: "Current weight", value: weightText)
             BodyDataRow(label: "Body fat", value: bodyFatText, detail: bodyFatDetail)
             Text("Missing something? Go back to add it by hand.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -220,17 +223,17 @@ private struct BodyDataRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
             Text(label)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: Theme.Spacing.s)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(value ?? String(localized: "Not set"))
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(value == nil ? Theme.textSecondary : Theme.textPrimary)
                     .multilineTextAlignment(.trailing)
                 if let detail {
                     Text(detail)
-                        .font(.system(size: 12, weight: .regular))
+                        .scaledFont(size: 12, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }

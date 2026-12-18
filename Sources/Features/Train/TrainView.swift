@@ -152,7 +152,7 @@ struct TrainView: View {
 
     private var returnNote: some View {
         Text("Picking up where you left off. Loads are a little lighter today.")
-            .font(.system(size: 15, weight: .medium))
+            .scaledFont(size: 15, weight: .medium)
             .foregroundStyle(Theme.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(Theme.Spacing.l)
@@ -178,7 +178,7 @@ struct TrainView: View {
             PrimaryButton(primaryTitle, systemImage: "play.fill", action: startOrContinue)
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -187,7 +187,7 @@ struct TrainView: View {
 
     private var emptyState: some View {
         Text("No exercises are planned yet. Check your training answers in Settings.")
-            .font(.system(size: 15, weight: .regular))
+            .scaledFont(size: 15, weight: .regular)
             .foregroundStyle(Theme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -241,7 +241,7 @@ struct TrainView: View {
                 showingDiscardConfirmation = true
             } label: {
                 Text("Discard workout")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())

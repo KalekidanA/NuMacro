@@ -68,7 +68,7 @@ struct PlanView: View {
             }
             if let errorMessage {
                 Text(verbatim: errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -146,16 +146,16 @@ struct PlanView: View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.m) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledFont(size: 17, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .frame(width: 24)
                     .accessibilityHidden(true)
                 Text(verbatim: title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
+                    .scaledFont(size: 13, weight: .bold)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -181,7 +181,7 @@ struct PlanView: View {
             .accessibilityLabel(Text("Previous day"))
             Spacer(minLength: 0)
             Text(verbatim: dayLabel)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
             Spacer(minLength: 0)
@@ -199,7 +199,7 @@ struct PlanView: View {
 
     private func circle(_ systemImage: String) -> some View {
         Image(systemName: systemImage)
-            .font(.system(size: 15, weight: .bold))
+            .scaledFont(size: 15, weight: .bold)
             .foregroundStyle(Theme.textPrimary)
             .frame(width: 44, height: 44)
             .background(Circle().fill(Theme.surface))
@@ -211,7 +211,7 @@ struct PlanView: View {
             ProgressView()
                 .tint(Theme.accent)
             Text(verbatim: PlanText.loading)
-                .font(.system(size: 15, weight: .medium))
+                .scaledFont(size: 15, weight: .medium)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

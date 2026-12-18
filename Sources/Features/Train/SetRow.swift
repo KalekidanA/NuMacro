@@ -37,10 +37,10 @@ struct SetRow: View {
             setLabel
             Spacer(minLength: Theme.Spacing.s)
             Text(summary)
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 18, weight: .semibold))
+                .scaledFont(size: 18, weight: .semibold)
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
         }
@@ -54,7 +54,7 @@ struct SetRow: View {
             setLabel
             Spacer(minLength: Theme.Spacing.s)
             Text(summary)
-                .font(.system(size: 16, weight: .regular))
+                .scaledFont(size: 16, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
         }
         .frame(minHeight: 44)
@@ -64,7 +64,7 @@ struct SetRow: View {
 
     private var setLabel: some View {
         Text("Set \(number)")
-            .font(.system(size: 14, weight: .semibold))
+            .scaledFont(size: 14, weight: .semibold)
             .foregroundStyle(Theme.textSecondary)
     }
 
@@ -115,7 +115,7 @@ struct SetRow: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(title)
-                .font(.system(size: 11, weight: .bold))
+                .scaledFont(size: 11, weight: .bold)
                 .tracking(1.0)
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.textSecondary)
@@ -124,7 +124,7 @@ struct SetRow: View {
                 TextField("", text: text)
                     .keyboardType(keyboard)
                     .multilineTextAlignment(.center)
-                    .font(.system(size: 20, weight: .bold))
+                    .scaledFont(size: 20, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .frame(minWidth: 44)
                     .accessibilityLabel(Text(title))
@@ -137,7 +137,7 @@ struct SetRow: View {
     private func stepButton(systemImage: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .heavy))
+                .scaledFont(size: 13, weight: .heavy)
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 36, height: 36)
                 .background(Theme.surface, in: Circle())

@@ -56,12 +56,12 @@ struct SharedFoodSheet: View {
                 header
                 foodCard
                 Text(verbatim: SharedFoodText.confirmSentence)
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let quietFailure {
                     Text(verbatim: quietFailure)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -114,7 +114,7 @@ struct SharedFoodSheet: View {
             Button(SharedFoodText.cancel) {
                 dismiss()
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.textSecondary)
             .frame(minWidth: 44, minHeight: 44)
             .buttonStyle(.plain)
@@ -124,16 +124,16 @@ struct SharedFoodSheet: View {
     private var foodCard: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text(verbatim: food.name)
-                .font(.system(size: 22, weight: .bold))
+                .scaledFont(size: 22, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             if let brand = food.brand, !brand.isEmpty {
                 Text(verbatim: brand)
-                    .font(.system(size: 14, weight: .regular))
+                    .scaledFont(size: 14, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
             }
             Text(verbatim: sourceLine)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             divider
@@ -144,7 +144,7 @@ struct SharedFoodSheet: View {
                     .monospacedDigit()
                 Spacer(minLength: Theme.Spacing.s)
                 Text(verbatim: FoodText.amountText(food.defaultAmount))
-                    .font(.system(size: 13, weight: .medium))
+                    .scaledFont(size: 13, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
             }
             HStack(spacing: Theme.Spacing.l) {
@@ -170,10 +170,10 @@ struct SharedFoodSheet: View {
     private func macroItem(_ title: LocalizedStringKey, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .scaledFont(size: 12, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
             Text(verbatim: "\(FoodText.grams(value)) g")
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
         }
@@ -206,7 +206,7 @@ struct SharedFoodSheet: View {
 
     private func noteRow(_ text: String, color: Color) -> some View {
         Text(verbatim: text)
-            .font(.system(size: 14, weight: .semibold))
+            .scaledFont(size: 14, weight: .semibold)
             .foregroundStyle(color)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
@@ -216,10 +216,11 @@ struct SharedFoodSheet: View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
                 Text(verbatim: title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 0)
             }

@@ -110,7 +110,7 @@ struct TrainingStep: View {
                         .stroke(Theme.surfaceBorder, lineWidth: 1)
                 )
                 Text("Pick the number of gym days you can keep most weeks.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
             }
 
@@ -124,7 +124,7 @@ struct TrainingStep: View {
                 .pickerStyle(.segmented)
                 .accessibilityLabel(Text("Session length"))
                 Text("Minutes per session, including warm-up.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
             }
 

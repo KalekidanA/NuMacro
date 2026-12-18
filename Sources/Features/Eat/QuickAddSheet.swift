@@ -123,7 +123,7 @@ struct QuickAddSheet: View {
                 nameField
                 if let message = errorMessage {
                     Text(message)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -167,7 +167,7 @@ struct QuickAddSheet: View {
             Button("Cancel") {
                 dismiss()
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.textSecondary)
             .frame(minWidth: 44, minHeight: 44)
             .buttonStyle(.plain)
@@ -184,11 +184,11 @@ struct QuickAddSheet: View {
                         draft.meal = meal
                     } label: {
                         Text(LocalizedStringKey(meal.title))
-                            .font(.system(size: 14, weight: .semibold))
+                            .scaledFont(size: 14, weight: .semibold)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .foregroundStyle(selected ? Theme.onAccent : Theme.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(Capsule().fill(selected ? Theme.accent : Theme.surface))
                             .overlay(
                                 Capsule().stroke(selected ? Color.clear : Theme.surfaceBorder, lineWidth: 1)
@@ -212,7 +212,7 @@ struct QuickAddSheet: View {
                     .focused($focusedField, equals: .calories)
                     .accessibilityLabel(Text("Calories"))
                 Text(verbatim: "kcal")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
             }
             .padding(.horizontal, Theme.Spacing.l)
@@ -226,7 +226,7 @@ struct QuickAddSheet: View {
                     .stroke(Theme.surfaceBorder, lineWidth: 1)
             )
             Text("Enter the calories from the label or your best guess.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -264,19 +264,19 @@ struct QuickAddSheet: View {
     private func macroRow(_ title: LocalizedStringKey, text: Binding<String>, field: Field) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
             TextField("0", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .focused($focusedField, equals: field)
                 .frame(maxWidth: 120)
                 .accessibilityLabel(Text(title))
             Text(verbatim: "g")
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
         }
         .frame(minHeight: 52)
@@ -286,7 +286,7 @@ struct QuickAddSheet: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel("Name (optional)")
             TextField("Quick add", text: $draft.name)
-                .font(.system(size: 16, weight: .medium))
+                .scaledFont(size: 16, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .focused($focusedField, equals: .name)
                 .submitLabel(.done)

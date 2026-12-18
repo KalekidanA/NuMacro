@@ -175,11 +175,11 @@ private struct TodayScreen: View {
     private func eventCountdownRow(_ plan: EventPlan) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             Image(systemName: "calendar")
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .accessibilityHidden(true)
             Text(verbatim: viewModel.eventCountdownText(plan))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -202,11 +202,11 @@ private struct TodayScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel(LocalizedStringKey(EventText.sectionLabel))
             Text(verbatim: viewModel.eventReachableText(plan))
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: EventText.choicesNote)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
@@ -241,16 +241,16 @@ private struct TodayScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel(LocalizedStringKey(EventText.eventDayLabel))
             Text(verbatim: viewModel.eventPassedText())
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(viewModel.maintainText)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let message = viewModel.goalErrorMessage {
                 Text(message)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -288,7 +288,7 @@ private struct TodayScreen: View {
     private func quietEventButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(verbatim: title)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -304,20 +304,20 @@ private struct TodayScreen: View {
         } label: {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "calendar.badge.checkmark")
-                    .font(.system(size: 18, weight: .semibold))
+                    .scaledFont(size: 18, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your week is ready")
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Text(WeeklyCheckInText.title(weekNumber: checkIn.weekNumber))
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -343,15 +343,15 @@ private struct TodayScreen: View {
         Button(action: onLogFood) {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "fork.knife")
-                    .font(.system(size: 18, weight: .semibold))
+                    .scaledFont(size: 18, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .accessibilityHidden(true)
                 Text("Log food")
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -376,11 +376,11 @@ private struct TodayScreen: View {
     private func completionRow(_ title: LocalizedStringKey) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 20, weight: .semibold))
+                .scaledFont(size: 20, weight: .semibold)
                 .foregroundStyle(Theme.positive)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: 0)
         }
@@ -407,15 +407,15 @@ private struct TodayScreen: View {
     ) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .semibold))
+                .scaledFont(size: 20, weight: .semibold)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
             Button(action, action: openLogSheet)
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(minHeight: 44)
                 .buttonStyle(.plain)
@@ -472,7 +472,7 @@ private struct TodayScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel("Coach note")
             Text(viewModel.coachNote)
-                .font(.system(size: 15, weight: .medium))
+                .scaledFont(size: 15, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -496,7 +496,7 @@ private struct TodayScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel("Tip")
             Text(verbatim: text)
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -524,16 +524,16 @@ private struct TodayScreen: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 SectionLabel(LocalizedStringKey(LearnText.weeklyCardLabel))
                 Text(verbatim: lesson.title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledFont(size: 17, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Theme.Spacing.xs) {
                     Text(verbatim: LearnText.readAction)
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(size: 12, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .accessibilityHidden(true)
                 }
@@ -563,22 +563,22 @@ private struct TodayScreen: View {
         } label: {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "book")
-                    .font(.system(size: 18, weight: .semibold))
+                    .scaledFont(size: 18, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: LearnText.rowTitle)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Text(verbatim: LearnText.rowSubtitle)
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -608,12 +608,12 @@ private struct TodayScreen: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 SectionLabel("Apple Health")
                 Text("Connect Apple Health to bring in weigh-ins from your smart scale.")
-                    .font(.system(size: 14, weight: .regular))
+                    .scaledFont(size: 14, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let message = viewModel.healthErrorMessage {
                     Text(message)
-                        .font(.system(size: 13, weight: .medium))
+                        .scaledFont(size: 13, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -621,7 +621,7 @@ private struct TodayScreen: View {
                     Task { await viewModel.connectHealth() }
                 } label: {
                     Text("Connect Apple Health")
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .frame(minHeight: 44)
                 }
@@ -639,7 +639,7 @@ private struct TodayScreen: View {
             )
         case .unavailable:
             Text("Apple Health isn't available on this device.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         case .connected:

@@ -75,7 +75,7 @@ struct CustomFoodSheet: View {
                 header
                 if let notice {
                     Text(verbatim: notice)
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(size: 14, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -86,7 +86,7 @@ struct CustomFoodSheet: View {
                 shareSection
                 if let message = errorMessage {
                     Text(verbatim: message)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -132,7 +132,7 @@ struct CustomFoodSheet: View {
             Button("Cancel") {
                 dismiss()
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.textSecondary)
             .frame(minWidth: 44, minHeight: 44)
             .buttonStyle(.plain)
@@ -143,7 +143,7 @@ struct CustomFoodSheet: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel("Name")
             TextField("For example Homemade granola", text: $draft.name)
-                .font(.system(size: 16, weight: .medium))
+                .scaledFont(size: 16, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .focused($focusedField, equals: .name)
                 .submitLabel(.next)
@@ -161,19 +161,19 @@ struct CustomFoodSheet: View {
             HStack(spacing: Theme.Spacing.s) {
                 TextField("For example 30", text: $draft.servingGrams)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledFont(size: 17, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .focused($focusedField, equals: .serving)
                     .accessibilityLabel(Text("Serving size in grams"))
                 Text(verbatim: "g")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
             }
             .padding(.horizontal, Theme.Spacing.l)
             .frame(minHeight: 52)
             .background(cardBackground)
             Text("The weight of one serving. We save it per 100 g so any amount works.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -190,7 +190,7 @@ struct CustomFoodSheet: View {
                     .focused($focusedField, equals: .calories)
                     .accessibilityLabel(Text("Calories per serving"))
                 Text(verbatim: "kcal")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
             }
             .padding(.horizontal, Theme.Spacing.l)
@@ -220,13 +220,13 @@ struct CustomFoodSheet: View {
                 SectionLabel(LocalizedStringKey(SharedFoodText.shareSection))
                 Toggle(isOn: shareBinding) {
                     Text(verbatim: SharedFoodText.shareSwitch)
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                 }
                 .tint(Theme.accent)
                 .frame(minHeight: 44)
                 Text(verbatim: model.sharedFoodsOptIn ? SharedFoodText.shareSwitchDetail : SharedFoodText.shareOffDetail)
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -263,19 +263,19 @@ struct CustomFoodSheet: View {
     private func macroRow(_ title: LocalizedStringKey, text: Binding<String>, field: Field) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
             TextField("0", text: text)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .focused($focusedField, equals: field)
                 .frame(maxWidth: 120)
                 .accessibilityLabel(Text(title))
             Text(verbatim: "g")
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
         }
         .frame(minHeight: 52)

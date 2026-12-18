@@ -67,7 +67,7 @@ struct ProgressTab: View {
             showingSettings = true
         } label: {
             Image(systemName: "gearshape.fill")
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.heroText)
                 .frame(width: 44, height: 44)
                 .background(.ultraThinMaterial, in: Circle())
@@ -111,7 +111,7 @@ struct ProgressTab: View {
                 Spacer(minLength: Theme.Spacing.s)
                 if let data = chartData {
                     Text("Week \(data.points.last?.week ?? 0)")
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(size: 12, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -133,11 +133,11 @@ struct ProgressTab: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 SectionLabel("Weekly check")
                 Text(WeeklyCheckInText.calorieChangeText(before: change.before, now: change.now))
-                    .font(.system(size: 17, weight: .bold))
+                    .scaledFont(size: 17, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
                 Text(WeeklyCheckInText.reasonSentence(for: change.reason))
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -171,7 +171,7 @@ struct ProgressTab: View {
                     SectionLabel("Strength path")
                     Spacer(minLength: Theme.Spacing.s)
                     Text("Week \(lift.points.last?.week ?? 0)")
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(size: 12, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 liftTitle(lift, among: lifts)
@@ -189,7 +189,7 @@ struct ProgressTab: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 SectionLabel("Strength path")
                 Text("Your main lifts will show here after your first workout with weights.")
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -206,10 +206,10 @@ struct ProgressTab: View {
             } label: {
                 HStack(spacing: Theme.Spacing.s) {
                     Text(liftName(lift))
-                        .font(.system(size: 17, weight: .bold))
+                        .scaledFont(size: 17, weight: .bold)
                         .multilineTextAlignment(.leading)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(size: 12, weight: .semibold)
                         .accessibilityHidden(true)
                 }
                 .foregroundStyle(Theme.accentText)
@@ -219,7 +219,7 @@ struct ProgressTab: View {
             .accessibilityHint(Text("Choose another lift."))
         } else {
             Text(liftName(lift))
-                .font(.system(size: 17, weight: .bold))
+                .scaledFont(size: 17, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
         }
     }
@@ -231,11 +231,11 @@ struct ProgressTab: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text("Your weight path will show here once your plan starts.")
-                .font(.system(size: 15, weight: .medium))
+                .scaledFont(size: 15, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Log your first weigh-in to see where the plan leads.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -256,7 +256,7 @@ struct ProgressTab: View {
                     showingAddScan = true
                 } label: {
                     Text(verbatim: ScanText.addScan)
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(size: 14, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -274,11 +274,11 @@ struct ProgressTab: View {
                 } label: {
                     HStack(spacing: Theme.Spacing.s) {
                         Text(verbatim: ScanText.allScans)
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledFont(size: 15, weight: .semibold)
                             .foregroundStyle(Theme.accentText)
                         Spacer(minLength: Theme.Spacing.s)
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
+                            .scaledFont(size: 13, weight: .semibold)
                             .foregroundStyle(Theme.textSecondary)
                             .accessibilityHidden(true)
                     }
@@ -289,7 +289,7 @@ struct ProgressTab: View {
                 .accessibilityHint(Text("Opens every saved scan."))
             } else {
                 Text(verbatim: ScanText.noScans)
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -301,12 +301,12 @@ struct ProgressTab: View {
         let fields: [ScanField] = [.bodyFatPercent, .leanMass, .fatMass]
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(verbatim: ScanText.dateText(scan.date))
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
             let available = fields.filter { ScanText.value(of: $0, in: scan) != nil }
             if available.isEmpty {
                 Text(verbatim: ScanText.noScanValues)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -314,11 +314,11 @@ struct ProgressTab: View {
                     if let value = ScanText.value(of: field, in: scan) {
                         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                             Text(verbatim: ScanText.fieldTitle(field))
-                                .font(.system(size: 14, weight: .medium))
+                                .scaledFont(size: 14, weight: .medium)
                                 .foregroundStyle(Theme.textSecondary)
                             Spacer(minLength: Theme.Spacing.s)
                             Text(verbatim: ScanText.valueText(value, for: field, units: units))
-                                .font(.system(size: 17, weight: .bold))
+                                .scaledFont(size: 17, weight: .bold)
                                 .foregroundStyle(Theme.textPrimary)
                                 .monospacedDigit()
                         }
@@ -370,6 +370,16 @@ struct ProgressTab: View {
         .frame(height: 84)
         .accessibilityElement()
         .accessibilityLabel(Text("Body fat over scans"))
+        .accessibilityValue(Text(scanChartSummary(points)))
+    }
+
+    private func scanChartSummary(_ points: [ScanBodyFatPoint]) -> String {
+        guard let first = points.first, let last = points.last else {
+            return String(localized: "No scans yet")
+        }
+        let from = first.bodyFat.formatted(.number.precision(.fractionLength(0...1)))
+        let to = last.bodyFat.formatted(.number.precision(.fractionLength(0...1)))
+        return String(localized: "\(points.count) scans, from \(from)% to \(to)% body fat")
     }
 
     // MARK: Chart data

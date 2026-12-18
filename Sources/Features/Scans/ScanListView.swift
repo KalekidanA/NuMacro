@@ -27,13 +27,13 @@ struct ScanListView: View {
                     }
                     if let message {
                         Text(verbatim: message)
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledFont(size: 14, weight: .medium)
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if model.scans.isEmpty {
                         Text(verbatim: ScanText.noScans)
-                            .font(.system(size: 15, weight: .medium))
+                            .scaledFont(size: 15, weight: .medium)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, Theme.Spacing.s)
@@ -55,7 +55,7 @@ struct ScanListView: View {
                     Button(LocalizedStringKey(ScanText.done)) {
                         dismiss()
                     }
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                 }
             }
@@ -97,10 +97,10 @@ struct ScanListView: View {
             HStack(alignment: .top, spacing: Theme.Spacing.s) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(verbatim: ScanText.dateText(scan.date))
-                        .font(.system(size: 16, weight: .bold))
+                        .scaledFont(size: 16, weight: .bold)
                         .foregroundStyle(Theme.textPrimary)
                     Text(verbatim: ScanText.kindTitle(scan.kind))
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(size: 12, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 Spacer(minLength: Theme.Spacing.s)
@@ -108,7 +108,7 @@ struct ScanListView: View {
                     scanToDelete = scan
                 } label: {
                     Image(systemName: "trash")
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -121,11 +121,11 @@ struct ScanListView: View {
                 if let value = ScanText.value(of: field, in: scan) {
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                         Text(verbatim: ScanText.fieldTitle(field))
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                         Spacer(minLength: Theme.Spacing.s)
                         Text(verbatim: ScanText.valueText(value, for: field, units: units))
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledFont(size: 15, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                             .monospacedDigit()
                     }

@@ -993,7 +993,7 @@ Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.m
 - Tests: every screen and workout type maps to a unique valid name; all names appear in `CREDITS.md`; a missing asset gives the fallback, not a crash.
 - Done when: tests pass, build has zero warnings. Add a Kal task to `state/phone-tests.md`: add licensed pictures to `HeroPhotos.xcassets` under the listed names and fill `CREDITS.md`; check each hero in light and dark with the headline readable.
 
-#### [ ] P37 [DeepSeek] Polish: empty, loading and error states, accessibility, copy review
+#### [x] P37 [DeepSeek] Polish: empty, loading and error states, accessibility, copy review
 - Files: only the screens named in the checklist as needed (`Sources/Features/**`, `Sources/DesignSystem/**`), `state/polish-checklist.md` (new, one line per screen and check, ticked as done), `Tests/CopyTests.swift`.
 - Steps: build the checklist from 2.14 "Polish" for every screen (Onboarding steps, Today, Train, workout logger, Eat Log and Plan, Grocery, Cook ahead, Progress, Scans, Learn, Settings and its sub screens). Fix each item in place: empty states say what to do next in one line; loading states use a spinner with a plain word; errors say what happened and what to try, with no scary words; every icon-only button, chart and tile has an accessibility label (charts also a short value summary); no text clips at the largest Dynamic Type; animations respect Reduce Motion; tap targets 44 pt. `CopyTests` scans all string files (`*Text.swift`, `lessons.json`, `ReminderText`) for em-dash and the banned words. Anything too big goes to "Later" in this plan, not into this phase.
 - Tests: `CopyTests` as above; the existing tests still pass.

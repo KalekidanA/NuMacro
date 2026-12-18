@@ -27,7 +27,7 @@ struct PrepPlanView: View {
                         loadingRow
                     } else if plan.batches.isEmpty {
                         Text(verbatim: PlanText.prepEmpty)
-                            .font(.system(size: 15, weight: .regular))
+                            .scaledFont(size: 15, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
@@ -64,15 +64,15 @@ struct PrepPlanView: View {
     private func batchCard(_ batch: PrepPlan.Batch) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text(verbatim: batch.name)
-                .font(.system(size: 17, weight: .bold))
+                .scaledFont(size: 17, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: PlanText.cookDayText(batch.cookDay, today: today, calendar: calendar))
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: PlanText.coveredDaysText(batch.days, today: today, calendar: calendar))
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             divider.padding(.vertical, Theme.Spacing.xs)
@@ -93,12 +93,12 @@ struct PrepPlanView: View {
         let ingredient = model.ingredient(item.ingredient)
         return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
             Text(verbatim: ingredient?.name ?? item.ingredient)
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Theme.Spacing.s)
             Text(verbatim: PlanText.amountText(grams: item.grams, ingredient: ingredient, units: units))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
@@ -113,7 +113,7 @@ struct PrepPlanView: View {
             ProgressView()
                 .tint(Theme.accent)
             Text(verbatim: PlanText.loading)
-                .font(.system(size: 15, weight: .medium))
+                .scaledFont(size: 15, weight: .medium)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

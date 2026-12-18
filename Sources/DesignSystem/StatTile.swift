@@ -33,13 +33,13 @@ struct StatTile: View {
                     .minimumScaleFactor(0.6)
                 if let unit {
                     Text(unit)
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
             if let caption {
                 Text(caption)
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

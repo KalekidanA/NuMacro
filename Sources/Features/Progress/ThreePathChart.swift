@@ -124,7 +124,7 @@ struct ThreePathChart: View {
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .annotation(position: .top, alignment: .trailing, spacing: 2) {
                             Text(verbatim: event.name)
-                                .font(.system(size: 10, weight: .semibold))
+                                .scaledFont(size: 10, weight: .semibold)
                                 .foregroundStyle(Theme.textSecondary)
                                 .lineLimit(1)
                         }
@@ -139,7 +139,7 @@ struct ThreePathChart: View {
                     AxisValueLabel {
                         if let week = value.as(Double.self) {
                             Text("\(Int(week.rounded()))w")
-                                .font(.system(size: 11, weight: .medium))
+                                .scaledFont(size: 11, weight: .medium)
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
@@ -152,7 +152,7 @@ struct ThreePathChart: View {
                     AxisValueLabel {
                         if let weight = value.as(Double.self) {
                             Text(weight.formatted(.number.precision(.fractionLength(0...1))))
-                                .font(.system(size: 11, weight: .medium))
+                                .scaledFont(size: 11, weight: .medium)
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
@@ -171,7 +171,7 @@ struct ThreePathChart: View {
             legend
 
             Text(subject.caption)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -217,11 +217,11 @@ struct ThreePathChart: View {
         HStack(spacing: Theme.Spacing.s) {
             ChartSwatch(color: color, style: style)
             Text(title)
-                .font(.system(size: 14, weight: .medium))
+                .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
             Text(value)
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
         }
         .accessibilityElement(children: .combine)

@@ -47,7 +47,7 @@ struct AgreementStep: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             Text("NuMacro gives science-based estimates to help you plan your training and nutrition. It isn't medical advice, so check with your doctor if you have a health condition.")
-                .font(.system(size: 16, weight: .medium))
+                .scaledFont(size: 16, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -59,15 +59,17 @@ struct AgreementStep: View {
             } label: {
                 HStack(spacing: Theme.Spacing.m) {
                     Image(systemName: "doc.text")
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
+                        .accessibilityHidden(true)
                     Text("Read the Terms of Use")
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
+                        .accessibilityHidden(true)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -82,13 +84,13 @@ struct AgreementStep: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Toggle(isOn: $draft.isAdult) {
                     Text("I'm 18 or older")
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                 }
                 .tint(Theme.accent)
                 .frame(minHeight: 44)
                 Text("Tapping I agree means you accept the Terms of Use.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -124,7 +126,7 @@ struct TermsSheet: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                 }
             }
@@ -158,16 +160,16 @@ private struct TermsContent: View {
                 .padding(.bottom, Theme.Spacing.xs)
         } else if line.hasPrefix("## ") {
             Text(String(line.dropFirst(3)))
-                .font(.system(size: 17, weight: .bold))
+                .scaledFont(size: 17, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.top, Theme.Spacing.s)
         } else if line.hasPrefix("- ") {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                 Text("•")
-                    .font(.system(size: 15, weight: .bold))
+                    .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.textSecondary)
                 Text(inlineMarkdown(String(line.dropFirst(2))))
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -175,7 +177,7 @@ private struct TermsContent: View {
             EmptyView()
         } else {
             Text(inlineMarkdown(line))
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }

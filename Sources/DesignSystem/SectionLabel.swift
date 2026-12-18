@@ -10,7 +10,7 @@ struct SectionLabel: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 12, weight: .bold))
+            .scaledFont(size: 12, weight: .bold)
             .tracking(1.2)
             .textCase(.uppercase)
             .foregroundStyle(Theme.textSecondary)

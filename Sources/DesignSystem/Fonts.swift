@@ -1,6 +1,27 @@
 // Sources/DesignSystem/Fonts.swift — Anton display font registration and helpers.
 import CoreText
 import SwiftUI
+import UIKit
+
+extension View {
+    /// A system font at the design's point size that grows with Dynamic Type up to the largest accessibility sizes.
+    func scaledFont(size: CGFloat, weight: Font.Weight = .regular) -> some View {
+        modifier(ScaledSystemFont(size: size, weight: weight))
+    }
+}
+
+private struct ScaledSystemFont: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let size: CGFloat
+    let weight: Font.Weight
+
+    func body(content: Content) -> some View {
+        // Reading dynamicTypeSize makes the view redraw as soon as the text size changes.
+        _ = dynamicTypeSize
+        let scaled = UIFontMetrics.default.scaledValue(for: size)
+        return content.font(.system(size: scaled, weight: weight))
+    }
+}
 
 enum Fonts {
     static let anton = "Anton-Regular"

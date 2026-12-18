@@ -65,7 +65,7 @@ struct RestTimerBar: View {
                             .accessibilityLabel(Text("\(remaining) seconds left"))
                     } else {
                         Text("Rest done")
-                            .font(.system(size: 17, weight: .bold))
+                            .scaledFont(size: 17, weight: .bold)
                             .foregroundStyle(Theme.textPrimary)
                     }
                 }
@@ -74,7 +74,7 @@ struct RestTimerBar: View {
                     Button("+30 s") {
                         timer.extend(by: 30)
                     }
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .padding(.horizontal, Theme.Spacing.m)
                     .frame(minHeight: 44)
@@ -84,7 +84,7 @@ struct RestTimerBar: View {
                 Button(remaining > 0 ? "Skip" : "Done") {
                     timer.skip()
                 }
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(minHeight: 44)
                 .buttonStyle(.plain)

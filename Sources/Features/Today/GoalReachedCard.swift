@@ -11,16 +11,16 @@ struct GoalReachedCard: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel(viewModel.hasNoGoalWeight ? "Time to hold steady" : "Goal reached")
             Text(viewModel.goalReachedText(reached))
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(viewModel.maintainText)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let message = viewModel.goalErrorMessage {
                 Text(message)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -57,7 +57,7 @@ struct GoalReachedCard: View {
     private func quietButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())

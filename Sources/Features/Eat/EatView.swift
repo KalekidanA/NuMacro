@@ -175,7 +175,7 @@ private struct EatScreen: View {
             }
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -190,13 +190,13 @@ private struct EatScreen: View {
             }
             if model.coachMode == .shared {
                 Text(verbatim: FoodText.sharedModeNote)
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if entries.isEmpty {
                 Text("Nothing logged yet. Start with your next meal.")
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, Theme.Spacing.l)
@@ -231,7 +231,7 @@ private struct EatScreen: View {
                 moveDay(-1)
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 15, weight: .bold))
+                    .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(Theme.surface))
@@ -241,7 +241,7 @@ private struct EatScreen: View {
             .accessibilityLabel(Text("Previous day"))
             Spacer(minLength: 0)
             Text(verbatim: dayLabel)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
             Spacer(minLength: 0)
@@ -249,7 +249,7 @@ private struct EatScreen: View {
                 moveDay(1)
             } label: {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .bold))
+                    .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(Theme.surface))
@@ -314,15 +314,15 @@ private struct EatScreen: View {
         } label: {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "eye")
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledFont(size: 17, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .accessibilityHidden(true)
                 Text(verbatim: FoodText.showTargets)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -349,14 +349,14 @@ private struct EatScreen: View {
     private func undoRow(_ undo: PendingUndo) -> some View {
         HStack(spacing: Theme.Spacing.s) {
             Text("Deleted \(undo.entry.name)")
-                .font(.system(size: 14, weight: .medium))
+                .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
             Spacer(minLength: Theme.Spacing.s)
             Button("Undo") {
                 restore(undo)
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.accentText)
             .frame(minHeight: 44)
             .buttonStyle(.plain)
@@ -417,11 +417,11 @@ private struct MacroBar: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
                 Text(verbatim: FoodText.progressText(eaten: eaten, target: target, unit: unit, coachMode: coachMode))
-                    .font(.system(size: 13, weight: .medium))
+                    .scaledFont(size: 13, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             }

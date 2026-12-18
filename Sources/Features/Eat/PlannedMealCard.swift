@@ -17,7 +17,7 @@ struct PlannedMealCard: View {
                 content(planned: planned, recipe: recipe)
             } else {
                 Text(verbatim: PlanText.noMeal)
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -43,9 +43,10 @@ struct PlannedMealCard: View {
             if isLogged {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
                     Text(verbatim: PlanText.logged)
                 }
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.positive)
                 .accessibilityElement(children: .combine)
             }
@@ -57,12 +58,12 @@ struct PlannedMealCard: View {
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(verbatim: recipe.name)
-                        .font(.system(size: 17, weight: .bold))
+                        .scaledFont(size: 17, weight: .bold)
                         .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(verbatim: PlanText.detailText(planned: planned, minutes: recipe.minutes))
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.leading)
                 }
@@ -75,7 +76,7 @@ struct PlannedMealCard: View {
             .accessibilityHint(Text("Opens the recipe."))
             Button(action: onSwap) {
                 Text(verbatim: PlanText.swap)
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .padding(.horizontal, Theme.Spacing.m)
                     .padding(.vertical, Theme.Spacing.s)

@@ -49,7 +49,7 @@ struct LogWeightSheet: View {
             Button("Cancel") {
                 dismiss()
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.textSecondary)
             .frame(minWidth: 44, minHeight: 44)
             .buttonStyle(.plain)
@@ -67,7 +67,7 @@ struct LogWeightSheet: View {
                     .focused($isWeightFocused)
                     .accessibilityLabel(Text("Weight in \(viewModel.units.weightUnit)"))
                 Text(verbatim: viewModel.units.weightUnit)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
             }
             .padding(.horizontal, Theme.Spacing.l)
@@ -82,13 +82,13 @@ struct LogWeightSheet: View {
             )
 
             Text(verbatim: viewModel.entryCaption)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let message = viewModel.errorMessage {
                 Text(message)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }

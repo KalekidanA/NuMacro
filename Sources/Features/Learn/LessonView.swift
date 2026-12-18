@@ -36,20 +36,20 @@ struct LessonView: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     SectionLabel(LocalizedStringKey(LearnText.lessonNumber(current: lessonNumber, total: model.lessons.count)))
                     Text(verbatim: lesson.title)
-                        .font(.system(size: 28, weight: .bold))
+                        .scaledFont(size: 28, weight: .bold)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(Array(fill(lesson.body).components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
                     Text(verbatim: paragraph)
-                        .font(.system(size: 17, weight: .regular))
+                        .scaledFont(size: 17, weight: .regular)
                         .foregroundStyle(Theme.textPrimary)
                         .lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let saveError {
                     Text(verbatim: saveError)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -79,7 +79,7 @@ struct LessonView: View {
                 SectionLabel(LocalizedStringKey(LearnText.skillCheckLabel))
                 Spacer(minLength: Theme.Spacing.s)
                 Text(verbatim: LearnText.checkNumber(current: checkIndex + 1, total: lesson.checks.count))
-                    .font(.system(size: 12, weight: .semibold))
+                    .scaledFont(size: 12, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
             }
             let check = lesson.checks[checkIndex]

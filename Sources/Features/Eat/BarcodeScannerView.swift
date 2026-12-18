@@ -43,8 +43,14 @@ struct BarcodeScannerView: View {
     @ViewBuilder private var cameraLayer: some View {
         switch camera {
         case .checking:
-            ProgressView()
-                .tint(.white)
+            VStack(spacing: Theme.Spacing.m) {
+                ProgressView()
+                    .tint(.white)
+                Text("Opening the camera...")
+                    .scaledFont(size: 15, weight: .medium)
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            .accessibilityElement(children: .combine)
         case .ready:
             BarcodeScannerRepresentable { raw in
                 scannerFound(raw)
@@ -53,10 +59,11 @@ struct BarcodeScannerView: View {
         case .unavailable:
             VStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "camera")
-                    .font(.system(size: 28, weight: .semibold))
+                    .scaledFont(size: 28, weight: .semibold)
                     .foregroundStyle(.white.opacity(0.7))
+                    .accessibilityHidden(true)
                 Text("The camera isn't available. Type the number instead.")
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium)
                     .foregroundStyle(.white.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -72,7 +79,7 @@ struct BarcodeScannerView: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 16, weight: .bold))
+                        .scaledFont(size: 16, weight: .bold)
                         .foregroundStyle(.white)
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Color.black.opacity(0.45)))
@@ -82,7 +89,7 @@ struct BarcodeScannerView: View {
                 Spacer(minLength: Theme.Spacing.s)
                 if camera == .ready {
                     Text("Point the camera at a barcode")
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -103,9 +110,10 @@ struct BarcodeScannerView: View {
             } label: {
                 HStack(spacing: Theme.Spacing.s) {
                     Image(systemName: "keyboard")
+                    .accessibilityHidden(true)
                     Text("Type the number")
                 }
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(.white)
                 .padding(.horizontal, Theme.Spacing.xl)
                 .frame(minHeight: 52)
@@ -131,12 +139,12 @@ struct BarcodeScannerView: View {
                         .textCase(.uppercase)
                         .foregroundStyle(Theme.textPrimary)
                     Text("The digits under the barcode.")
-                        .font(.system(size: 14, weight: .regular))
+                        .scaledFont(size: 14, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 TextField("For example 012000161155", text: $manualCode)
                     .keyboardType(.numberPad)
-                    .font(.system(size: 18, weight: .semibold))
+                    .scaledFont(size: 18, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.horizontal, Theme.Spacing.l)
                     .frame(minHeight: 52)
@@ -151,7 +159,7 @@ struct BarcodeScannerView: View {
                     .accessibilityLabel(Text("Barcode number"))
                 if let manualError {
                     Text(verbatim: manualError)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -161,7 +169,7 @@ struct BarcodeScannerView: View {
                         manualCode = ""
                         manualError = nil
                     }
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(
@@ -176,7 +184,7 @@ struct BarcodeScannerView: View {
                     Button("Look up") {
                         submitManual()
                     }
-                    .font(.system(size: 15, weight: .bold))
+                    .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(

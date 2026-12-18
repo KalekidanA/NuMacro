@@ -12,7 +12,7 @@ struct HowItWorksView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 Text("NuMacro uses established formulas, then adjusts them from your own weigh-ins and food log. Every number is an estimate, not a promise.")
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -128,7 +128,7 @@ struct HowItWorksView: View {
                 )
 
                 Text("Sources: Mifflin-St Jeor and Katch-McArdle energy equations, the Epley one-rep max formula, and standard energy balance of about 7,700 kcal per kg of body mass.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -151,11 +151,11 @@ struct HowItWorksView: View {
                     }
                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                         Text(group.heading)
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                         ForEach(Array(group.lines.enumerated()), id: \.offset) { _, line in
                             Text(line)
-                                .font(.system(size: 14, weight: .regular))
+                                .scaledFont(size: 14, weight: .regular)
                                 .foregroundStyle(Theme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }

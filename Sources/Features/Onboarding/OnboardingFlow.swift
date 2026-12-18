@@ -24,6 +24,7 @@ enum OnboardingStep: Int, CaseIterable {
 
 struct OnboardingFlow: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var draft = OnboardingDraft()
     @State private var step: OnboardingStep = .goal
     @State private var errorMessage: String?
@@ -106,7 +107,7 @@ struct OnboardingFlow: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -130,8 +131,12 @@ struct OnboardingFlow: View {
     private func goBack() {
         errorMessage = nil
         guard let previous = OnboardingStep(rawValue: step.rawValue - 1) else { return }
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+        if reduceMotion {
             step = previous
+        } else {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+                step = previous
+            }
         }
     }
 
@@ -146,8 +151,12 @@ struct OnboardingFlow: View {
         }
         guard let next = OnboardingStep(rawValue: step.rawValue + 1) else { return }
         errorMessage = nil
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+        if reduceMotion {
             step = next
+        } else {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
+                step = next
+            }
         }
     }
 
@@ -179,7 +188,7 @@ struct OnboardingStepHeader: View {
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(subtitle)
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -200,7 +209,7 @@ struct WhyWeAsk: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             SectionLabel("Why we ask")
             Text(text)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -228,12 +237,12 @@ struct OnboardingChoice: View {
             HStack(alignment: .center, spacing: Theme.Spacing.m) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let detail {
                         Text(detail)
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(nil)
                             .fixedSize(horizontal: false, vertical: true)
@@ -245,8 +254,9 @@ struct OnboardingChoice: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .semibold))
+                    .scaledFont(size: 22, weight: .semibold)
                     .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary.opacity(0.5))
+                    .accessibilityHidden(true)
             }
             .padding(Theme.Spacing.l)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
@@ -274,7 +284,7 @@ struct SelectablePill: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(isSelected ? Theme.onAccent : Theme.textPrimary)
                 .padding(.horizontal, Theme.Spacing.l)
                 .frame(minHeight: 44)
@@ -353,12 +363,12 @@ struct OnboardingField: View {
                     .keyboardType(keyboard)
                     .textInputAutocapitalization(autocapitalization)
                     .autocorrectionDisabled()
-                    .font(.system(size: 17, weight: .regular))
+                    .scaledFont(size: 17, weight: .regular)
                     .foregroundStyle(Theme.textPrimary)
                     .accessibilityLabel(Text(label))
                 if let unit {
                     Text(unit)
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -374,7 +384,7 @@ struct OnboardingField: View {
             )
             if let caption {
                 Text(caption)
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -396,11 +406,12 @@ struct SecondaryButton: View {
                         .tint(Theme.accentText)
                 } else {
                     Image(systemName: systemImage)
-                        .font(.system(size: 16, weight: .heavy))
+                        .scaledFont(size: 16, weight: .heavy)
+                        .accessibilityHidden(true)
                 }
                 Text(title)
             }
-            .font(.system(size: 15, weight: .heavy))
+            .scaledFont(size: 15, weight: .heavy)
             .tracking(0.6)
             .textCase(.uppercase)
             .foregroundStyle(Theme.accentText)
@@ -422,17 +433,26 @@ struct SecondaryButton: View {
 
 private struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
+        SecondaryButtonPress(configuration: configuration)
+    }
+}
+
+private struct SecondaryButtonPress: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let configuration: ButtonStyleConfiguration
+
+    var body: some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
     }
 }
 
 private struct BackButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .heavy))
+            .scaledFont(size: 15, weight: .heavy)
             .tracking(0.6)
             .textCase(.uppercase)
             .foregroundStyle(Theme.textSecondary)

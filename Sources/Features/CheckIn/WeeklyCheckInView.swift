@@ -66,11 +66,11 @@ struct WeeklyCheckInView: View {
             ForEach(rows) { row in
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
                     Text(row.label)
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledFont(size: 15, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                     Spacer(minLength: Theme.Spacing.s)
                     Text(row.value)
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
@@ -98,13 +98,13 @@ struct WeeklyCheckInView: View {
             calorieRow("Before", value: WeeklyCheckInText.calorieValue(checkIn.caloriesBefore))
             calorieRow("Now", value: WeeklyCheckInText.calorieValue(checkIn.caloriesNow))
             Text(WeeklyCheckInText.reasonSentence(for: checkIn.reason))
-                .font(.system(size: 15, weight: .medium))
+                .scaledFont(size: 15, weight: .medium)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Theme.Spacing.xs)
             if let note = WeeklyCheckInText.foodLoggingNote(daysLogged: checkIn.daysLogged) {
                 Text(note)
-                    .font(.system(size: 14, weight: .regular))
+                    .scaledFont(size: 14, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -126,11 +126,11 @@ struct WeeklyCheckInView: View {
     private func calorieRow(_ label: LocalizedStringKey, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
             Text(label)
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: Theme.Spacing.s)
             Text(value)
-                .font(.system(size: 17, weight: .bold))
+                .scaledFont(size: 17, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
         }

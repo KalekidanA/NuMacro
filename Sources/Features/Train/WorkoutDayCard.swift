@@ -55,18 +55,18 @@ struct WorkoutDayCard: View {
         HStack(spacing: Theme.Spacing.m) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(title)
-                    .font(.system(size: 17, weight: .bold))
+                    .scaledFont(size: 17, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
             Spacer(minLength: Theme.Spacing.s)
             if isCollapsible {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
                     .accessibilityHidden(true)
@@ -86,7 +86,7 @@ struct WorkoutDayCard: View {
     @ViewBuilder private var exerciseRows: some View {
         if rows.isEmpty {
             Text("No exercises planned for this day.")
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
@@ -123,7 +123,7 @@ struct WorkoutDayCard: View {
                     onSwap(row.id)
                 } label: {
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .frame(width: 32, height: 32)
                         .background(Theme.track, in: Circle())
@@ -142,11 +142,11 @@ struct WorkoutDayCard: View {
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(row.name)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                 Text(row.detail)
-                    .font(.system(size: 14, weight: .regular))
+                    .scaledFont(size: 14, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.leading)
             }

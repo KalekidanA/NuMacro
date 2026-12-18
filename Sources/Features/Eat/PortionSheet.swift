@@ -80,14 +80,14 @@ struct PortionSheet: View {
                 header
                 if let allergenText {
                     Text(verbatim: allergenText)
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(size: 14, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 calorieSummary
                 if let sodiumLine {
                     Text(verbatim: sodiumLine)
-                        .font(.system(size: 13, weight: .medium))
+                        .scaledFont(size: 13, weight: .medium)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -95,7 +95,7 @@ struct PortionSheet: View {
                 portionCard
                 if let message = errorMessage {
                     Text(verbatim: message)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -131,7 +131,7 @@ struct PortionSheet: View {
                 Button("Cancel") {
                     dismiss()
                 }
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(minWidth: 44, minHeight: 44)
                 .buttonStyle(.plain)
@@ -139,23 +139,23 @@ struct PortionSheet: View {
             HStack(alignment: .top, spacing: Theme.Spacing.m) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(verbatim: food.name)
-                        .font(.system(size: 22, weight: .bold))
+                        .scaledFont(size: 22, weight: .bold)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let brand = food.brand, !brand.isEmpty {
                         Text(verbatim: brand)
-                            .font(.system(size: 14, weight: .regular))
+                            .scaledFont(size: 14, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                     }
                     Text(verbatim: sourceDetailOverride ?? SharedFoodText.portionSourceDetail(for: food))
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Theme.Spacing.s)
                 Button(action: toggleFavorite) {
                     Image(systemName: isFavorite ? "star.fill" : "star")
-                        .font(.system(size: 18, weight: .semibold))
+                        .scaledFont(size: 18, weight: .semibold)
                         .foregroundStyle(isFavorite ? Theme.accent : Theme.textSecondary)
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Theme.surface))
@@ -175,7 +175,7 @@ struct PortionSheet: View {
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
                 Text(verbatim: "kcal")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
             }
             HStack(spacing: Theme.Spacing.l) {
@@ -189,10 +189,10 @@ struct PortionSheet: View {
     private func macroItem(_ title: LocalizedStringKey, value: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .scaledFont(size: 12, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
             Text(verbatim: "\(FoodText.grams(value)) g")
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
         }
@@ -205,7 +205,7 @@ struct PortionSheet: View {
             SectionLabel("Amount")
             HStack(spacing: Theme.Spacing.s) {
                 Text("Portion")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
                 Picker("Portion", selection: portionSelection) {
@@ -226,7 +226,7 @@ struct PortionSheet: View {
                 TextField("1", text: $draft.quantityText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.center)
-                    .font(.system(size: 22, weight: .bold))
+                    .scaledFont(size: 22, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
                     .frame(maxWidth: 120, minHeight: 48)
@@ -237,7 +237,7 @@ struct PortionSheet: View {
                 }
                 Spacer(minLength: 0)
                 Text(verbatim: "\(PortionDraft.text(for: draft.quantity ?? 0)) × \(draft.portion.label)")
-                    .font(.system(size: 13, weight: .medium))
+                    .scaledFont(size: 13, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -274,7 +274,7 @@ struct PortionSheet: View {
     private func stepButton(systemImage: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 16, weight: .bold))
+                .scaledFont(size: 16, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.background))

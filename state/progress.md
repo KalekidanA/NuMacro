@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33, P34, P35 and P36 are done, P37 is the last [DeepSeek] phase before P38 [Claude].
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33, P34, P35, P36 and P37 are done. P38 [Claude] is next (launch prep). Check `state/polish-checklist.md` and the P37 phone tests.
 
 ## Next
-P37 [DeepSeek] Polish: empty, loading and error states, accessibility, copy review. Run `cds`.
+P38 [Claude] Privacy manifest, App Store privacy labels, privacy policy, TestFlight readiness review. Run `claude`.
 
 ## Last build
-P36: App builds with zero warnings and 244 app tests pass (7 new in HeroImageTests).
+P37: App builds with zero warnings and 247 app tests pass (3 new in CopyTests); Kit 324 tests pass.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -237,6 +237,8 @@ P36: App builds with zero warnings and 244 app tests pass (7 new in HeroImageTes
   - Hero photos are Kal's to supply; the app falls back to the gradient. A build session never downloads pictures.
 
 - 2026-12-18 P36: Hero photos. `HeroImage` in `Sources/DesignSystem/` maps the four screens and eight workout types to 12 unique `hero-<name>` asset names; `DayKind` maps to push, pull, legs, upper, lower or fullbody, and nil to rest. `HeroHeader` takes `imageName` plus an optional `fallbackImageName` and shows the first bundled photo with the dark overlay, else the gradient. Today and Train prefer the next workout's photo (active workout first on Train) and fall back to `hero-today`/`hero-train`; Eat and Progress use their screen photo. `HeroPhotos.xcassets` is an empty catalog and `Sources/Resources/Photos/CREDITS.md` has a row for every name for Kal to fill in.
+
+- 2026-12-18 P37: Polish pass. `scaledFont(size:weight:)` in `Sources/DesignSystem/Fonts.swift` scales every system font with Dynamic Type; only the lone dash placeholder in `FoodText` is exempt in `CopyTests`. Reduce Motion respected in buttons, onboarding steps, cards and progress bars. Checklist and fixes are in `state/polish-checklist.md`.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.

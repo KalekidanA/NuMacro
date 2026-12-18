@@ -45,7 +45,7 @@ struct LimitsStep: View {
                 }
             }
             Text("Pick every area that applies. Leave it blank if none.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -56,7 +56,7 @@ struct LimitsStep: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             SectionLabel("Doctor guidance (optional)")
             Text("Only fill this in if your doctor gave you specific limits. You can add or change them later in Settings.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -96,10 +96,10 @@ struct LimitsStep: View {
                 Toggle(isOn: $draft.doctorLimits.avoidHighImpact) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Avoid high-impact exercise")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                         Text("Jumps, running and other hard landings.")
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -113,10 +113,10 @@ struct LimitsStep: View {
                 Toggle(isOn: $draft.doctorLimits.avoidHeavyLifting) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Avoid heavy lifting")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                         Text("Keep weights light and reps higher.")
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

@@ -43,11 +43,11 @@ struct SwapExerciseSheet: View {
             SectionLabel("Current exercise")
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Text(exercise.name)
-                    .font(.system(size: 18, weight: .bold))
+                    .scaledFont(size: 18, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(exercise.cue)
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -74,14 +74,14 @@ struct SwapExerciseSheet: View {
             SectionLabel("Choose a replacement")
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             let alternatives = model.trainingAlternatives(to: exerciseID)
             if alternatives.isEmpty {
                 Text("No other safe exercise for this movement. You can keep this one.")
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -103,21 +103,21 @@ struct SwapExerciseSheet: View {
         HStack(alignment: .top, spacing: Theme.Spacing.m) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(exercise.name)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                 Text("\(exercise.primary.title) · \(exercise.loadType.title)")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                 Text(exercise.cue)
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Theme.Spacing.s)
             Image(systemName: "arrow.left.arrow.right")
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(width: 32, height: 32)
                 .background(Theme.track, in: Circle())

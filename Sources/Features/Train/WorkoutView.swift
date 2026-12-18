@@ -84,13 +84,13 @@ private struct WorkoutScreen: View {
                     primaryArea(exercise: exercise)
                     if let message = viewModel.errorMessage {
                         Text(message)
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledFont(size: 14, weight: .medium)
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
                     Text("No exercises are planned for this workout.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledFont(size: 15, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -108,7 +108,7 @@ private struct WorkoutScreen: View {
                 dismiss()
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .bold))
+                    .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .frame(width: 44, height: 44)
                     .background(Theme.surface, in: Circle())
@@ -119,7 +119,7 @@ private struct WorkoutScreen: View {
             .accessibilityLabel(Text("Close workout"))
             Spacer(minLength: Theme.Spacing.s)
             Text(viewModel.model.activeWorkout?.kind.title ?? String(localized: "Workout"))
-                .font(.system(size: 12, weight: .bold))
+                .scaledFont(size: 12, weight: .bold)
                 .tracking(1.2)
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.textSecondary)
@@ -127,7 +127,7 @@ private struct WorkoutScreen: View {
             Button("Finish") {
                 finish()
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.accentText)
             .frame(minWidth: 44, minHeight: 44)
             .buttonStyle(.plain)
@@ -140,7 +140,7 @@ private struct WorkoutScreen: View {
                 SectionLabel(LocalizedStringKey(viewModel.exercisePositionText))
                 Spacer(minLength: Theme.Spacing.s)
                 Text("\(viewModel.completedSets) of \(viewModel.totalPlannedSets) sets")
-                    .font(.system(size: 13, weight: .medium))
+                    .scaledFont(size: 13, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
             }
             ProgressBar(progress: viewModel.progress)
@@ -161,7 +161,7 @@ private struct WorkoutScreen: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                         Image(systemName: "info.circle")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textSecondary)
                     }
                     .frame(minHeight: 44, alignment: .leading)
@@ -181,7 +181,7 @@ private struct WorkoutScreen: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 22, weight: .semibold))
+                        .scaledFont(size: 22, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -189,11 +189,11 @@ private struct WorkoutScreen: View {
                 .accessibilityLabel(Text("Exercise options"))
             }
             Text(exercise.cue)
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(targetLine(exercise: exercise, planned: planned))
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
         }
     }
@@ -279,11 +279,11 @@ private struct WorkoutScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel("Last set done")
             Text("How many more could you do?")
-                .font(.system(size: 20, weight: .bold))
+                .scaledFont(size: 20, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Your answer sets the next load for \(exercise.name).")
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Theme.Spacing.s) {
@@ -292,7 +292,7 @@ private struct WorkoutScreen: View {
                         viewModel.answerRIR(value)
                     } label: {
                         Text(value == 3 ? "3+" : "\(value)")
-                            .font(.system(size: 20, weight: .bold))
+                            .scaledFont(size: 20, weight: .bold)
                             .foregroundStyle(Theme.textPrimary)
                             .frame(maxWidth: .infinity, minHeight: 56)
                             .background(
@@ -308,7 +308,7 @@ private struct WorkoutScreen: View {
             Button("Skip") {
                 viewModel.answerRIR(nil)
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.textSecondary)
             .frame(minHeight: 44)
             .buttonStyle(.plain)
@@ -340,12 +340,12 @@ private struct WorkoutScreen: View {
     private var emptyState: some View {
         VStack(spacing: Theme.Spacing.l) {
             Text("This workout has ended.")
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Button("Close") {
                 dismiss()
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.accentText)
             .frame(minHeight: 44)
             .buttonStyle(.plain)
@@ -378,7 +378,7 @@ private struct HurtSwapSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                     Text("Stop this exercise for today. Chest pain or dizziness means stop and get medical help.")
-                        .font(.system(size: 15, weight: .medium))
+                        .scaledFont(size: 15, weight: .medium)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(Theme.Spacing.l)
@@ -418,14 +418,14 @@ private struct HurtSwapSheet: View {
             SectionLabel("Swap for today")
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             let alternatives = model.trainingAlternatives(to: exerciseID)
             if alternatives.isEmpty {
                 Text("No other safe exercise for this movement today. Skip this one and go on with the rest.")
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -444,7 +444,7 @@ private struct HurtSwapSheet: View {
                 skip()
             } label: {
                 Text("Skip this exercise today")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -466,21 +466,21 @@ private struct HurtSwapSheet: View {
         HStack(alignment: .top, spacing: Theme.Spacing.m) {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(exercise.name)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                 Text("\(exercise.primary.title) · \(exercise.loadType.title)")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                 Text(exercise.cue)
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Theme.Spacing.s)
             Image(systemName: "arrow.left.arrow.right")
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(width: 32, height: 32)
                 .background(Theme.track, in: Circle())

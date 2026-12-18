@@ -63,7 +63,7 @@ struct ConfirmScanView: View {
                 }
                 if let message {
                     Text(verbatim: message)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -92,7 +92,7 @@ struct ConfirmScanView: View {
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: ScanText.bodyScanOnly)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -101,11 +101,11 @@ struct ConfirmScanView: View {
     private var warningLine: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.s) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .accessibilityHidden(true)
             Text(verbatim: ScanText.flagText(.numbersDontAddUp))
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -124,7 +124,7 @@ struct ConfirmScanView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             HStack(spacing: Theme.Spacing.s) {
                 Text(verbatim: ScanText.dateTitle)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
                 DatePicker(
@@ -139,7 +139,7 @@ struct ConfirmScanView: View {
             Divider().background(Theme.surfaceBorder)
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Text(verbatim: ScanText.reportTypeTitle)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Picker(LocalizedStringKey(ScanText.reportTypeTitle), selection: $kind) {
                     ForEach(ScanKind.allCases, id: \.self) { item in
@@ -180,12 +180,12 @@ struct ConfirmScanView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                 Text(verbatim: title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 Spacer(minLength: Theme.Spacing.s)
                 if let source = sourceLabel(for: field, checked: checked) {
                     Text(verbatim: source)
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(size: 12, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
@@ -196,7 +196,7 @@ struct ConfirmScanView: View {
                     prompt: Text(verbatim: ScanText.placeholder)
                 )
                 .keyboardType(.decimalPad)
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.trailing)
                 .padding(.horizontal, Theme.Spacing.m)
@@ -211,14 +211,14 @@ struct ConfirmScanView: View {
                 )
                 .accessibilityLabel(Text(verbatim: title))
                 Text(verbatim: ScanText.fieldUnit(field, units: units))
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(minWidth: 28, alignment: .leading)
                 Button {
                     clear(field)
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 20, weight: .regular))
+                        .scaledFont(size: 20, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -231,7 +231,7 @@ struct ConfirmScanView: View {
             }
             if showOutOfRange {
                 Text(verbatim: ScanText.flagText(.outOfRange(field)))
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -242,12 +242,12 @@ struct ConfirmScanView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Toggle(isOn: $alsoLogsWeight) {
                 Text(verbatim: ScanText.alsoLogWeight)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
             }
             .tint(Theme.accent)
             Text(verbatim: ScanText.alsoLogWeightCaption)
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

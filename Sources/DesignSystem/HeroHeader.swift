@@ -41,7 +41,7 @@ struct HeroHeader: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 if let badge {
                     Text(badge)
-                        .font(.system(size: 12, weight: .bold))
+                        .scaledFont(size: 12, weight: .bold)
                         .tracking(1.0)
                         .textCase(.uppercase)
                         .foregroundStyle(Theme.heroText)
@@ -59,7 +59,7 @@ struct HeroHeader: View {
                     .minimumScaleFactor(0.6)
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 15, weight: .medium))
+                        .scaledFont(size: 15, weight: .medium)
                         .foregroundStyle(Theme.heroText.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
                 }

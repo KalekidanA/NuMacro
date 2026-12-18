@@ -22,7 +22,7 @@ struct MealSection: View {
             SectionLabel(LocalizedStringKey(meal.title))
             Spacer(minLength: Theme.Spacing.s)
             Text(verbatim: FoodText.caloriesText(entries.reduce(0) { $0 + $1.nutrients.kcal }))
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
         }
         .padding(.horizontal, Theme.Spacing.xl)
@@ -39,17 +39,17 @@ struct MealSection: View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: entry.name)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                 if let amount = entry.amount {
                     Text(verbatim: FoodText.amountText(amount))
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
             Spacer(minLength: Theme.Spacing.s)
             Text(verbatim: FoodText.caloriesText(entry.nutrients.kcal))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
         }

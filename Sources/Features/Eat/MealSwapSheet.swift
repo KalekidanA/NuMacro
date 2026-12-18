@@ -26,13 +26,13 @@ struct MealSwapSheet: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                     if let errorMessage {
                         Text(verbatim: errorMessage)
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledFont(size: 14, weight: .medium)
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if choices.isEmpty {
                         Text(verbatim: PlanText.noSwaps)
-                            .font(.system(size: 15, weight: .regular))
+                            .scaledFont(size: 15, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
@@ -69,12 +69,12 @@ struct MealSwapSheet: View {
         } label: {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 Text(verbatim: name)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: PlanText.swapDetailText(planned: choice))
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.leading)
             }

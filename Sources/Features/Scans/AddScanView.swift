@@ -102,17 +102,17 @@ struct AddScanView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     Text(verbatim: ScanText.bodyScanOnly)
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(verbatim: ScanText.checkValues)
-                        .font(.system(size: 14, weight: .regular))
+                        .scaledFont(size: 14, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let note {
                     Text(verbatim: note)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -148,13 +148,14 @@ struct AddScanView: View {
                 .controlSize(.large)
                 .tint(Theme.accent)
             Text(verbatim: ScanText.reading)
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(Theme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private func optionRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
@@ -240,16 +241,16 @@ private struct ScanRowLabel: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
             Image(systemName: systemImage)
-                .font(.system(size: 18, weight: .semibold))
+                .scaledFont(size: 18, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(width: 28)
                 .accessibilityHidden(true)
             Text(verbatim: title)
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
             Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .accessibilityHidden(true)
         }

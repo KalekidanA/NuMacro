@@ -39,7 +39,7 @@ struct WorkoutSummaryView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(summary.kind.title)
-                .font(.system(size: 12, weight: .bold))
+                .scaledFont(size: 12, weight: .bold)
                 .tracking(1.2)
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.textSecondary)
@@ -83,7 +83,7 @@ struct WorkoutSummaryView: View {
 
     private var completionLine: some View {
         Text(completionText)
-            .font(.system(size: 15, weight: .medium))
+            .scaledFont(size: 15, weight: .medium)
             .foregroundStyle(Theme.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -113,11 +113,11 @@ struct WorkoutSummaryView: View {
     private func recordRow(_ record: PersonalRecord) -> some View {
         HStack(alignment: .top, spacing: Theme.Spacing.m) {
             Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 18, weight: .semibold))
+                .scaledFont(size: 18, weight: .semibold)
                 .foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
             Text(recordLine(record))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

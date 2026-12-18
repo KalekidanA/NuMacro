@@ -18,7 +18,7 @@ struct SkillCheckView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             Text(verbatim: question)
-                .font(.system(size: 17, weight: .semibold))
+                .scaledFont(size: 17, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: Theme.Spacing.s) {
@@ -41,14 +41,14 @@ struct SkillCheckView: View {
         } label: {
             HStack(spacing: Theme.Spacing.s) {
                 Text(verbatim: option)
-                    .font(.system(size: 15, weight: isSelected ? .semibold : .regular))
+                    .scaledFont(size: 15, weight: isSelected ? .semibold : .regular)
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .accessibilityHidden(true)
                 }
@@ -73,11 +73,11 @@ struct SkillCheckView: View {
     private var reasonRow: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.s) {
             Image(systemName: "lightbulb")
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .accessibilityHidden(true)
             Text(verbatim: reason)
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

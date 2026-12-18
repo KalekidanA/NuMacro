@@ -42,7 +42,7 @@ struct SettingsView: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .font(.system(size: 16, weight: .semibold))
+                    .scaledFont(size: 16, weight: .semibold)
                     .foregroundStyle(Theme.accentText)
                 }
             }
@@ -75,7 +75,7 @@ struct SettingsView: View {
             .tint(Theme.accent)
             .accessibilityLabel(Text("Appearance"))
             Text("System follows your iPhone's Light or Dark setting.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -94,12 +94,12 @@ struct SettingsView: View {
                 .tint(Theme.accent)
                 if let unitsErrorMessage {
                     Text(unitsErrorMessage)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text("Changes how weights and heights are shown. Your plan stays the same.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -139,7 +139,7 @@ struct SettingsView: View {
                 }
                 if let calorieNote {
                     Text(calorieNote)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -157,17 +157,18 @@ struct SettingsView: View {
             HStack(spacing: Theme.Spacing.m) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Text(summary)
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Theme.Spacing.s)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -291,7 +292,7 @@ struct SettingsView: View {
                     model.acceptCoachModeSuggestion()
                 } label: {
                     Text(verbatim: LearnText.suggestionAction(suggestion))
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
@@ -299,7 +300,7 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
             }
             Text("Coach mode changes how your targets are shown. Targets and safety limits stay the same.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -314,17 +315,17 @@ struct SettingsView: View {
             HStack(alignment: .top, spacing: Theme.Spacing.m) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(verbatim: LearnText.coachModeTitle(mode))
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Text(verbatim: LearnText.coachModeDetail(mode))
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Theme.Spacing.s)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 18, weight: .semibold))
+                    .scaledFont(size: 18, weight: .semibold)
                     .foregroundStyle(isSelected ? Theme.accentText : Theme.textSecondary)
                     .accessibilityHidden(true)
             }
@@ -346,20 +347,21 @@ struct SettingsView: View {
             } label: {
                 HStack(spacing: Theme.Spacing.m) {
                     Image(systemName: "bell")
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                         Text(verbatim: ReminderText.title)
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                         Text(verbatim: reminderSummary)
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: Theme.Spacing.s)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .frame(minHeight: 44)
@@ -386,14 +388,15 @@ struct SettingsView: View {
             } label: {
                 HStack(spacing: Theme.Spacing.m) {
                     Image(systemName: "hand.raised")
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
+                        .accessibilityHidden(true)
                     Text("Shared foods")
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Spacer(minLength: Theme.Spacing.s)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .frame(minHeight: 44)
@@ -415,14 +418,15 @@ struct SettingsView: View {
             } label: {
                 HStack(spacing: Theme.Spacing.m) {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 17, weight: .semibold))
+                        .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
+                        .accessibilityHidden(true)
                     Text("About NuMacro")
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Spacer(minLength: Theme.Spacing.s)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledFont(size: 13, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 .frame(minHeight: 44)
@@ -441,7 +445,7 @@ struct SettingsView: View {
             SectionLabel("Data")
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledFont(size: 14, weight: .medium)
                     .foregroundStyle(Theme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -455,10 +459,11 @@ struct SettingsView: View {
                             .tint(Theme.accentText)
                     } else {
                         Image(systemName: "trash")
-                            .font(.system(size: 16, weight: .semibold))
+                            .scaledFont(size: 16, weight: .semibold)
+                            .accessibilityHidden(true)
                     }
                     Text("Delete all data")
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Theme.accentText)
@@ -468,7 +473,7 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             .disabled(isDeleting)
             Text("This clears your profile, weigh-ins, workouts and plan from NuMacro. Data already saved in Apple Health stays there.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

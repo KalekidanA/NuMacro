@@ -26,7 +26,7 @@ struct GroceryView: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                     if let errorMessage {
                         Text(verbatim: errorMessage)
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledFont(size: 14, weight: .medium)
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -34,7 +34,7 @@ struct GroceryView: View {
                         loadingRow
                     } else if list.items.isEmpty {
                         Text(verbatim: PlanText.groceryEmpty)
-                            .font(.system(size: 15, weight: .regular))
+                            .scaledFont(size: 15, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
@@ -75,13 +75,13 @@ struct GroceryView: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                 Text(verbatim: PlanText.groceryProgress(bought: list.boughtCount, total: list.totalCount))
-                    .font(.system(size: 17, weight: .bold))
+                    .scaledFont(size: 17, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
                 Spacer(minLength: Theme.Spacing.s)
                 if list.isComplete {
                     Text(verbatim: PlanText.groceryDone)
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(size: 14, weight: .semibold)
                         .foregroundStyle(Theme.positive)
                         .multilineTextAlignment(.trailing)
                 }
@@ -95,10 +95,10 @@ struct GroceryView: View {
         ShareLink(item: PlanText.groceryShareText(list)) {
             HStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
                     .accessibilityHidden(true)
                 Text(verbatim: PlanText.shareList)
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledFont(size: 15, weight: .semibold)
             }
             .foregroundStyle(Theme.accentText)
             .padding(.horizontal, Theme.Spacing.l)
@@ -115,7 +115,7 @@ struct GroceryView: View {
             ProgressView()
                 .tint(Theme.accent)
             Text(verbatim: PlanText.loading)
-                .font(.system(size: 15, weight: .medium))
+                .scaledFont(size: 15, weight: .medium)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -156,18 +156,18 @@ struct GroceryView: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
                 Image(systemName: item.isBought ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20, weight: .semibold))
+                    .scaledFont(size: 20, weight: .semibold)
                     .foregroundStyle(item.isBought ? Theme.positive : Theme.textSecondary)
                     .accessibilityHidden(true)
                 Text(verbatim: item.name)
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(item.isBought ? Theme.textSecondary : Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Theme.Spacing.s)
                 if let amount = item.amount {
                     Text(verbatim: amount)
-                        .font(.system(size: 15, weight: .semibold))
+                        .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(item.isBought ? Theme.textSecondary : Theme.textPrimary)
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)

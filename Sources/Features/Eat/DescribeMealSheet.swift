@@ -32,7 +32,7 @@ struct DescribeMealSheet: View {
                 if !viewModel.rows.isEmpty { foodList }
                 if let message = viewModel.errorMessage {
                     Text(verbatim: message)
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.accentText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -77,7 +77,7 @@ struct DescribeMealSheet: View {
             }
             Spacer(minLength: 0)
             Button("Cancel") { dismiss() }
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(minWidth: 44, minHeight: 44)
                 .buttonStyle(.plain)
@@ -87,7 +87,7 @@ struct DescribeMealSheet: View {
     private var textCard: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             TextField("Two eggs, a slice of toast and a banana", text: $viewModel.text, axis: .vertical)
-                .font(.system(size: 17, weight: .medium))
+                .scaledFont(size: 17, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(3...8)
                 .focused($textFocused)
@@ -96,7 +96,7 @@ struct DescribeMealSheet: View {
                 .modifier(DescribeCard())
                 .accessibilityLabel(Text("What did you eat?"))
             Text("Type it, or tap the microphone on the keyboard. NuMacro reads it on your phone.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -106,7 +106,7 @@ struct DescribeMealSheet: View {
         HStack(spacing: Theme.Spacing.s) {
             ProgressView()
             Text("Finding your foods...")
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
         }
         .padding(.vertical, Theme.Spacing.s)
@@ -119,7 +119,7 @@ struct DescribeMealSheet: View {
                 SectionLabel("Check the amounts")
                 Spacer(minLength: Theme.Spacing.s)
                 Text(verbatim: FoodText.caloriesText(viewModel.totalCalories))
-                    .font(.system(size: 15, weight: .bold))
+                    .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
             }

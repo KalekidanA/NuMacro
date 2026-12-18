@@ -118,14 +118,14 @@ struct GoalStep: View {
             if draft.isLoseFatBlocked {
                 VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                     Text("Your current weight is already in a healthy range for your height, so losing fat isn't a safe goal here. Maintain may suit you better.")
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledFont(size: 14, weight: .medium)
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button {
                         draft.goal = .maintain
                     } label: {
                         Text("Choose Maintain")
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledFont(size: 15, weight: .semibold)
                             .foregroundStyle(Theme.accentText)
                             .frame(minHeight: 44)
                     }
@@ -154,7 +154,7 @@ struct GoalStep: View {
                     .pickerStyle(.segmented)
                     .accessibilityLabel(Text("Pace"))
                     Text(draft.pace.detail)
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -183,10 +183,10 @@ struct GoalStep: View {
             Toggle(isOn: $draft.hasEvent) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text(verbatim: EventText.addEventTitle)
-                        .font(.system(size: 16, weight: .semibold))
+                        .scaledFont(size: 16, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                     Text(verbatim: EventText.addEventDetail)
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -217,7 +217,7 @@ struct GoalStep: View {
                     }
                     .datePickerStyle(.compact)
                     .tint(Theme.accent)
-                    .font(.system(size: 17, weight: .regular))
+                    .scaledFont(size: 17, weight: .regular)
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.horizontal, Theme.Spacing.l)
                     .frame(minHeight: 52)
@@ -230,12 +230,12 @@ struct GoalStep: View {
                             .stroke(Theme.surfaceBorder, lineWidth: 1)
                     )
                     Text(verbatim: EventText.dateCaption)
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let problem = draft.eventProblem() {
                         Text(verbatim: problem)
-                            .font(.system(size: 13, weight: .medium))
+                            .scaledFont(size: 13, weight: .medium)
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }

@@ -22,7 +22,7 @@ struct ExerciseCard: View {
                     content(exercise)
                 } else {
                     Text("Exercise details aren't available right now.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledFont(size: 15, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(Theme.Spacing.xl)
@@ -45,7 +45,7 @@ struct ExerciseCard: View {
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text("\(exercise.primary.title) · \(exercise.loadType.title)")
-                        .font(.system(size: 15, weight: .medium))
+                        .scaledFont(size: 15, weight: .medium)
                         .foregroundStyle(Theme.textSecondary)
                 }
                 figurePair
@@ -76,7 +76,7 @@ struct ExerciseCard: View {
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: .infinity)
             label
-                .font(.system(size: 13, weight: .semibold))
+                .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,7 +86,7 @@ struct ExerciseCard: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel("How to do it")
             Text(exercise.cue)
-                .font(.system(size: 16, weight: .regular))
+                .scaledFont(size: 16, weight: .regular)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(Theme.Spacing.l)
@@ -110,7 +110,7 @@ struct ExerciseCard: View {
             dismiss()
         } label: {
             Text("Swap exercise")
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())

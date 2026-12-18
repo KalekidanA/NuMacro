@@ -93,7 +93,7 @@ struct RecipeSheet: View {
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: PlanText.detailText(planned: planned, minutes: recipe?.minutes ?? 0))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -105,7 +105,7 @@ struct RecipeSheet: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             ForEach(notices, id: \.self) { line in
                 Text(verbatim: line)
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledFont(size: 14, weight: .semibold)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -157,12 +157,12 @@ struct RecipeSheet: View {
         let ingredient = model.ingredient(item.ingredient)
         return HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
             Text(verbatim: ingredient?.name ?? item.ingredient)
-                .font(.system(size: 15, weight: .regular))
+                .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Theme.Spacing.s)
             Text(verbatim: PlanText.amountText(grams: item.grams, ingredient: ingredient, units: units))
-                .font(.system(size: 15, weight: .semibold))
+                .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
@@ -193,7 +193,7 @@ struct RecipeSheet: View {
                             .frame(minWidth: 22, alignment: .leading)
                             .accessibilityHidden(true)
                         Text(verbatim: step)
-                            .font(.system(size: 16, weight: .regular))
+                            .scaledFont(size: 16, weight: .regular)
                             .foregroundStyle(Theme.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

@@ -24,7 +24,7 @@ struct SummaryStep: View {
                 }
             } else {
                 Text("Some answers are missing. Go back and check each step.")
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(Theme.Spacing.l)
@@ -83,7 +83,7 @@ struct SummaryStep: View {
                 SectionLabel("Weight path")
                 Spacer(minLength: Theme.Spacing.s)
                 Text("Week \(plan.horizonWeeks)")
-                    .font(.system(size: 12, weight: .semibold))
+                    .scaledFont(size: 12, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
             }
 
@@ -112,7 +112,7 @@ struct SummaryStep: View {
             }
 
             Text("Estimates, not promises. The lines update as you log weigh-ins.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -140,11 +140,11 @@ struct SummaryStep: View {
                 goalText: draft.unitSystem.weightText(kg: goalKg),
                 date: draft.eventDate
             ))
-            .font(.system(size: 15, weight: .semibold))
+            .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             Text(verbatim: EventText.summaryChoicesNote)
-                .font(.system(size: 14, weight: .regular))
+                .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -169,11 +169,11 @@ struct SummaryStep: View {
         HStack(spacing: Theme.Spacing.s) {
             LineSwatch(color: color, dashed: dashed)
             Text(title)
-                .font(.system(size: 14, weight: .medium))
+                .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
             Spacer(minLength: Theme.Spacing.s)
             Text(value)
-                .font(.system(size: 14, weight: .semibold))
+                .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(Theme.textSecondary)
         }
         .accessibilityElement(children: .combine)
@@ -262,7 +262,7 @@ private struct MiniThreePathChart: View {
                 AxisValueLabel {
                     if let week = value.as(Int.self) {
                         Text("\(week)w")
-                            .font(.system(size: 11, weight: .medium))
+                            .scaledFont(size: 11, weight: .medium)
                             .foregroundStyle(Theme.textSecondary)
                     }
                 }
