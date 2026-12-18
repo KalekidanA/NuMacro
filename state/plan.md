@@ -1097,7 +1097,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Steps: for each id, read its `name`, `pattern`, `cue` and `equipment` in `exercises.json`, then write the pose file following `context/07-exercise-art.md` and the three example poses. Pick the equipment from the name (barbell, dumbbell, cable, band, machine, bodyweight). Run `fig.sh check --sex male --batch 1` and fix until it prints `0 failed`. Then render (repeat `timeout 540 tools/exercise-figure/fig.sh render --sex male --batch 1 --skip-done` until nothing is left) and `fig.sh sheet --batch 1 --sex male`.
 - Done when: the male check prints `0 failed` for batch 1, every male image of the batch exists, and the sheet is committed. If one exercise still fails after 3 tries, leave it out of the render, list it in `state/feedback.md` with the check message, and finish the rest.
 
-#### [ ] P43 [DeepSeek] Men's poses batch 2
+#### [x] P43 [DeepSeek] Men's poses batch 2
 - Same as P42 with batch "2".
 
 #### [ ] P44 [Claude] Look at sheets 00 to 02 and correct the pose rules
