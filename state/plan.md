@@ -1123,7 +1123,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [x] P50 [DeepSeek] Men's poses batch 8
 - Same as P42 with batch "8".
 
-#### [ ] P51 [Claude] Final men's art review
+#### [x] P51 [Claude] Final men's art review
 - Same as P44 for sheets 03 to 08, plus any re-rendered sheets and `review/bodymaps.jpg`. Kal is away during this run (2026-12-18): review the sheets yourself and write the notes; include any notes Kal already wrote in `state/feedback.md`.
 
 #### [ ] P52 [DeepSeek] Apply art notes and export the men's images to the app
