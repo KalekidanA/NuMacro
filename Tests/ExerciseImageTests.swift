@@ -33,4 +33,30 @@ struct ExerciseImageTests {
             }
         }
     }
+
+    @Test @MainActor func everyExerciseHasStartEndAndIconAssets() throws {
+        let catalog = try ExerciseCatalog.load()
+        var missing: [String] = []
+        for exercise in catalog {
+            for kind in ExerciseImage.Kind.allCases {
+                let name = ExerciseImage.imageName(exerciseID: exercise.id, kind: kind)
+                if UIImage(named: name) == nil { missing.append(name) }
+            }
+        }
+        #expect(missing.isEmpty, "Missing exercise images: \(missing)")
+    }
+
+    @Test @MainActor func everyMaleMuscleMapAssetExists() {
+        let views: [(String, [String])] = [
+            ("front", ["chest", "shoulders", "back", "biceps", "core", "quads", "calves"]),
+            ("back", ["shoulders", "back", "triceps", "glutes", "hamstrings", "calves"])
+        ]
+        var names: [String] = []
+        for (view, masks) in views {
+            names.append("musclemap-male-\(view)")
+            for group in masks { names.append("musclemap-male-\(view)-\(group)") }
+        }
+        let missing = names.filter { UIImage(named: $0) == nil }
+        #expect(missing.isEmpty, "Missing muscle map images: \(missing)")
+    }
 }

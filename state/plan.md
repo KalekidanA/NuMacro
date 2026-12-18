@@ -1126,7 +1126,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [x] P51 [Claude] Final men's art review
 - Same as P44 for sheets 03 to 08, plus any re-rendered sheets and `review/bodymaps.jpg`. Kal is away during this run (2026-12-18): review the sheets yourself and write the notes; include any notes Kal already wrote in `state/feedback.md`.
 
-#### [ ] P52 [DeepSeek] Apply art notes and export the men's images to the app
+#### [x] P52 [DeepSeek] Apply art notes and export the men's images to the app
 - Files: pose files named in feedback, `tools/exercise-figure/export.py` (new), `Sources/Resources/ExerciseImages.xcassets/**`, `Tests/ExerciseImageTests.swift`.
 - Steps: 1) Fix every unchecked art note, re-check, re-render (male), tick. 2) Write `export.py` (`fig.sh export --sex male|female|both`): for every PNG in `build/renders/<sex>/` and `build/maps/` of that sex, quantise with `pngquant --quality 70-95 --strip` (or Pillow `quantize(256)` keeping alpha when pngquant is missing) so each file is under 150 KB (exercise) or 250 KB (maps), and write one `.imageset` per image with the names in 2.15 (female exercise images get the `-female` suffix), each with a `Contents.json` holding a single universal image. Remove imagesets of that sex that no longer have a source file. Run it with `--sex male`. 3) Add a test that every exercise id in the catalog has `-start`, `-end` and `-icon` assets, and every male musclemap asset exists.
 - Done when: the test passes and the app builds with zero warnings.
