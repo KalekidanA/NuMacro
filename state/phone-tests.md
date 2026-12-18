@@ -107,17 +107,17 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P26b: On the card, tap Swap exercise: the swap sheet opens. Tap Done on the card: it closes. On Train, the swap button at the end of the row still opens the swap sheet directly.
 - [ ] P26b: Open "Other days" and tap an exercise: the card opens without a Swap exercise button. Expand and collapse still work.
 - [ ] P26b: During a workout, tap the exercise name or the small info icon next to it: the card opens without Swap exercise. Sets, the rest timer and the menu still work.
-- [ ] P27b: Install the update over the current app (don't delete it first). It opens normally, and your profile, weigh-ins, workouts and food are still there. There is nothing new to see yet.
-- [ ] P27c: On Eat, Log and Plan sit in a segmented control under the hero, with Log open first.
-- [ ] P27c: Open Plan: four cards show breakfast, lunch, dinner and snack with the recipe name, calories, protein and minutes, and the main button says "Log breakfast". Tap it: breakfast gets a checkmark and "Logged", the button changes to "Log lunch", and the meal shows on Log and Today.
-- [ ] P27c: On Plan, tap the right arrow: a later day this week shows no main button, and the right arrow is off on the last day of the week. The left arrow is off on Today.
-- [ ] P27c: On Plan, tap a card: the recipe sheet shows amounts per ingredient (for example "3 eggs" or "150 g", or oz when you use lb), then the numbered steps, and Done closes it.
-- [ ] P27c: On Plan, tap Swap on dinner: up to 5 choices show with calories and protein. Tap one: the sheet closes and the new dinner shows. Close and reopen the app: the swap is still there.
-- [ ] P27c: Add an allergy in Settings > Your answers > Food, then reopen Plan: no meal shown contains it, and recipes show "Check labels for your allergies." With halal or kosher selected and a meat meal open, the recipe sheet says to choose certified meat.
-- [ ] P28: On Eat > Plan, two quiet rows show below the meals: "Grocery list" and "Cook ahead".
-- [ ] P28: Open Grocery list: items are grouped by aisle (Produce, Meat and fish, and so on), with amounts like "2 cans", "9 eggs", "450 g" or "1.3 kg" (or lb when your units are lb). Staples like olive oil are last under "Check you have" with no amount.
-- [ ] P28: Tick a couple of items: each gets a light haptic and dims in place, and the "X of Y" line and bar move. Close and reopen the app: the ticks stay.
-- [ ] P28: Tick every item: "Everything is ticked." shows. Tap Share list and send it to Notes or Messages: a plain text list with aisles and amounts arrives.
-- [ ] P28: Open Cook ahead: each batch shows its recipe, the cook day, the days it covers and the total amount of each ingredient. An empty week says "Nothing to cook ahead this week."
-- [ ] P28: Log a planned meal on Plan, then reopen Grocery list and Cook ahead: that meal's ingredients are left out of both.
+- [x] P27b: Install the update over the current app (don't delete it first). It opens normally, and your profile, weigh-ins, workouts and food are still there. There is nothing new to see yet.
+- [x] P27c: On Eat, Log and Plan sit in a segmented control under the hero, with Log open first.
+- [x] P27c: Open Plan: four cards show breakfast, lunch, dinner and snack with the recipe name, calories, protein and minutes, and the main button says "Log breakfast". Tap it: breakfast gets a checkmark and "Logged", the button changes to "Log lunch", and the meal shows on Log and Today.
+- [x] P27c: On Plan, tap the right arrow: a later day this week shows no main button, and the right arrow is off on the last day of the week. The left arrow is off on Today.
+- [x] P27c: On Plan, tap a card: the recipe sheet shows amounts per ingredient (for example "3 eggs" or "150 g", or oz when you use lb), then the numbered steps, and Done closes it.
+- [x] P27c: On Plan, tap Swap on dinner: up to 5 choices show with calories and protein. Tap one: the sheet closes and the new dinner shows. Close and reopen the app: the swap is still there.
+- [x] P27c: Add an allergy in Settings > Your answers > Food, then reopen Plan: no meal shown contains it, and recipes show "Check labels for your allergies." With halal or kosher selected and a meat meal open, the recipe sheet says to choose certified meat.
+- [x] P28: On Eat > Plan, two quiet rows show below the meals: "Grocery list" and "Cook ahead".
+- [x] P28: Open Grocery list: items are grouped by aisle (Produce, Meat and fish, and so on), with amounts like "2 cans", "9 eggs", "450 g" or "1.3 kg" (or lb when your units are lb). Staples like olive oil are last under "Check you have" with no amount.
+- [x] P28: Tick a couple of items: each gets a light haptic and dims in place, and the "X of Y" line and bar move. Close and reopen the app: the ticks stay.
+- [x] P28: Tick every item: "Everything is ticked." shows. Tap Share list and send it to Notes or Messages: a plain text list with aisles and amounts arrives.
+- [x] P28: Open Cook ahead: each batch shows its recipe, the cook day, the days it covers and the total amount of each ingredient. An empty week says "Nothing to cook ahead this week."
+- [x] P28: Log a planned meal on Plan, then reopen Grocery list and Cook ahead: that meal's ingredients are left out of both.
 - [ ] P29: After 5 logged days low on protein, Today shows the protein tip under the coach note with a food you eat. The tip card has no button, isn't orange, and isn't shown on a day the weekly check-in card shows. After closing and reopening the app the same day it is still there; the next day that kind rests for 7 days.

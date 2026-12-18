@@ -12,11 +12,16 @@ Nothing blocks P26b to P29.
 
 ## Choices for Kal
 Write your answer after the line and tick it. Only P31b (after Milestone 6) waits for 1 to 3. AI sessions: leave these alone until then.
-- [ ] 1. Branded foods: a trimmed part on the phone (works offline, no key, a bigger app), or online search of all 400,000 (needs a small server to keep the key safe)? Recommended: the trimmed part.
-- [ ] 2. Shared foods use CloudKit, which needs a paid Apple Developer membership. Do you have one for Upbeam Tech?
-- [ ] 3. Reported shared foods: hide one by itself after 3 people report it, and you look at it later? Recommended: yes.
-- [ ] 4. Exercise pictures: is it fine to launch with the neutral placeholder if they aren't ready? If not, they must be in before P38.
-- [ ] 5. Open Food Facts asks apps for a public contact address. Which one may NuMacro send (for example a support address)? Until then none is sent.
+- [x] 1. Branded foods: a trimmed part on the phone (works offline, no key, a bigger app), or online search of all 400,000 (needs a small server to keep the key safe)? Recommended: the trimmed part.
+  Answer (Kal, 2026-12-18): trimmed part on the phone.
+- [x] 2. Shared foods use CloudKit, which needs a paid Apple Developer membership. Do you have one for Upbeam Tech?
+  Answer (Kal, 2026-12-18): yes, I have a paid Apple Developer membership.
+- [x] 3. Reported shared foods: hide one by itself after 3 people report it, and you look at it later? Recommended: yes.
+  Answer (Kal, 2026-12-18): yes, hide after 3 reports; I review later.
+- [x] 4. Exercise pictures: is it fine to launch with the neutral placeholder if they aren't ready? If not, they must be in before P38.
+  Answer (Kal, 2026-12-18): yes, launching with the placeholder is fine.
+- [x] 5. Open Food Facts asks apps for a public contact address. Which one may NuMacro send (for example a support address)? Until then none is sent.
+  Answer (Kal, 2026-12-18): none for now; I'll pick one before launch.
 
 ## Done
 - [x] P26 was waiting for the Milestone 4 phone test. Autobuild was started with `--go` on 2026-12-17, so P26 ran. No phone results were written down, so the Milestone 4 items in `state/phone-tests.md` are still open.
