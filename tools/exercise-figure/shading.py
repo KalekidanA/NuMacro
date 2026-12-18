@@ -83,8 +83,8 @@ def apply(s, primary=(), secondary=()):
     cloth = flat_mat('cloth', CLOTH, 0.7, 0.5)
     hair = hair_mat()
     for ob in s.objects:
-        if ob.type != 'MESH' or ob.name == 'Plane':
-            continue
+        if ob.type != 'MESH' or ob.name == 'Plane' or ob.name.startswith('prop_'):
+            continue  # equipment keeps its own black materials
         ob.data.materials.clear()
         if ob.name.startswith('body') or ob.name.startswith('eye'):
             ob.data.materials.append(sk)
