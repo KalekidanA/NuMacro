@@ -16,8 +16,8 @@ sys.path.insert(0, HERE)
 
 BODY = {
     #            gender muscle weight height proportions
-    'male':   dict(g=1.0, m=0.95, w=0.28, h=0.45, p=1.0),
-    'female': dict(g=0.0, m=0.78, w=0.38, h=0.52, p=1.0),
+    'male':   dict(g=1.0, m=1.0, w=0.2, h=0.45, p=1.0),
+    'female': dict(g=0.0, m=0.85, w=0.3, h=0.52, p=1.0),
 }
 
 
@@ -52,16 +52,18 @@ def tri(v):
 
 
 EXTRA = {
-    'male': {'torso/torso-vshape-incr': 0.5, 'torso/torso-muscle-pectoral-incr': 0.7,
-             'torso/torso-muscle-dorsi-incr': 0.45, 'measure/measure-shoulder-dist-incr': 0.25,
+    'male': {'torso/torso-vshape-incr': 0.5, 'torso/torso-muscle-pectoral-incr': 1.0,
+             'torso/torso-muscle-dorsi-incr': 1.0, 'measure/measure-shoulder-dist-incr': 0.4,
              'stomach/stomach-tone-incr': 0.6, 'measure/measure-waist-circ-decr': 0.3,
-             'measure/measure-neck-circ-incr': 0.5, 'armslegs/%s-upperarm-shoulder-muscle-incr': 0.9,
-             'armslegs/%s-upperarm-muscle-incr': 0.8, 'armslegs/%s-lowerarm-muscle-incr': 0.6,
-             'armslegs/%s-upperleg-muscle-incr': 0.7, 'armslegs/%s-lowerleg-muscle-incr': 0.7},
+             'measure/measure-neck-circ-incr': 0.8, 'armslegs/%s-upperarm-shoulder-muscle-incr': 1.0,
+             'armslegs/%s-upperarm-muscle-incr': 1.0, 'armslegs/%s-lowerarm-muscle-incr': 1.0,
+             'armslegs/%s-upperleg-muscle-incr': 1.0, 'armslegs/%s-lowerleg-muscle-incr': 1.0},
     'female': {'torso/torso-vshape-incr': 0.25, 'stomach/stomach-tone-incr': 0.6,
-               'measure/measure-waist-circ-decr': 0.35, 'buttocks/buttocks-volume-incr': 0.4,
-               'armslegs/%s-upperarm-shoulder-muscle-incr': 0.5, 'armslegs/%s-upperarm-muscle-incr': 0.35,
-               'armslegs/%s-upperleg-muscle-incr': 0.5, 'armslegs/%s-lowerleg-muscle-incr': 0.5},
+               'measure/measure-waist-circ-decr': 0.35, 'buttocks/buttocks-volume-incr': 0.5,
+               'hip/hip-scale-horiz-incr': 0.3,
+               'armslegs/%s-upperarm-shoulder-muscle-incr': 0.8, 'armslegs/%s-upperarm-muscle-incr': 0.6,
+               'armslegs/%s-lowerarm-muscle-incr': 0.4,
+               'armslegs/%s-upperleg-muscle-incr': 0.8, 'armslegs/%s-lowerleg-muscle-incr': 0.8},
 }
 
 

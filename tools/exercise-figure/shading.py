@@ -14,9 +14,10 @@ def skin_mat(primary, secondary):
     nt = m.node_tree
     N, L = nt.nodes, nt.links
     bsdf = N['Principled BSDF']
-    bsdf.inputs['Roughness'].default_value = 0.5
+    bsdf.inputs['Roughness'].default_value = 0.55
     bsdf.inputs['Specular IOR Level'].default_value = 0.35
-    bsdf.inputs['Subsurface Weight'].default_value = 0.04
+    bsdf.inputs['Subsurface Weight'].default_value = 0.08
+    bsdf.inputs['Subsurface Radius'].default_value = (0.012, 0.006, 0.004)
     col = N.new('ShaderNodeRGB'); col.outputs[0].default_value = (*SKIN, 1)
     out = col.outputs[0]
 
@@ -41,15 +42,29 @@ def skin_mat(primary, secondary):
         L.new(out, mix.inputs[6]); mix.inputs[7].default_value = (*c, 1)
         out = mix.outputs[2]
     # cavity darkening for the illustrated look
-    ao = N.new('ShaderNodeAmbientOcclusion'); ao.samples = 8; ao.inputs['Distance'].default_value = 0.045
+    ao = N.new('ShaderNodeAmbientOcclusion'); ao.samples = 8; ao.inputs['Distance'].default_value = 0.04
     L.new(out, ao.inputs['Color'])
     ramp = N.new('ShaderNodeMapRange')
-    ramp.inputs['From Min'].default_value = 0.0; ramp.inputs['To Min'].default_value = 0.3
+    ramp.inputs['From Min'].default_value = 0.0; ramp.inputs['To Min'].default_value = 0.22
     L.new(ao.outputs['AO'], ramp.inputs['Value'])
     mul = N.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
     mul.inputs['Factor'].default_value = 1.0
     L.new(out, mul.inputs[6]); L.new(ramp.outputs[0], mul.inputs[7])
     L.new(mul.outputs[2], bsdf.inputs['Base Color'])
+    # fibre lines along each muscle + fine pore noise
+    fa = N.new('ShaderNodeAttribute'); fa.attribute_name = 'fibre'; fa.attribute_type = 'GEOMETRY'
+    fm = N.new('ShaderNodeAttribute'); fm.attribute_name = 'fmask'; fm.attribute_type = 'GEOMETRY'
+    sc = N.new('ShaderNodeMath'); sc.operation = 'MULTIPLY'; sc.inputs[1].default_value = 6.2832
+    L.new(fa.outputs['Fac'], sc.inputs[0])
+    sn = N.new('ShaderNodeMath'); sn.operation = 'SINE'; L.new(sc.outputs[0], sn.inputs[0])
+    wt = N.new('ShaderNodeMath'); wt.operation = 'MULTIPLY'
+    L.new(sn.outputs[0], wt.inputs[0]); L.new(fm.outputs['Fac'], wt.inputs[1])
+    b1 = N.new('ShaderNodeBump'); b1.inputs['Strength'].default_value = 0.12; b1.inputs['Distance'].default_value = 0.0015
+    L.new(wt.outputs[0], b1.inputs['Height'])
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1400; nz.inputs['Detail'].default_value = 3
+    b2 = N.new('ShaderNodeBump'); b2.inputs['Strength'].default_value = 0.08; b2.inputs['Distance'].default_value = 0.0004
+    L.new(nz.outputs['Fac'], b2.inputs['Height']); L.new(b1.outputs['Normal'], b2.inputs['Normal'])
+    L.new(b2.outputs['Normal'], bsdf.inputs['Normal'])
     return m
 
 

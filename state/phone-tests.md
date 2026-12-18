@@ -174,3 +174,4 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 
 - [ ] P40: Open tools/exercise-figure/review/batch-00.jpg on GitHub and check the figure, the orange highlights and the 3 poses. Write anything that looks wrong in state/feedback.md.
 - [ ] P41b: Open tools/exercise-figure/review/bodymaps.jpg on GitHub. Do the muscle shapes look like a real anatomy chart? Write what to change in state/feedback.md.
+- [ ] P40b: Open tools/exercise-figure/review/figure.jpg on GitHub. If the figure looks right, run autobuild with --go (P40c re-renders all men's images). If not, write what to change in state/feedback.md.

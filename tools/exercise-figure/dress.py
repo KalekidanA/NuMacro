@@ -77,6 +77,10 @@ def make(body, rig, sex, joint):
     shell(body, rig, 'cloth_shorts', torso & (co[:, 2] < waist + 0.03) & (co[:, 2] > hem - 0.03), 0.0045, 0.002,
           cuts=[((0, 0, waist), (0, 0.18, -1)), ((0, 0, hem), (0, 0, 1))])
 
+    # ---- waistband
+    shell(body, rig, 'cloth_band', torso & (co[:, 2] < waist + 0.03) & (co[:, 2] > waist - 0.05), 0.0075, 0.002,
+          cuts=[((0, 0, waist), (0, 0.18, -1)), ((0, 0, waist - 0.032), (0, 0.18, 1))])
+
     # ---- female sports top
     if sex == 'female':
         sh_z = B['shoulder01.L'].head_local.z
@@ -118,6 +122,13 @@ def make(body, rig, sex, joint):
         ob = bpy.context.active_object; ob.name = 'eye_' + s
         bpy.ops.object.shade_smooth()
         _bone_parent(ob, rig, 'head')
+        # eyebrow: thin dark bar above the eye
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.01, location=e.head_local + Vector((0.002 * (1 if s == 'L' else -1), -0.0245, 0.0255)), segments=16, ring_count=8)
+        br = bpy.context.active_object; br.name = 'hair_brow_' + s
+        br.scale = (1.9, 0.3, 0.32)
+        br.rotation_euler[1] = 0.12 * (1 if s == 'L' else -1)
+        bpy.ops.object.shade_smooth()
+        _bone_parent(br, rig, 'head')
 
 
 def _bone_parent(ob, rig, bone):

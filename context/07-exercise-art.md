@@ -46,3 +46,10 @@ Body maps are anatomy drawings, not 3D renders. `tools/exercise-figure/bodymap/d
 ## Never
 - Copy or trace any existing illustration or image library.
 - Commit `build/` or `vendor/` (they are in `.gitignore`); commit only pose files, tools, review sheets and the exported app assets.
+
+## Figure detail (P40b)
+- Male: muscle 1.0, weight 0.2, all muscle targets at 1.0. Female: muscle 0.85, weight 0.3, wider hips. Muscle heights are 1.5x (male) and 0.78x (female) of the old values; grooves are narrower and deeper.
+- `masks.paint` subdivides 3 times before sculpting and writes two extra attributes: `fibre` (distance across the muscle in 3 mm steps) and `fmask` (1 inside a muscle). `shading.skin_mat` turns them into fine fibre-line bumps, plus pore noise, more subsurface and cavity darkening.
+- Head: eyebrows (`hair_brow_L/R`) are dark bars bone-parented to the head. Shorts have a waistband shell (`cloth_band`).
+- Not done in this pass (small gains, many render rounds): textured hair, knurling and bench stitching. Muscle shapes are still separate ellipsoids, so a close-up looks like pills on skin; use the drawn SVG body maps for anatomy views.
+- Build time: `fig.sh build` about 25 s; one pose render about 50 s (was about 30 s).

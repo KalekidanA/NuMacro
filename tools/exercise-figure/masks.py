@@ -125,7 +125,7 @@ def paint(body, sex, rig=None):
     # subdivide for sculpt detail (weights are interpolated by Blender)
     bpy.context.view_layer.objects.active = body
     sub = body.modifiers.new('pre', 'SUBSURF')
-    sub.levels = 2
+    sub.levels = 3
     bpy.ops.object.modifier_move_to_index(modifier='pre', index=0)
     bpy.ops.object.modifier_apply(modifier='pre')
     me = body.data
@@ -135,14 +135,16 @@ def paint(body, sex, rig=None):
 
     L = Landmarks(body, rig)
     musc = atlas(L)
-    gain = 1.0 if sex == 'male' else 0.6
+    gain = 1.5 if sex == 'male' else 0.78
     disp = np.zeros(n)
     masks = {g: np.zeros(n) for g in GROUPS}
+    fibre = np.zeros(n); fcov_r = np.full(n, 9.0)
     for side in (1, -1):
         mir = np.array([side, 1, 1])
         for g, parts, h in musc:
             r = np.full(n, 9.0)
             fac = np.zeros(n)
+            fb = np.zeros(n)
             for (c, cn), axis, ru, rv in parts:
                 c = np.array(c) * mir; cn = np.array(cn) * mir; u = np.array(axis, float) * mir
                 u = u - cn * u.dot(cn); u /= np.linalg.norm(u)
@@ -153,12 +155,16 @@ def paint(body, sex, rig=None):
                 f = np.clip((nr @ cn - 0.05) / 0.4, 0, 1)
                 better = rp < r
                 fac = np.where(better, f, fac)
+                fb = np.where(better, d @ v / 0.003, fb)
                 r = np.minimum(r, rp)
             r2 = np.minimum(r * r, 1)
             bump = (1 - r2) ** 1.3 * fac
-            groove = np.exp(-((r - 1.0) / 0.075) ** 2) * fac
+            groove = np.exp(-((r - 1.0) / 0.06) ** 2) * fac
             g_gain = gain * (0.25 if (sex == 'female' and g == 'chest') else 1.0)
             disp += g_gain * (h * 0.001 * bump - 0.0012 * groove)
+            inside = (r < 0.97) & (fac > 0.3)
+            fibre = np.where(inside & (r < fcov_r), fb, fibre)
+            fcov_r = np.where(inside & (r < fcov_r), r, fcov_r)
             if g:
                 mk = np.clip((1.0 - r) / 0.1, 0, 1) * (fac > 0.3)
                 masks[g] = np.maximum(masks[g], mk)
@@ -167,4 +173,7 @@ def paint(body, sex, rig=None):
     for g, mk in masks.items():
         at = me.attributes.new('m_' + g, 'FLOAT', 'POINT')
         at.data.foreach_set('value', mk.astype(np.float32))
+    for name, vals in (('fibre', fibre), ('fmask', np.clip((1.0 - fcov_r) / 0.25, 0, 1))):
+        at = me.attributes.new(name, 'FLOAT', 'POINT')
+        at.data.foreach_set('value', vals.astype(np.float32))
     me.update()
