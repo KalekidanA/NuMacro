@@ -87,6 +87,7 @@ struct ProgressTab: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
             chartSection
             checkInSection
+            muscleSection
             strengthSection
             scansSection
         }
@@ -158,6 +159,13 @@ struct ProgressTab: View {
             on: now, calendar: model.calendar
         ).calories
         return (before, after, adjustment.reason)
+    }
+
+    // MARK: Muscles this week
+
+    /// Recomputed from the finished workouts every time the tab appears or a workout finishes.
+    private var muscleSection: some View {
+        WeeklyMuscleCard(summary: model.weeklyMuscleSummary(on: .now))
     }
 
     // MARK: Strength

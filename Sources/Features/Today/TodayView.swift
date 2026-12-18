@@ -33,6 +33,7 @@ private struct TodayScreen: View {
     @State private var activeCheckIn: WeeklyCheckIn?
     @State private var tipsAreReady = false
     @State private var showingLearn = false
+    @State private var showingMuscles = false
     @State private var learnLessonID: String?
     @State private var weeklyLesson: Lesson?
     /// Set by "Keep the plan" and "Keep going" so the card rests for this event and goal.
@@ -83,6 +84,9 @@ private struct TodayScreen: View {
             LearnView(initialLessonID: learnLessonID)
                 .environment(model)
         }
+        .sheet(isPresented: $showingMuscles) {
+            muscleSheet
+        }
         .task {
             viewModel.runWeeklyCheck()
             await model.loadMealPlanner()
@@ -129,6 +133,7 @@ private struct TodayScreen: View {
                 weeklyLessonCard(weeklyLesson)
             }
             learnRow
+            muscleRow
             healthCard
         }
         .padding(.top, Theme.Spacing.xxl + 8)
@@ -598,6 +603,68 @@ private struct TodayScreen: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text("Opens the lessons"))
+    }
+
+    // MARK: Muscles this week
+
+    /// A quiet row that opens the weekly muscle map, recomputed when the sheet opens.
+    private var muscleRow: some View {
+        Button {
+            showingMuscles = true
+        } label: {
+            HStack(spacing: Theme.Spacing.s) {
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .scaledFont(size: 18, weight: .semibold)
+                    .foregroundStyle(Theme.accentText)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("This week's muscles")
+                        .scaledFont(size: 16, weight: .semibold)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("See what you've trained this week")
+                        .scaledFont(size: 13, weight: .regular)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Theme.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, Theme.Spacing.l)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(Theme.surfaceBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text("Opens this week's muscles"))
+    }
+
+    private var muscleSheet: some View {
+        NavigationStack {
+            ScrollView {
+                WeeklyMuscleCard(summary: model.weeklyMuscleSummary(on: .now))
+                    .padding(Theme.Spacing.xl)
+            }
+            .background(Theme.background.ignoresSafeArea())
+            .navigationTitle(Text("This week's muscles"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { showingMuscles = false }
+                }
+            }
+        }
+        .presentationDetents([.large])
     }
 
     // MARK: Apple Health

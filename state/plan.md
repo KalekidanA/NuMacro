@@ -1143,7 +1143,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Tests: colours for a known exercise (squat: quads primary, glutes and core secondary); every `MuscleGroup` has front or back mask names; legend text has no em-dash.
 - Done when: tests pass, build has zero warnings. Add phone tests: open an exercise and see the 01 and 02 pictures and the coloured map.
 
-#### [ ] P55 [DeepSeek] Weekly muscle map card
+#### [x] P55 [DeepSeek] Weekly muscle map card
 - Files: `Sources/Features/Progress/WeeklyMuscleCard.swift` (new), `Sources/Features/Progress/ProgressTab.swift`, `Sources/Features/Today/TodayView.swift` (quiet row linking to it), `Sources/App/AppModel+Training.swift` (or the file that owns workouts: one `weeklyMuscleSummary(on:)` call into the Kit), `Tests/WeeklyMuscleCardTests.swift`.
 - Steps: card titled "This week's muscles" with the front and back map (male for now) coloured by level (2.15 colours), a small legend (Light, Building, On target, Above), and the summary lines. Recomputed on appear and when a workout finishes, so it updates every day. Empty week: the grey map and one line "Your first workout this week will show up here."
 - Tests: the colours for each level; the empty state line; lines come from the Kit unchanged.

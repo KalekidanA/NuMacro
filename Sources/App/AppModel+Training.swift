@@ -221,6 +221,22 @@ extension AppModel {
         )
     }
 
+    /// Sets, levels and up to three lines for the muscles trained this week (Monday to Sunday).
+    /// Nil until a profile and program exist.
+    func weeklyMuscleSummary(on today: Date = .now) -> WeeklyMuscleSummary? {
+        guard let plan = program(on: today) else { return nil }
+        let logs = workouts.map { workout in
+            WorkoutLog(startedAt: workout.startedAt, finishedAt: workout.finishedAt, logged: workout.logged)
+        }
+        return WeeklyMuscleSummary.make(
+            workouts: logs,
+            catalog: Self.catalog,
+            plan: plan,
+            today: today,
+            calendar: calendar
+        )
+    }
+
     /// The main lift of each big pattern, with its three paths. Empty until one is logged with a load.
     func strengthLifts(on today: Date = .now) -> [StrengthLift] {
         guard let profile, let program = program(on: today) else { return [] }
