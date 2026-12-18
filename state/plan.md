@@ -462,7 +462,8 @@ Already built earlier: calorie floor and cap (`Targets`), session length (`Progr
 - **Food rows:** in `PortionSheet`, when a limit is set and the portion has sodium over 40% of the limit, a quiet line "Uses about 45% of your sodium limit". Nothing else changes.
 - **Checks:** a test table that every limit in `DoctorLimits` changes the output it names (calories, session length, heavy, impact, sodium plan), and that a doctor cap beats every goal and pace.
 
- (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
+## 3. Screens
+- **Onboarding** (short steps with progress bar): Goal, About you, Health data and scale, Training, Limits (injuries, doctor guidance), Food, Before we start (short agreement, 18+), Summary with the three-path preview.
 - **Today:** one primary action at a time (weigh in, log food, start workout), calories and protein left, today's workout, trend weight, coach note.
 - **Train:** current program, session logger with pre-filled weights, rest timer, exercise swap, program library.
 - **Eat:** food log (search, barcode, quick add, describe it), meal ideas, grocery list, prep plan.
