@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b and P31c done. P13c, P14, P19 to P20, P22 to P29, P30d and P31 wait for Kal's phone test. P31d (branded loading and search in the Kit) is next.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c and P31d done. P13c, P14, P19 to P20, P22 to P29, P30d and P31 wait for Kal's phone test. P31e (branded foods in the app) is next.
 
 ## Next
-P31d [DeepSeek] Branded loading, search and sources (Kit) (2.11). Run `cds`.
+P31e [DeepSeek] Branded foods in the app, with sources on screen (2.11). Run `cds`.
 
 ## Last build
-P31: app builds with zero warnings, 187 app tests pass (4 new in DoctorLimitTextTests) and 268 Kit tests pass (new DoctorLimitsTests). P31c: `swift build` and `swift build --build-tests` in NuMacroKit pass with branded.json bundled.
+P31d: Kit builds with zero warnings and 279 Kit tests pass (11 new in BrandedTests: real branded.json load + index 1.2 s and 31 to 41 MB, search under 25 ms, barcode lookup, ordering, bad rows, sources).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -200,6 +200,7 @@ P31: app builds with zero warnings, 187 app tests pass (4 new in DoctorLimitText
 
 - 2026-12-18 P31c: `scripts/foods/build_branded.py` and `branded.json` (91,920 rows, 12.00 MB, 14-item arrays, sorted by barcode). Running it twice gives the same SHA-256. `scripts/foods/README.md` has the run line. Rows kept after each rule: 1,927,715 -> 1,715,705 -> 418,868 per barcode -> 183,652 from 2021 on -> 167,311 per brand/name/kcal -> 100,000 by count -> 91,920 by the 12 MB cap. Gtin digits only (hyphenated or over 13 digits dropped), leading zeros removed, zero-padded to 13. Whole-capital names and brands become sentence case.
 
+- 2026-12-18 P31d: `FoodSource` (`verified`, `community(confirmations:)`, `yours`), `Food.source` (nil in old saves, read via `displaySource`: `usda:` = verified, old `barcode:` = Open Food Facts, else yours), Open Food Facts parser sets community 1. `BrandedCatalog` reads `branded.json` with a small byte parser and skips rows failing rule 3. `BrandedSearch` builds a stem index once (same word rules as `FoodSearch.words`, prefix only on the last query word), answers barcodes with or without leading zeros offline, and returns `Food` only for the limited results. ASCII tokenizer keeps debug load + index under the 1.5 s target.
 - 2026-12-18 P31b: More foods design (2.11). The USDA Branded CSV (440 MB) has 1.98M rows but only 432k barcodes (old versions repeat). Keep the newest row per barcode, US, 2021 or later, deduped by brand and name: at most 100k foods and 12 MB, as compact arrays in `branded.json`, searched through a separate index that builds `Food` only for results. Sources: Verified (USDA, branded), Community (Open Food Facts, shared foods), Yours. Shared foods use public CloudKit with votes as new records (public databases can't edit others' records), hidden at 3 report votes. Phases renumbered: P31c file, P31d Kit search, P31e app, P31f CloudKit, P31g screens.
 
 ## Known issues

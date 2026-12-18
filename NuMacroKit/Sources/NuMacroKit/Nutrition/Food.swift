@@ -40,10 +40,13 @@ public struct Food: Codable, Sendable, Equatable, Identifiable {
     public var isLiquid: Bool
     /// Nil means not known. Never treat that as free from anything.
     public var allergens: [Allergen]?
+    /// Where the numbers came from. Nil in old saved foods; read through `displaySource`.
+    public var source: FoodSource?
 
     public init(
         id: String, name: String, brand: String? = nil, per100g: Nutrients, portions: [FoodPortion],
-        searchWords: [String] = [], isCommon: Bool = false, isLiquid: Bool = false, allergens: [Allergen]? = nil
+        searchWords: [String] = [], isCommon: Bool = false, isLiquid: Bool = false, allergens: [Allergen]? = nil,
+        source: FoodSource? = nil
     ) {
         self.id = id
         self.name = name
@@ -54,6 +57,7 @@ public struct Food: Codable, Sendable, Equatable, Identifiable {
         self.isCommon = isCommon
         self.isLiquid = isLiquid
         self.allergens = allergens
+        self.source = source
     }
 
     /// The bundled file leaves out empty and false values to stay small.
@@ -68,6 +72,16 @@ public struct Food: Codable, Sendable, Equatable, Identifiable {
         isCommon = try values.decodeIfPresent(Bool.self, forKey: .isCommon) ?? false
         isLiquid = try values.decodeIfPresent(Bool.self, forKey: .isLiquid) ?? false
         allergens = try values.decodeIfPresent([Allergen].self, forKey: .allergens)
+        source = try values.decodeIfPresent(FoodSource.self, forKey: .source)
+    }
+
+    /// The source to show. Old saved foods have none: bundled USDA foods are verified,
+    /// old barcode foods came from Open Food Facts, and anything else is the user's own.
+    public var displaySource: FoodSource {
+        if let source { return source }
+        if id.hasPrefix("usda:") { return .verified }
+        if id.hasPrefix("barcode:") { return .community(confirmations: 1) }
+        return .yours
     }
 
     /// One of the usual serving.

@@ -76,7 +76,8 @@ public enum OpenFoodFactsParser {
         )
         let food = Food(
             id: foodID, name: name, brand: brand, per100g: nutrients,
-            portions: portions, isLiquid: isLiquid, allergens: allergens
+            portions: portions, isLiquid: isLiquid, allergens: allergens,
+            source: .community(confirmations: 1)
         )
         return .found(food)
     }
