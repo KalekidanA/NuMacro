@@ -11,7 +11,8 @@ enum AppSchema {
         FoodEntryRecord.self,
         SavedFoodRecord.self,
         MealPlanRecord.self,
-        GroceryCheckRecord.self
+        GroceryCheckRecord.self,
+        ScanRecord.self
     ]
 
     /// `inMemory` is for tests and previews.

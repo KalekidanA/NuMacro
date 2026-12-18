@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13) and P30b done. P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b and P30c done. P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
 
 ## Next
-P30c [DeepSeek] Reading documents, storage and recalibration (app layer): run `cds`.
+P30d [DeepSeek] Import screens: run `cds`.
 
 ## Last build
-P30b: 259 Kit tests pass and the Kit builds with zero warnings (app files unchanged).
+P30c: app builds with zero warnings, 177 app tests pass (15 new in ScanModelTests) and 259 Kit tests pass.
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -180,6 +180,12 @@ P30b: 259 Kit tests pass and the Kit builds with zero warnings (app files unchan
   - Mass fields without a unit in the value default to kg; body fat defaults to %, visceral fat to a level and BMR to kcal. Model strings only fill empty fields and must appear in the text with spaces removed.
   - Add-up checks run independently: lean + fat within 5% of weight when those three exist, and fat mass within 1.5% of weight (percentage points of body fat) when weight, body fat and fat mass exist.
   - Report dates use noon in the phone's time zone, so the day shown matches the report. Day-first only when the first number is over 12, else month-first.
+
+- 2026-12-18 P30c: `Sources/Scanning/DocumentTextReader.swift`, `Sources/Intelligence/ScanExtractor.swift`, `Sources/Store/ScanRecord.swift`, `Sources/App/AppModel+Scans.swift`. Choices behind it:
+  - The scan that set the profile's body fat is remembered in `UserDefaults` under `bodyFatScanID` (cleared by delete all data), so deleting an older scan never touches the profile, and deleting the setter falls back to the next newest past-dated scan with a body fat value, or keeps the number as `.selfEstimate`.
+  - A scan with only lean mass and weight gives body fat as (weight - lean) / weight when in 3 to 60 %.
+  - `DocumentTextReader` uses `VNRecognizeTextRequest` (accurate, language correction on) for photos and PDF pages with under 40 characters of text, capped at 20 pages and 20,000 characters. `readScan` never throws: unreadable text gives an empty draft and a model failure keeps the parser's draft.
+  - `saveScan` takes `logWeight:` (internal name `alsoLogsWeight` to avoid shadowing `logWeight(kg:date:)`) and is async because logging a weight is; `deleteScan` is sync.
 
 - 2026-12-18 P30: Document import design (plan 2.12). Body composition reports only (no lab values). Model copies text, the Kit parses and validates, so numbers can't be invented. Nothing saves without the confirm screen. A scan with body fat sets `bodyFatSource = .bodyScan` (no plan restart); scan BMR and weight are not used unless the user asks to log weight. Doctor limits are mostly wired already; P31 is now sodium in the meal plan plus tests (2.13).
 

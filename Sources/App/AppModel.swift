@@ -35,6 +35,8 @@ final class AppModel {
     private(set) var activeWorkout: Workout?
     /// Exercises replaced for good: the program's own pick, then the user's choice.
     private(set) var swaps: [String: String] = [:]
+    /// Saved body scans, newest first. Screens use the calls in `AppModel+Scans`.
+    var scans: [BodyScan] = []
 
     // Food. Screens use the calls in `AppModel+Food`, never these values.
     /// Logged food by day key, oldest first, from `firstLoadedDay` on.
@@ -64,6 +66,8 @@ final class AppModel {
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored let lookup: any BarcodeLookup
     @ObservationIgnored let describer: any MealDescribing
+    @ObservationIgnored let scanReader: any DocumentTextReading
+    @ObservationIgnored let scanExtractor: any ScanExtracting
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored let calendar: Calendar
@@ -87,6 +91,8 @@ final class AppModel {
         health: any HealthProviding,
         lookup: any BarcodeLookup = OpenFoodFactsClient(),
         describer: any MealDescribing = MealDescriber(),
+        scanReader: any DocumentTextReading = DocumentTextReader(),
+        scanExtractor: any ScanExtracting = ScanExtractor(),
         defaults: UserDefaults = .standard,
         calendar: Calendar = .current,
         now: Date = .now
@@ -95,6 +101,8 @@ final class AppModel {
         self.health = health
         self.lookup = lookup
         self.describer = describer
+        self.scanReader = scanReader
+        self.scanExtractor = scanExtractor
         self.defaults = defaults
         self.calendar = calendar
         if !health.isAvailable {
@@ -288,9 +296,11 @@ final class AppModel {
             try context.delete(model: SavedFoodRecord.self)
             try context.delete(model: MealPlanRecord.self)
             try context.delete(model: GroceryCheckRecord.self)
+            try context.delete(model: ScanRecord.self)
         }
         forgetMealWeeks()
         forgetTips()
+        forgetScans()
         try reloadFood()
         setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)
@@ -363,5 +373,6 @@ final class AppModel {
         activeWorkout = saved.first { $0.finishedAt == nil }
         let swapRecords = try context.fetch(FetchDescriptor<SwapRecord>())
         swaps = Dictionary(swapRecords.map { ($0.exerciseID, $0.replacementID) }, uniquingKeysWith: { first, _ in first })
+        try reloadScans()
     }
 }

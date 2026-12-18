@@ -848,7 +848,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 - Tests: `Body fat 18.4 %`, `PBF 22.1`, `Lean Body Mass 61.2 kg`, `Soft Lean Mass` isn't taken as lean mass; 135.0 lb becomes 61.2 kg; `18,4 %` reads 18.4; 5 % passes and 70 % is dropped; weight 80, lean 60, fat 20 passes and weight 80, lean 60, fat 30 is flagged; body fat worked out from 16 kg / 80 kg is 20 and marked worked out; a model value not in the text is dropped; with `modelFields` nil the parser still reads a clean DEXA and a clean InBody sample (put both as strings in the test file, made up, no real person's data); empty text gives an empty draft with no crash; 3 date formats.
 - Done when: Kit tests pass, build has zero warnings. No phone test.
 
-#### [ ] P30c [DeepSeek] Reading documents, storage and recalibration (app layer)
+#### [x] P30c [DeepSeek] Reading documents, storage and recalibration (app layer)
 - Files: `Sources/Scanning/DocumentTextReader.swift`, `Sources/Intelligence/ScanExtractor.swift`, `Sources/Store/ScanRecord.swift`, `AppSchema.swift`, `Sources/App/AppModel+Scans.swift`, `AppModel.swift` (init takes `scanReader` and `scanExtractor`; delete all data removes scans), `Tests/FakeScan.swift`, `Tests/ScanModelTests.swift`.
 - Steps:
   1. `DocumentTextReading` protocol and `DocumentTextReader` as in 2.12 step 1; `ScanExtracting` protocol and `ScanExtractor` as in 2.12 step 2 (copy `MealDescriber`'s shape, instructions say: copy numbers and units exactly as written, never convert, never guess, leave empty when absent).
