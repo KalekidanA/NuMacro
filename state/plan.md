@@ -1111,7 +1111,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [x] P46 [DeepSeek] Men's poses batch 4
 - Same as P42 with batch "4".
 
-#### [ ] P47 [DeepSeek] Men's poses batch 5
+#### [x] P47 [DeepSeek] Men's poses batch 5
 - Same as P42 with batch "5".
 
 #### [ ] P48 [DeepSeek] Men's poses batch 6
