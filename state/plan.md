@@ -1027,7 +1027,7 @@ Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.m
 ---
 
 ### Milestone 8: Exercise art and muscle map (design in 2.15, guide in `context/07-exercise-art.md`)
-Order (Kal, 2026-12-18): **Part A** makes the men's pictures for every exercise and the "Muscles worked" maps, and puts them in the app. **Part B** then adds the women's version. Every render, check and sheet in Part A uses `--sex male` only.
+Order (Kal, 2026-12-18): image generation runs unattended until P56, the first phone test; the women's images (P57 to P59) run right after the men's app phases, before that stop. **Part A** makes the men's pictures for every exercise and the "Muscles worked" maps, and puts them in the app. **Part B** then adds the women's version. Every render, check and sheet in Part A uses `--sex male` only.
 
 - [x] P39 [Claude] Figure, pose engine, checker and 3 sample poses (done in a chat session, 2026-12-18).
 
@@ -1068,7 +1068,7 @@ Kal (2026-12-18) still finds the figure fake. Later the figure will be swapped f
 6. Proportions: a slightly thicker, shorter-looking neck, fuller forearms and calves.
 - Done when: `review/figure.jpg` is remade and committed, `fig.sh check --sex male --batch 0` and `--batch 1` still print `0 failed`.
 
-#### [ ] P40c [DeepSeek] Re-render the men's images with the detailed figure (STOP: phone test first)
+#### [ ] P40c [DeepSeek] Re-render the men's images with the detailed figure
 - Files: `tools/exercise-figure/review/batch-NN.jpg` for every batch with renders.
 - Steps: `fig.sh build`; delete `tools/exercise-figure/build/renders/male/*`; for every batch whose pose files exist, run `fig.sh check --sex male --batch N` (fix any new failures in the pose files only), then render (`timeout 540 ... render --sex male --batch N --skip-done`, repeated until done) and remake its sheet. If `build/maps/` exists, run `fig.sh maps --sex male` again.
 - Done when: every existing men's pose renders with the new figure, checks print `0 failed`, sheets committed.
@@ -1123,8 +1123,8 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [ ] P50 [DeepSeek] Men's poses batch 8
 - Same as P42 with batch "8".
 
-#### [ ] P51 [Claude] Final men's art review (STOP: phone test first)
-- Same as P44 for sheets 03 to 08, plus any re-rendered sheets and `review/bodymaps.jpg`. Kal has looked at the sheets on his phone and written notes in `state/feedback.md`; include them.
+#### [ ] P51 [Claude] Final men's art review
+- Same as P44 for sheets 03 to 08, plus any re-rendered sheets and `review/bodymaps.jpg`. Kal is away during this run (2026-12-18): review the sheets yourself and write the notes; include any notes Kal already wrote in `state/feedback.md`.
 
 #### [ ] P52 [DeepSeek] Apply art notes and export the men's images to the app
 - Files: pose files named in feedback, `tools/exercise-figure/export.py` (new), `Sources/Resources/ExerciseImages.xcassets/**`, `Tests/ExerciseImageTests.swift`.
@@ -1149,11 +1149,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Tests: the colours for each level; the empty state line; lines come from the Kit unchanged.
 - Done when: tests pass, build has zero warnings. Add phone tests: finish a workout and see its muscles coloured on Progress; check the next Monday that the map starts empty.
 
-#### [ ] P56 [DeepSeek] Apply phone notes for the men's part (STOP: phone test first)
-- Steps: work through the unchecked Part A notes in `state/feedback.md` (workflow 04), one commit per note.
-- Done when: all Part A notes are ticked, tests pass, build has zero warnings.
-
-#### Part B: women
+#### Part B images (moved here 2026-12-18 so all images finish in one unattended run)
 
 #### [ ] P57 [DeepSeek] Women's poses, batches 0 to 4
 - Files: pose files of batches 0 to 4 (only to add `"female"` override blocks), `tools/exercise-figure/review/batch-0N-female.jpg`.
@@ -1166,6 +1162,12 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [ ] P59 [Claude] Women's body maps as anatomy drawings
 - Same as P41b for `female-front.svg` and `female-back.svg`: start from the male drawings and reshape them for a lean, athletic woman (narrower shoulders, smaller waist, wider hips, fuller glutes and thighs, smaller muscle bulk, hair in a bun), same muscle ids and classes. Add the female rows to `review/bodymaps.jpg`.
 - Done when: the 2 SVGs and their PNGs exist and the sheet is committed.
+
+#### [ ] P56 [DeepSeek] Apply phone notes for the men's part (STOP: phone test first)
+- Steps: work through the unchecked Part A notes in `state/feedback.md` (workflow 04), one commit per note.
+- Done when: all Part A notes are ticked, tests pass, build has zero warnings.
+
+#### Part B: women
 
 #### [ ] P60 [Claude] Women's art review (STOP: phone test first)
 - Same as P51 for the `-female` sheets and the female body maps. Kal's notes in `state/feedback.md` are included.
