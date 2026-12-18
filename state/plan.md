@@ -839,7 +839,7 @@ Every rule and name is in 2.10. If a phase and 2.10 disagree, 2.10 wins.
 ### Milestone 6: Scans, documents and doctor guidance
 - [x] P30 [Claude] Document import planned: design is in 2.12 and 2.13; P30b to P31 below are explicit.
 
-#### [ ] P30b [DeepSeek] Scan values, parser and validator (Kit)
+#### [x] P30b [DeepSeek] Scan values, parser and validator (Kit)
 - Files: `NuMacroKit/Sources/NuMacroKit/Import/BodyScan.swift`, `ScanParser.swift`, `ScanValidator.swift`, `NuMacroKit/Tests/NuMacroKitTests/ScanParserTests.swift`, `ScanValidatorTests.swift`.
 - Steps:
   1. `BodyScan`, `ScanKind`, `ScanField` and `ScanDraft` (the same fields as editable optionals plus `workedOut: Set<ScanField>` and `flags`) exactly as in 2.12. Foundation only.

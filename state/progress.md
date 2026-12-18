@@ -7,13 +7,13 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 done (design in plan 2.12 and 2.13). P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13) and P30b done. P13c, P14, P19 to P20 and P22 to P29 wait for Kal's phone test.
 
 ## Next
-P30b [DeepSeek] Scan values, parser and validator (Kit): run `cds`.
+P30c [DeepSeek] Reading documents, storage and recalibration (app layer): run `cds`.
 
 ## Last build
-P29: 233 Kit tests and 162 app tests pass on the simulator, and the app builds with zero warnings.
+P30b: 259 Kit tests pass and the Kit builds with zero warnings (app files unchanged).
 
 ## Decisions
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
@@ -174,6 +174,12 @@ P29: 233 Kit tests and 162 app tests pass on the simulator, and the app builds w
   - `AppModel.defaults` is no longer private only so the extension in `AppModel+MealPlan.swift` can read and write `tipDates`.
 
 - 2026-12-18: Save Claude's limits. Autobuild runs [Claude] phases on Sonnet (`CLAUDE_MODEL=opus` to override). Claude phases write specs, DeepSeek writes the code: P30 is now a plan phase with P30b to P30d [DeepSeek], P31c and P31d are [DeepSeek]. A [DeepSeek] phase gets 3 tries (each reads the last try's notes) before it goes to Claude. The 5-hourly cloud scheduled task is off.
+
+- 2026-12-18 P30b: `NuMacroKit/Sources/NuMacroKit/Import/` (`BodyScan`, `ScanParser`, `ScanValidator`). Choices behind it:
+  - `ScanFlag` is `.outOfRange(ScanField)` (the report had a value, dropped by the range check) or `.numbersDontAddUp`; `ScanDraft.flags` is rebuilt fresh by `ScanValidator.check`, which also clears worked-out flags for fields that were dropped or cleared.
+  - Mass fields without a unit in the value default to kg; body fat defaults to %, visceral fat to a level and BMR to kcal. Model strings only fill empty fields and must appear in the text with spaces removed.
+  - Add-up checks run independently: lean + fat within 5% of weight when those three exist, and fat mass within 1.5% of weight (percentage points of body fat) when weight, body fat and fat mass exist.
+  - Report dates use noon in the phone's time zone, so the day shown matches the report. Day-first only when the first number is over 12, else month-first.
 
 - 2026-12-18 P30: Document import design (plan 2.12). Body composition reports only (no lab values). Model copies text, the Kit parses and validates, so numbers can't be invented. Nothing saves without the confirm screen. A scan with body fat sets `bodyFatSource = .bodyScan` (no plan restart); scan BMR and weight are not used unless the user asks to log weight. Doctor limits are mostly wired already; P31 is now sodium in the meal plan plus tests (2.13).
 
