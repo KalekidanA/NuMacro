@@ -2,6 +2,9 @@
 
 Read this for any phase in Milestone 8. The tools live in `tools/exercise-figure/`; run everything through `tools/exercise-figure/fig.sh` from the project root.
 
+## Order
+Part A of Milestone 8 is men only: use `--sex male` for every check, render and sheet. Part B adds the women's version through `"female"` override blocks in the same pose files.
+
 ## What we make
 - For each of the 150 exercises in `NuMacroKit/Sources/NuMacroKit/Resources/exercises.json`, and for both figures (male, female): `<id>-start`, `<id>-end` and `<id>-icon`, 720 x 720 PNG, transparent background, under 150 KB each.
 - Body maps per figure: front and back standing views, one grey base image plus one white mask per muscle group, so the app can colour any muscle in any colour.
@@ -26,13 +29,13 @@ Rules:
 7. Machines with no ready-made prop are built from `box`, `cyl`, `bar`, `bench`, `tower` and `cable` parts at real sizes (seat about 0.45 m high, pads 0.06 m thick, frame tubes 0.05 to 0.08 m).
 
 ## The check (no pictures needed)
-`fig.sh check --sex both --ids a,b,c` poses each exercise and reports problems in plain words, for example `end: left toes goes 27 mm below the floor`, `hand L is 20 mm out of reach`, `left shin sinks into equipment at (0.17, 0.2, 0.42)`, `out of frame`, `start and end look the same`. It takes about a second per exercise. Fix the pose file and run it again until every exercise prints `OK`. Typical fixes: raise the contact point a few centimetres, move the root closer, change `frame_z`, or add a `female` override.
+`fig.sh check --sex male --ids a,b,c` (Part B: `--sex female`) poses each exercise and reports problems in plain words, for example `end: left toes goes 27 mm below the floor`, `hand L is 20 mm out of reach`, `left shin sinks into equipment at (0.17, 0.2, 0.42)`, `out of frame`, `start and end look the same`. It takes about a second per exercise. Fix the pose file and run it again until every exercise prints `OK`. Typical fixes: raise the contact point a few centimetres, move the root closer, change `frame_z`, or add a `female` override.
 
 ## Rendering
-`fig.sh render --sex both --batch N --skip-done` renders the start, end and icon images into `build/renders/<sex>/` and stops at the first error for that exercise. Renders take a while: run it as `timeout 540 tools/exercise-figure/fig.sh render ... --skip-done` and repeat the same command until it prints `0 failed` and no exercise is left to render (`--skip-done` resumes). `--force` renders even with errors (only for looking at a problem); `SAMPLES=16 ... --res 360` makes a fast draft.
+`fig.sh render --sex male --batch N --skip-done` renders the start, end and icon images into `build/renders/<sex>/` and stops at the first error for that exercise. Renders take a while: run it as `timeout 540 tools/exercise-figure/fig.sh render ... --skip-done` and repeat the same command until it prints `0 failed` and no exercise is left to render (`--skip-done` resumes). `--force` renders even with errors (only for looking at a problem); `SAMPLES=16 ... --res 360` makes a fast draft.
 
 ## Review
-`fig.sh sheet --batch N` writes `tools/exercise-figure/review/batch-NN.jpg` (each exercise: start and end on white, male row then female row, name under each). Commit it; Kal looks at it on his phone on GitHub. Claude review phases also open these sheets.
+`fig.sh sheet --batch N --sex male` writes `tools/exercise-figure/review/batch-NN.jpg` (each exercise: start and end on white, name under each; `--sex female` writes `batch-NN-female.jpg`). Commit it; Kal looks at it on his phone on GitHub. Claude review phases also open these sheets.
 
 ## Never
 - Copy or trace any existing illustration or image library.

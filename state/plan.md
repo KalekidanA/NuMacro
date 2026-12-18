@@ -526,7 +526,7 @@ Already built earlier: calorie floor and cap (`Targets`), session length (`Progr
 **Polish (P37).** A checklist pass over every screen: empty, loading and error states with calm words, VoiceOver labels on icon buttons, charts and stat tiles, Dynamic Type up to the largest accessibility size without cut-off text, Reduce Motion, 44 pt tap targets, contrast in light and dark, and a copy review against `context/05-coaching-voice.md`.
 
 ### 2.15 Exercise art and muscle map (Kal, 2026-12-18; designed in chat, Milestone 8)
-**Goal.** Every exercise shows a "How to do it" pair (01 start, 02 end) and an icon, drawn as a 3D anatomy figure in one consistent style, in a male and a female version. The figure shown follows the onboarding answer (`profile.sex`), with a Settings choice to switch. A "Muscles worked" card shows a front and back body map with the exercise's primary muscle in `#FF5A1F` and secondary muscles in pale peach `#FFBB95`. A weekly muscle map colours each muscle by how much it has been trained this week and updates every time a workout is finished.
+**Goal.** Every exercise shows a "How to do it" pair (01 start, 02 end) and an icon, drawn as a 3D anatomy figure in one consistent style, in a male and a female version. The figure shown follows the onboarding answer (`profile.sex`), with a Settings choice to switch. A "Muscles worked" card shows a front and back body map with the exercise's primary muscle in `#FF5A1F` and secondary muscles in pale peach `#FFBB95`. A weekly muscle map colours each muscle by how much it has been trained this week and updates every time a workout is finished. Build order: men's pictures, body maps and app screens first (Part A), then the women's version (Part B).
 
 **Pipeline** (all in `tools/exercise-figure/`, guide in `context/07-exercise-art.md`): MakeHuman CC0 bodies are sculpted, dressed and rigged in Blender; each exercise is a small JSON pose file; a checker finds problems in plain words without needing pictures, so DeepSeek can write and fix poses; Blender renders on the Mac (Metal GPU). The engine, the checker and three finished poses (barbell-back-squat, push-up, one-arm-dumbbell-row) were built in P39.
 
@@ -1027,56 +1027,60 @@ Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.m
 ---
 
 ### Milestone 8: Exercise art and muscle map (design in 2.15, guide in `context/07-exercise-art.md`)
+Order (Kal, 2026-12-18): **Part A** makes the men's pictures for every exercise and the "Muscles worked" maps, and puts them in the app. **Part B** then adds the women's version. Every render, check and sheet in Part A uses `--sex male` only.
+
 - [x] P39 [Claude] Figure, pose engine, checker and 3 sample poses (done in a chat session, 2026-12-18).
 
-#### [ ] P40 [DeepSeek] Mac setup and first renders
+#### Part A: men
+
+#### [ ] P40 [DeepSeek] Mac setup and first men's renders
 - Files: `tools/exercise-figure/contact.py` (new), `tools/exercise-figure/poses/push-up.json`, `tools/exercise-figure/review/batch-00.jpg`, `state/progress.md`.
-- Steps: 1) If `/Applications/Blender.app` is missing, run `brew install --cask blender`. 2) `tools/exercise-figure/fig.sh setup`, then `fig.sh build` (both must end without errors). 3) `fig.sh check --sex both --batch 0`. The push-up fingers go about 2 cm below the floor: raise both hands' `at` z (try 0.055) or reduce the flat-hand finger angle in the file, until all 3 print OK for both figures. 4) Write `contact.py`: `python3 contact.py --batch N` reads `batches.json`, and for each id makes one cell of 4 images (male start, male end, female start, female end) on white, 240 px each, with the id written under the cell in dark grey; 2 exercises per row; saves `review/batch-NN.jpg` (quality 80, under 3 MB). Missing images show an empty grey square with "missing". 5) Render batch 0 (`timeout 540 tools/exercise-figure/fig.sh render --sex both --batch 0 --skip-done`, repeated until done) and make its sheet.
-- Done when: `fig.sh check --sex both --batch 0` prints `0 failed`, all 18 renders exist, `review/batch-00.jpg` is committed. Add to `state/phone-tests.md`: "Open review/batch-00.jpg on GitHub and check the figure, the highlights and the 3 poses. Write anything that looks wrong in state/feedback.md".
+- Steps: 1) If `/Applications/Blender.app` is missing, run `brew install --cask blender`. 2) `tools/exercise-figure/fig.sh setup`, then `fig.sh build` (builds both figures; both must end without errors). 3) `fig.sh check --sex male --batch 0`. The push-up fingers go about 2 cm below the floor: raise both hands' `at` z (try 0.055) until all 3 print OK. 4) Write `contact.py`: `python3 contact.py --batch N --sex male|female|both` reads `batches.json`; each exercise is one cell with its start and end images (both rows when `both`) on white, 240 px each, the id written under the cell in dark grey; 3 exercises per row; saves `review/batch-NN[-female].jpg` (quality 80, under 3 MB; the male sheet has no suffix). Missing images show a grey square with "missing". 5) Render batch 0 for the male figure (`timeout 540 tools/exercise-figure/fig.sh render --sex male --batch 0 --skip-done`, repeated until done) and `fig.sh sheet --batch 0 --sex male`.
+- Done when: the male check for batch 0 prints `0 failed`, its 9 renders exist, `review/batch-00.jpg` is committed. Add to `state/phone-tests.md`: "Open tools/exercise-figure/review/batch-00.jpg on GitHub and check the figure, the orange highlights and the 3 poses. Write anything that looks wrong in state/feedback.md".
 
-#### [ ] P41 [DeepSeek] Body maps (STOP: phone test first)
+#### [ ] P41 [DeepSeek] Men's body maps (STOP: phone test first)
 - Files: `tools/exercise-figure/bodymap.py` (new), `tools/exercise-figure/review/bodymaps.jpg`.
-- Steps: build 2.15 "Body maps". `fig.sh maps` runs `bodymap.py`: for each sex and view, pose the figure standing (root at `stand`, arms about 20 degrees out from the body, palms facing forward slightly), hide every object whose name starts with `cloth_`, render the base at 600 x 1200 with the exercise lighting (no highlights), then for each of the 10 groups render a mask: replace the skin material with an Emission shader whose strength comes from the attribute `m_<group>`, give hair, eyes and everything else a black Emission, 8 samples, then save as white RGB with the red channel as alpha. Output to `build/maps/musclemap-<sex>-<view>[-<group>].png`. Make `review/bodymaps.jpg`: for each sex and view the base, and the base with all 10 masks tinted in 10 different colours on top (multiply), side by side.
-- Done when: 44 PNGs exist (2 sexes x 2 views x 11), each mask is non-empty on the view where that muscle is visible (chest, core, quads, biceps on front; back, glutes, hamstrings, triceps on back; shoulders and calves on both), and the sheet is committed.
+- Steps: build 2.15 "Body maps". `fig.sh maps --sex male|female|both` runs `bodymap.py`: for each sex and view, pose the figure standing (root at `stand`, arms about 20 degrees out from the body, palms facing forward slightly), hide every object whose name starts with `cloth_`, render the base at 600 x 1200 with the exercise lighting (no highlights), then for each of the 10 groups render a mask: replace the skin material with an Emission shader whose strength comes from the attribute `m_<group>`, give hair, eyes and everything else a black Emission, 8 samples, then save as white RGB with the red channel as alpha. Output to `build/maps/musclemap-<sex>-<view>[-<group>].png`. Run it for `male` only. Make `review/bodymaps.jpg`: for each view the base, and the base with all 10 masks tinted in 10 different colours on top (multiply), side by side.
+- Done when: the 22 male PNGs exist (2 views x 11), each mask is non-empty on the view where that muscle is visible (chest, core, quads, biceps on front; back, glutes, hamstrings, triceps on back; shoulders and calves on both), and the sheet is committed.
 
-#### [ ] P42 [DeepSeek] Poses batch 1
+#### [ ] P42 [DeepSeek] Men's poses batch 1
 - Files: `tools/exercise-figure/poses/<id>.json` for the ids in `batches.json` key "1", `tools/exercise-figure/review/batch-01.jpg`, `state/feedback.md` (only if blocked).
-- Steps: for each id, read its `name`, `pattern`, `cue` and `equipment` in `exercises.json`, then write the pose file following `context/07-exercise-art.md` and the three example poses. Pick the equipment from the name (barbell, dumbbell, cable, band, machine, bodyweight). Run `fig.sh check --sex both --batch 1` and fix until it prints `0 failed`. Then render (repeat `timeout 540 tools/exercise-figure/fig.sh render --sex both --batch 1 --skip-done` until nothing is left) and `fig.sh sheet --batch 1`.
-- Done when: the check prints `0 failed` for batch 1, every image of the batch exists, and the sheet is committed. If one exercise still fails after 3 tries, leave it out of the render, list it in `state/feedback.md` with the check message, and finish the rest.
+- Steps: for each id, read its `name`, `pattern`, `cue` and `equipment` in `exercises.json`, then write the pose file following `context/07-exercise-art.md` and the three example poses. Pick the equipment from the name (barbell, dumbbell, cable, band, machine, bodyweight). Run `fig.sh check --sex male --batch 1` and fix until it prints `0 failed`. Then render (repeat `timeout 540 tools/exercise-figure/fig.sh render --sex male --batch 1 --skip-done` until nothing is left) and `fig.sh sheet --batch 1 --sex male`.
+- Done when: the male check prints `0 failed` for batch 1, every male image of the batch exists, and the sheet is committed. If one exercise still fails after 3 tries, leave it out of the render, list it in `state/feedback.md` with the check message, and finish the rest.
 
-#### [ ] P43 [DeepSeek] Poses batch 2
+#### [ ] P43 [DeepSeek] Men's poses batch 2
 - Same as P42 with batch "2".
 
 #### [ ] P44 [Claude] Look at sheets 00 to 02 and correct the pose rules
-- Files: `review/batch-00.jpg` to `review/batch-02.jpg` (read only), `context/07-exercise-art.md`, `state/feedback.md`, pose files only for a fix that needs judgment.
-- Steps: open each sheet. For each pose that looks wrong (wrong movement, wrong equipment, odd joint, figure clipping or too small), write one line in `state/feedback.md` saying the id and what to change in numbers DeepSeek can apply. Add any rule that would have avoided the mistake to `context/07-exercise-art.md`. Keep this phase short: no rendering.
+- Files: `review/batch-00.jpg` to `review/batch-02.jpg` and `review/bodymaps.jpg` (read only), `context/07-exercise-art.md`, `state/feedback.md`, pose files only for a fix that needs judgment.
+- Steps: open each sheet. For each pose that looks wrong (wrong movement, wrong equipment, odd joint, figure clipping or too small), write one line in `state/feedback.md` with the id and what to change in numbers DeepSeek can apply. Add any rule that would have avoided the mistake to `context/07-exercise-art.md`. Keep this phase short: no rendering.
 - Done when: feedback lines are written (or "sheets 00 to 02 look right" in progress).
 
-#### [ ] P45 [DeepSeek] Apply review notes, then poses batch 3
-- Steps: first fix every unchecked pose note in `state/feedback.md` (check, re-render with `--skip-done` after touching the pose file, remake those sheets) and tick the notes; then do batch "3" exactly like P42.
+#### [ ] P45 [DeepSeek] Apply review notes, then men's poses batch 3
+- Steps: first fix every unchecked pose note in `state/feedback.md` (check, re-render with `--sex male --skip-done` after touching the pose file, remake those sheets) and tick the notes; then do batch "3" exactly like P42.
 
-#### [ ] P46 [DeepSeek] Poses batch 4
+#### [ ] P46 [DeepSeek] Men's poses batch 4
 - Same as P42 with batch "4".
 
-#### [ ] P47 [DeepSeek] Poses batch 5
+#### [ ] P47 [DeepSeek] Men's poses batch 5
 - Same as P42 with batch "5".
 
-#### [ ] P48 [DeepSeek] Poses batch 6
+#### [ ] P48 [DeepSeek] Men's poses batch 6
 - Same as P42 with batch "6".
 
-#### [ ] P49 [DeepSeek] Poses batch 7
+#### [ ] P49 [DeepSeek] Men's poses batch 7
 - Same as P42 with batch "7".
 
-#### [ ] P50 [DeepSeek] Poses batch 8
+#### [ ] P50 [DeepSeek] Men's poses batch 8
 - Same as P42 with batch "8".
 
-#### [ ] P51 [Claude] Final art review (STOP: phone test first)
+#### [ ] P51 [Claude] Final men's art review (STOP: phone test first)
 - Same as P44 for sheets 03 to 08, plus any re-rendered sheets. Kal has looked at the sheets on his phone and written notes in `state/feedback.md`; include them.
 
-#### [ ] P52 [DeepSeek] Apply art notes and export to the app
+#### [ ] P52 [DeepSeek] Apply art notes and export the men's images to the app
 - Files: pose files named in feedback, `tools/exercise-figure/export.py` (new), `Sources/Resources/ExerciseImages.xcassets/**`, `Tests/ExerciseImageTests.swift`.
-- Steps: 1) Fix every unchecked art note, re-check, re-render, tick. 2) Write `export.py` (`fig.sh export`): for every PNG in `build/renders/<sex>/` and `build/maps/`, quantise with `pngquant --quality 70-95 --strip` (or Pillow `quantize(256)` keeping alpha when pngquant is missing) so each file is under 150 KB (exercise) or 250 KB (maps), and write one `.imageset` per image with the names in 2.15 (female exercise images get the `-female` suffix), each with a `Contents.json` holding a single universal image. Remove imagesets that no longer have a source file. 3) Add a test that every exercise id in the catalog has `-start`, `-end` and `-icon` assets in both versions, and every musclemap asset exists.
-- Done when: the test passes, the app builds with zero warnings, and the catalog folder is under 120 MB.
+- Steps: 1) Fix every unchecked art note, re-check, re-render (male), tick. 2) Write `export.py` (`fig.sh export --sex male|female|both`): for every PNG in `build/renders/<sex>/` and `build/maps/` of that sex, quantise with `pngquant --quality 70-95 --strip` (or Pillow `quantize(256)` keeping alpha when pngquant is missing) so each file is under 150 KB (exercise) or 250 KB (maps), and write one `.imageset` per image with the names in 2.15 (female exercise images get the `-female` suffix), each with a `Contents.json` holding a single universal image. Remove imagesets of that sex that no longer have a source file. Run it with `--sex male`. 3) Add a test that every exercise id in the catalog has `-start`, `-end` and `-icon` assets, and every male musclemap asset exists.
+- Done when: the test passes and the app builds with zero warnings.
 
 #### [ ] P53 [DeepSeek] Weekly muscle summary in the Kit
 - Files: `NuMacroKit/Sources/NuMacroKit/Training/WeeklyMuscleSummary.swift`, `NuMacroKit/Tests/NuMacroKitTests/WeeklyMuscleSummaryTests.swift`.
@@ -1084,21 +1088,48 @@ Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.m
 - Tests (exact values): a week with 3 sets of barbell-back-squat gives quads 3.0, glutes 1.5, core 1.5; 10 chest sets gives `onTarget`; 21 gives `above`; 0 gives `none`; 3.5 gives `light`; a workout from last Sunday does not count on Monday; an unfinished workout does not count; at most 3 lines, no em-dash, none of "miss", "behind", "failed", "should".
 - Done when: Kit tests pass.
 
-#### [ ] P54 [DeepSeek] Figure choice, exercise card and muscle maps in the app
-- Files: `Sources/Features/Train/ExerciseImage.swift`, `Sources/Features/Train/ExerciseCard.swift`, `Sources/Features/Train/HowToCard.swift` (new), `Sources/DesignSystem/MuscleMapView.swift` (new), `Sources/Features/Settings/SettingsView.swift` (one row), `Tests/ExerciseImageTests.swift`, `Tests/MuscleMapTests.swift` (new).
-- Steps: 1) `FigureChoice` (`matchMe`, `male`, `female`) in `@AppStorage("exerciseFigure")`, default `matchMe` = `profile.sex`. Settings row "Exercise pictures": Match me, Male, Female. 2) `ExerciseImage` takes the figure; female names add `-female` and fall back to the male name, then the placeholder. 3) `MuscleMapView(sex:, view:, colors: [MuscleGroup: Color])` stacks the base image and each coloured mask with multiply blend; `MuscleMapPair` shows front and back side by side with a Male/Female segmented toggle like Kal's screenshot. 4) `HowToCard`: "How to do it" title, the start and end images side by side labelled 01 and 02, then the cue. Below it "Muscles worked": the map pair coloured primary `#FF5A1F` and secondary `#FFBB95`, and a legend with the muscle names and "Primary" / "Secondary". Open it from the exercise card (tap the image).
-- Tests: asset name for each figure choice; female falls back to male; colours for a known exercise (squat: quads primary, glutes and core secondary); legend text has no em-dash.
-- Done when: tests pass, build has zero warnings. Add phone tests: open an exercise and see 01 and 02 pictures and the coloured map; switch Settings to Female and see the female pictures; the toggle on the card switches the map.
+#### [ ] P54 [DeepSeek] Exercise card: How to do it and Muscles worked
+- Files: `Sources/Features/Train/ExerciseCard.swift`, `Sources/Features/Train/HowToCard.swift` (new), `Sources/DesignSystem/MuscleMapView.swift` (new), `Tests/MuscleMapTests.swift` (new).
+- Steps: 1) `MuscleMapView(sex:, view:, colors: [MuscleGroup: Color])` stacks the base image and each coloured mask with multiply blend; `MuscleMapPair` shows front and back side by side. Part A uses the male maps only (the `sex` parameter is there for Part B; no toggle yet). 2) `HowToCard`: "How to do it" title, the start and end images side by side labelled 01 and 02, then the cue. Below it "Muscles worked": the map pair coloured primary `#FF5A1F` and secondary `#FFBB95`, and a legend with the muscle names and "Primary" / "Secondary". Open it from the exercise card (tap the image).
+- Tests: colours for a known exercise (squat: quads primary, glutes and core secondary); every `MuscleGroup` has front or back mask names; legend text has no em-dash.
+- Done when: tests pass, build has zero warnings. Add phone tests: open an exercise and see the 01 and 02 pictures and the coloured map.
 
 #### [ ] P55 [DeepSeek] Weekly muscle map card
 - Files: `Sources/Features/Progress/WeeklyMuscleCard.swift` (new), `Sources/Features/Progress/ProgressTab.swift`, `Sources/Features/Today/TodayView.swift` (quiet row linking to it), `Sources/App/AppModel+Training.swift` (or the file that owns workouts: one `weeklyMuscleSummary(on:)` call into the Kit), `Tests/WeeklyMuscleCardTests.swift`.
-- Steps: card titled "This week's muscles" with the front and back map coloured by level (2.15 colours), a small legend (Light, Building, On target, Above), and the summary lines. Recomputed on appear and when a workout finishes, so it updates every day. Empty week: the grey map and one line "Your first workout this week will show up here."
+- Steps: card titled "This week's muscles" with the front and back map (male for now) coloured by level (2.15 colours), a small legend (Light, Building, On target, Above), and the summary lines. Recomputed on appear and when a workout finishes, so it updates every day. Empty week: the grey map and one line "Your first workout this week will show up here."
 - Tests: the colours for each level; the empty state line; lines come from the Kit unchanged.
 - Done when: tests pass, build has zero warnings. Add phone tests: finish a workout and see its muscles coloured on Progress; check the next Monday that the map starts empty.
 
-#### [ ] P56 [DeepSeek] Apply phone notes for Milestone 8 (STOP: phone test first)
-- Steps: work through the unchecked Milestone 8 notes in `state/feedback.md` (workflow 04), one commit per note.
-- Done when: all Milestone 8 notes are ticked, tests pass, build has zero warnings.
+#### [ ] P56 [DeepSeek] Apply phone notes for the men's part (STOP: phone test first)
+- Steps: work through the unchecked Part A notes in `state/feedback.md` (workflow 04), one commit per note.
+- Done when: all Part A notes are ticked, tests pass, build has zero warnings.
+
+#### Part B: women
+
+#### [ ] P57 [DeepSeek] Women's poses, batches 0 to 4
+- Files: pose files of batches 0 to 4 (only to add `"female"` override blocks), `tools/exercise-figure/review/batch-0N-female.jpg`.
+- Steps: for each batch 0 to 4: `fig.sh check --sex female --batch N`; for each failure add or adjust a `"female"` block in that pose file (only the values that change, see `push-up.json`) and run the male check again so the male result stays OK; render with `timeout 540 tools/exercise-figure/fig.sh render --sex female --batch N --skip-done` until done; `fig.sh sheet --batch N --sex female`.
+- Done when: female and male checks print `0 failed` for batches 0 to 4, the female images exist and the sheets are committed. Same 3-try rule as P42.
+
+#### [ ] P58 [DeepSeek] Women's poses, batches 5 to 8
+- Same as P57 for batches 5 to 8.
+
+#### [ ] P59 [DeepSeek] Women's body maps
+- Steps: `fig.sh maps --sex female`; add the female rows to `review/bodymaps.jpg`.
+- Done when: the 22 female PNGs exist with the same mask checks as P41, sheet committed.
+
+#### [ ] P60 [Claude] Women's art review (STOP: phone test first)
+- Same as P51 for the `-female` sheets and the female body maps. Kal's notes in `state/feedback.md` are included.
+
+#### [ ] P61 [DeepSeek] Women's images in the app and the figure choice
+- Files: female pose overrides named in feedback, `Sources/Resources/ExerciseImages.xcassets/**`, `Sources/Features/Train/ExerciseImage.swift`, `Sources/Features/Train/HowToCard.swift`, `Sources/DesignSystem/MuscleMapView.swift`, `Sources/Features/Progress/WeeklyMuscleCard.swift`, `Sources/Features/Settings/SettingsView.swift` (one row), `Tests/ExerciseImageTests.swift`, `Tests/MuscleMapTests.swift`.
+- Steps: 1) Fix unchecked women's art notes, re-render, then `fig.sh export --sex female`. 2) `FigureChoice` (`matchMe`, `male`, `female`) in `@AppStorage("exerciseFigure")`, default `matchMe` = the onboarding answer `profile.sex`. Settings row "Exercise pictures": Match me, Male, Female. 3) `ExerciseImage` takes the figure; female names add `-female` and fall back to the male name, then the placeholder. 4) The How to do it card, the Muscles worked maps and the weekly card use the chosen figure; the Muscles worked card gets a Male/Female segmented toggle like Kal's screenshot, starting on the chosen figure.
+- Tests: asset name for each figure choice; female falls back to male; every catalog id has the three `-female` assets and every female musclemap asset exists; matchMe follows `profile.sex`.
+- Done when: tests pass, build has zero warnings. Add phone tests: switch Settings to Female and see the female pictures and maps; Match me follows the onboarding answer; the toggle on the card switches the map.
+
+#### [ ] P62 [DeepSeek] Apply phone notes for the women's part (STOP: phone test first)
+- Steps: work through the unchecked Part B notes in `state/feedback.md` (workflow 04), one commit per note.
+- Done when: all Part B notes are ticked, tests pass, build has zero warnings.
 
 ---
 
