@@ -1108,7 +1108,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [x] P45 [DeepSeek] Apply review notes, then men's poses batch 3
 - Steps: first fix every unchecked pose note in `state/feedback.md` (check, re-render with `--sex male --skip-done` after touching the pose file, remake those sheets) and tick the notes; then do batch "3" exactly like P42.
 
-#### [ ] P46 [DeepSeek] Men's poses batch 4
+#### [x] P46 [DeepSeek] Men's poses batch 4
 - Same as P42 with batch "4".
 
 #### [ ] P47 [DeepSeek] Men's poses batch 5
