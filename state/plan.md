@@ -1149,6 +1149,20 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Tests: the colours for each level; the empty state line; lines come from the Kit unchanged.
 - Done when: tests pass, build has zero warnings. Add phone tests: finish a workout and see its muscles coloured on Progress; check the next Monday that the map starts empty.
 
+#### Part B images (moved here 2026-12-18 so all images finish in one unattended run)
+
+#### [ ] P57 [DeepSeek] Women's poses, batches 0 to 4
+- Files: pose files of batches 0 to 4 (only to add `"female"` override blocks), `tools/exercise-figure/review/batch-0N-female.jpg`.
+- Steps: for each batch 0 to 4: `fig.sh check --sex female --batch N`; for each failure add or adjust a `"female"` block in that pose file (only the values that change, see `push-up.json`) and run the male check again so the male result stays OK; render with `timeout 540 tools/exercise-figure/fig.sh render --sex female --batch N --skip-done` until done; `fig.sh sheet --batch N --sex female`.
+- Done when: female and male checks print `0 failed` for batches 0 to 4, the female images exist and the sheets are committed. Same 3-try rule as P42.
+
+#### [ ] P58 [DeepSeek] Women's poses, batches 5 to 8
+- Same as P57 for batches 5 to 8.
+
+#### [ ] P59 [Claude] Women's body maps as anatomy drawings
+- Same as P41b for `female-front.svg` and `female-back.svg`: start from the male drawings and reshape them for a lean, athletic woman (narrower shoulders, smaller waist, wider hips, fuller glutes and thighs, smaller muscle bulk, hair in a bun), same muscle ids and classes. Add the female rows to `review/bodymaps.jpg`.
+- Done when: the 2 SVGs and their PNGs exist and the sheet is committed.
+
 ### Milestone 9: Make every existing feature elegant and reliable (Claude-planned 2026-12-18)
 
 Kal's direction: no new features. Make what exists work better, faster and more smoothly, to the standard of the best App Store apps. All phases are [DeepSeek]. No STOP here: Kal tests Milestone 9 at the P56 phone test. Every phase adds its phone checks to `state/phone-tests.md`, follows `context/04-design.md`, `05-coaching-voice.md` and `06-visual-style.md`, adds tests for any logic it changes, and ends with tests passing and zero warnings. A phase may only change how an existing feature works or looks; anything that would be a new feature goes to Later.
@@ -1205,20 +1219,6 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Files: files named in D rows not fixed above, tests.
 - Steps: fix every remaining D row. Add a test for each: Health denied, offline, empty data, unit switch mid-plan, extreme inputs rejected with a friendly message, time-zone change keeps the right "today", double-tap saves once.
 - Done when: every D row is Fixed and `state/audit.md` summary shows all groups done.
-
-#### Part B images (moved here 2026-12-18 so all images finish in one unattended run)
-
-#### [ ] P57 [DeepSeek] Women's poses, batches 0 to 4
-- Files: pose files of batches 0 to 4 (only to add `"female"` override blocks), `tools/exercise-figure/review/batch-0N-female.jpg`.
-- Steps: for each batch 0 to 4: `fig.sh check --sex female --batch N`; for each failure add or adjust a `"female"` block in that pose file (only the values that change, see `push-up.json`) and run the male check again so the male result stays OK; render with `timeout 540 tools/exercise-figure/fig.sh render --sex female --batch N --skip-done` until done; `fig.sh sheet --batch N --sex female`.
-- Done when: female and male checks print `0 failed` for batches 0 to 4, the female images exist and the sheets are committed. Same 3-try rule as P42.
-
-#### [ ] P58 [DeepSeek] Women's poses, batches 5 to 8
-- Same as P57 for batches 5 to 8.
-
-#### [ ] P59 [Claude] Women's body maps as anatomy drawings
-- Same as P41b for `female-front.svg` and `female-back.svg`: start from the male drawings and reshape them for a lean, athletic woman (narrower shoulders, smaller waist, wider hips, fuller glutes and thighs, smaller muscle bulk, hair in a bun), same muscle ids and classes. Add the female rows to `review/bodymaps.jpg`.
-- Done when: the 2 SVGs and their PNGs exist and the sheet is committed.
 
 #### [ ] P56 [DeepSeek] Apply phone notes for the men's part (STOP: phone test first)
 - Steps: work through the unchecked Part A notes in `state/feedback.md` (workflow 04), one commit per note.
