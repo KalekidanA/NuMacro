@@ -1033,7 +1033,7 @@ Order (Kal, 2026-12-18): **Part A** makes the men's pictures for every exercise 
 
 #### Part A: men
 
-#### [ ] P40 [DeepSeek] Mac setup and first men's renders
+#### [x] P40 [DeepSeek] Mac setup and first men's renders
 - Files: `tools/exercise-figure/contact.py` (new), `tools/exercise-figure/poses/push-up.json`, `tools/exercise-figure/review/batch-00.jpg`, `state/progress.md`.
 - Steps: 1) If `/Applications/Blender.app` is missing, run `brew install --cask blender`. 2) `tools/exercise-figure/fig.sh setup`, then `fig.sh build` (builds both figures; both must end without errors). 3) `fig.sh check --sex male --batch 0`. The push-up fingers go about 2 cm below the floor: raise both hands' `at` z (try 0.055) until all 3 print OK. 4) Write `contact.py`: `python3 contact.py --batch N --sex male|female|both` reads `batches.json`; each exercise is one cell with its start and end images (both rows when `both`) on white, 240 px each, the id written under the cell in dark grey; 3 exercises per row; saves `review/batch-NN[-female].jpg` (quality 80, under 3 MB; the male sheet has no suffix). Missing images show a grey square with "missing". 5) Render batch 0 for the male figure (`timeout 540 tools/exercise-figure/fig.sh render --sex male --batch 0 --skip-done`, repeated until done) and `fig.sh sheet --batch 0 --sex male`.
 - Done when: the male check for batch 0 prints `0 failed`, its 9 renders exist, `review/batch-00.jpg` is committed. Add to `state/phone-tests.md`: "Open tools/exercise-figure/review/batch-00.jpg on GitHub and check the figure, the orange highlights and the 3 poses. Write anything that looks wrong in state/feedback.md".

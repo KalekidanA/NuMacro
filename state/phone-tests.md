@@ -171,3 +171,5 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P37: Turn on Reduce Motion (Settings > Accessibility > Motion): onboarding steps, progress bars and card expand/collapse change without spring animation.
 
 - [ ] P38 (Kal task): follow `state/testflight-readiness.md` before the first upload: team ID, CloudKit production schema, privacy policy placeholders and hosting, App Store Connect privacy answers from `legal/app-store-privacy.md`. After an Archive build, check Xcode's Privacy Report shows the manifest.
+
+- [ ] P40: Open tools/exercise-figure/review/batch-00.jpg on GitHub and check the figure, the orange highlights and the 3 poses. Write anything that looks wrong in state/feedback.md.
