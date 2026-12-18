@@ -177,3 +177,5 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P41b: Open tools/exercise-figure/review/bodymaps.jpg on GitHub. Do the muscle shapes look like a real anatomy chart? Write what to change in state/feedback.md.
 - [ ] P40b: Open tools/exercise-figure/review/figure.jpg on GitHub. If the figure looks right, run autobuild with --go (P40c re-renders all men's images). If not, write what to change in state/feedback.md.
 - [ ] P40d: Open tools/exercise-figure/review/figure.jpg on GitHub (male and female: front, 3/4, side, back, close-up). If the figure looks right, run autobuild with --go (P40c re-renders all men's images). If not, write what to change in state/feedback.md.
+
+- [ ] P54: Open Train, tap an exercise, then tap the Start/End pictures: the How to do it sheet shows 01 and 02 side by side, the cue, and Muscles worked with front and back maps coloured orange and peach for the right muscles, plus the legend. Done closes it. Works in light and dark and at large text size.

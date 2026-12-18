@@ -14,6 +14,7 @@ struct ExerciseCard: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var showingHowTo = false
 
     var body: some View {
         NavigationStack {
@@ -64,9 +65,32 @@ struct ExerciseCard: View {
     }
 
     private var figurePair: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.m) {
-            figureColumn(kind: .start, label: Text("Start"))
-            figureColumn(kind: .end, label: Text("End"))
+        Button {
+            showingHowTo = true
+        } label: {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                    figureColumn(kind: .start, label: Text("Start"))
+                    figureColumn(kind: .end, label: Text("End"))
+                }
+                HStack(spacing: Theme.Spacing.xs) {
+                    Text("How to do it and muscles worked")
+                        .scaledFont(size: 13, weight: .semibold)
+                        .foregroundStyle(Theme.accentText)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.accentText)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("How to do it and muscles worked"))
+        .accessibilityHint(Text("Shows the 01 and 02 pictures, the cue and the muscle map"))
+        .sheet(isPresented: $showingHowTo) {
+            HowToCard(exerciseID: exerciseID)
+                .environment(model)
         }
     }
 

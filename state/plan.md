@@ -1137,7 +1137,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Tests (exact values): a week with 3 sets of barbell-back-squat gives quads 3.0, glutes 1.5, core 1.5; 10 chest sets gives `onTarget`; 21 gives `above`; 0 gives `none`; 3.5 gives `light`; a workout from last Sunday does not count on Monday; an unfinished workout does not count; at most 3 lines, no em-dash, none of "miss", "behind", "failed", "should".
 - Done when: Kit tests pass.
 
-#### [ ] P54 [DeepSeek] Exercise card: How to do it and Muscles worked
+#### [x] P54 [DeepSeek] Exercise card: How to do it and Muscles worked
 - Files: `Sources/Features/Train/ExerciseCard.swift`, `Sources/Features/Train/HowToCard.swift` (new), `Sources/DesignSystem/MuscleMapView.swift` (new), `Tests/MuscleMapTests.swift` (new).
 - Steps: 1) `MuscleMapView(sex:, view:, colors: [MuscleGroup: Color])` stacks the base image and each coloured mask with multiply blend; `MuscleMapPair` shows front and back side by side. Part A uses the male maps only (the `sex` parameter is there for Part B; no toggle yet). 2) `HowToCard`: "How to do it" title, the start and end images side by side labelled 01 and 02, then the cue. Below it "Muscles worked": the map pair coloured primary `#FF5A1F` and secondary `#FFBB95`, and a legend with the muscle names and "Primary" / "Secondary". Open it from the exercise card (tap the image).
 - Tests: colours for a known exercise (squat: quads primary, glutes and core secondary); every `MuscleGroup` has front or back mask names; legend text has no em-dash.
