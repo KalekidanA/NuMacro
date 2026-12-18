@@ -1058,6 +1058,16 @@ Kal (2026-12-18): the figure looks good but must look much closer to a real pers
   8. Rebuild (`fig.sh build`), run `fig.sh check --sex male --batch 0` (must stay `0 failed`), and make `review/figure.jpg`: male and female, each front, side, back and three-quarter standing views, plus a chest-and-arm close-up, plus the 3 batch-0 exercises (male) re-rendered.
 - Done when: `review/figure.jpg` is committed and the checks pass. Add to `state/phone-tests.md`: "Open tools/exercise-figure/review/figure.jpg on GitHub. If the figure looks right, run autobuild with --go. If not, write what to change in state/feedback.md".
 
+#### [ ] P40d [Claude] Second realism pass on the current figure (short)
+Kal (2026-12-18) still finds the figure fake. Later the figure will be swapped for a bought anatomy pack (see "Later"), so keep this pass short: at most 3 low-res render rounds (`fig.sh look`, 480 px, 24 samples), then remake `review/figure.jpg`. Problems seen in the P40b sheet, fix in this order:
+1. Muscles look like inflated separate blobs (bubbly abs, puffy pecs, oval outlines on the forearms). In `masks.py`: lower bump heights by about 40%, use a flatter top and a softer fall-off, make grooves narrower; let the cavity shading (AO) draw the separation lines instead of deep dips. Forearm and shin muscles should read as long smooth bellies, not ovals.
+2. Skin looks like plastic. In `shading.py`: roughness about 0.6, specular lower, a bit more subsurface, faint large-scale tone variation; keep it light grey.
+3. Hair looks like a swim cap. Darker, finer hair texture, a soft fade into the skin at the hairline and sides (mix by distance to the cap edge), shorter at the sides for the male; the female bun keeps a hair texture too.
+4. Face looks like a doll. Real eyes (white eyeball with a dark iris and pupil looking forward), eyebrows, a subtle lip line; no closed-looking lids.
+5. Highlights are flat stickers. Colour the muscle by multiplying over the grey shading so form shows through, with a 1 to 2 cm soft edge.
+6. Proportions: a slightly thicker, shorter-looking neck, fuller forearms and calves.
+- Done when: `review/figure.jpg` is remade and committed, `fig.sh check --sex male --batch 0` and `--batch 1` still print `0 failed`.
+
 #### [ ] P40c [DeepSeek] Re-render the men's images with the detailed figure (STOP: phone test first)
 - Files: `tools/exercise-figure/review/batch-NN.jpg` for every batch with renders.
 - Steps: `fig.sh build`; delete `tools/exercise-figure/build/renders/male/*`; for every batch whose pose files exist, run `fig.sh check --sex male --batch N` (fix any new failures in the pose files only), then render (`timeout 540 ... render --sex male --batch N --skip-done`, repeated until done) and remake its sheet. If `build/maps/` exists, run `fig.sh maps --sex male` again.
@@ -1173,6 +1183,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 ---
 
 ## 5. Later (do not build yet)
+- Exercise figure swap (Kal, 2026-12-18): Kal plans to buy the "Female and Male Muscle Anatomy Pack Rigged and Animated 43 Gym Exercises" (TurboSquid/CGTrader, $79, Blender 5.x, royalty-free; confirm the license covers rendered images in a paid app) and put it in `tools/exercise-figure/vendor/anatomy-pack/` (never committed). Then a Claude phase maps its rig to `posing.py`, uses its real muscle meshes for highlights and body maps, keeps all pose files, and every image is re-rendered.
 - Strength lines for bodyweight exercises (most reps in a set)
 - More training programs: body-part split, beginner linear, 70-day lean bulk, and a program library to pick from
 - Copy a whole meal or day, saved meals, and writing food to Apple Health
