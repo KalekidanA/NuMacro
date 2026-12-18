@@ -7,10 +7,10 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done; Milestone 7 planning (P32) is next after the phone test.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33 to P37 are explicit [DeepSeek] phases.
 
 ## Next
-P32 [Claude] Plan Milestone 7 (STOP: phone test first). Run `claude` after Kal tests Milestone 6 and 6b on the iPhone.
+P33 [DeepSeek] Event goals with countdown. Run `cds`.
 
 ## Last build
 P31g: App builds with zero warnings and 207 app tests pass (5 new in SharedFoodTextTests). Kit: full suite passes except the known BrandedTests load/index timing flake under the parallel suite.
@@ -216,6 +216,12 @@ P31g: App builds with zero warnings and 207 app tests pass (5 new in SharedFoodT
   - `AppModel` takes `sharedStore` in its init; `sharedFoodsOptIn` is a saved property (key `sharedFoodsOptIn`), off by default. Vote history is remembered in `UserDefaults` under `sharedFoodVotes` as `<recordName>:<confirm|report>`.
   - `food(barcode:)` order is saved, branded, Open Food Facts, then community (only when opt-in is on; Open Food Facts errors still pass on when community has nothing). Logging any barcode food that isn't saved saves it, including community foods.
   - Terms version stays 1.0 because the app has no re-agree flow for a newer bundled version; noted in `state/feedback.md`. `legal/privacy-draft.md` created.
+
+- 2026-12-17 P32: Milestone 7 design is plan 2.14. Choices behind it:
+  - The app never speeds past safe limits to meet an event date; it shows the reachable weight and offers to move the date, change the goal weight or keep the plan.
+  - Coach mode (Guided, Shared, Independent) only changes wording and what is shown first; the app suggests the next level and the user accepts. Targets and limits never change.
+  - Reminders are local only, off by default; 3/10/30-day nudges are rescheduled when the app goes to the background and cancelled on open.
+  - Hero photos are Kal's to supply; the app falls back to the gradient. A build session never downloads pictures.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
