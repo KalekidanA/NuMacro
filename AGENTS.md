@@ -21,6 +21,7 @@ For any AI assistant. Read this first, then only what the current phase needs.
 | Any on-screen text | `context/05-coaching-voice.md` |
 | Names, bundle ID, publisher | `context/01-identity.md` |
 | Build errors | `workflows/03-fix-compiler.md` |
+| Exercise art, poses, body maps (Milestone 8) | `context/07-exercise-art.md` |
 
 ## Never
 - Edit `*.xcodeproj` (change `project.yml`, run `xcodegen generate`).

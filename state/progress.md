@@ -10,12 +10,13 @@ On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs unti
 Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d, P31, P31b, P31c, P31d, P31e, P31f and P31g done. P13c, P14, P19 to P20, P22 to P31g wait for Kal's phone test. P31f needs the CloudKit dashboard setup task in `state/phone-tests.md`. Milestone 6b screens are done. Milestone 7 is planned (P32, design in plan 2.14); P33, P34, P35, P36 and P37 are done. P38 is done (launch prep review). Check `state/polish-checklist.md` and the P37 phone tests.
 
 ## Next
-All planned phases are done. Kal: work through `state/testflight-readiness.md` (before first upload) and `state/phone-tests.md`.
+Milestone 8 (exercise art and muscle map, plan 2.15) is planned: P40 is next, run by `./scripts/autobuild.sh` (DeepSeek). Kal: earlier TestFlight and phone checks still stand.
 
 ## Last build
 P37: App builds with zero warnings and 247 app tests pass (3 new in CopyTests); Kit 324 tests pass.
 
 ## Decisions
+- 2026-12-18 P39 (chat): exercise art pipeline in `tools/exercise-figure/` (MakeHuman CC0 figures, sculpted muscles, JSON poses, plain-word pose checker, Blender renders). Male and female image sets; body maps as base + per-muscle masks tinted in the app. Secondary muscles pale peach, primary `#FF5A1F`. Guide: `context/07-exercise-art.md`.
 - 2026-12-16: Model split. [Claude] for planning, architecture, hard bugs, App Store and milestone reviews; [DeepSeek] (`cds`) for explicit build phases.
 - 2026-12-16 P01: Event goals are `UserProfile.eventDate` on top of a normal goal (not a separate goal). Profile is stored as one encoded JSON blob in SwiftData so new fields don't need migrations. Current weight always comes from the weigh-in log, not the profile.
 - 2026-12-16 P07 review: Formulas match plan 2.3. Changes from the original P02 to P06 steps:
