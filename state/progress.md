@@ -7,10 +7,10 @@ paused (the cloud scheduled task is turned off; builds run on the Mac with ./scr
 On the Mac, in this folder: `caffeinate -i ./scripts/autobuild.sh`. It runs until a phone-test point, then `caffeinate -i ./scripts/autobuild.sh --go` after testing.
 
 ## Status
-Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d and P31 done. P13c, P14, P19 to P20, P22 to P29, P30d and P31 wait for Kal's phone test. P31b is next and stops for the phone test first.
+Milestone 1 (logic core) and Milestone 2 (P08 to P14) complete. Milestone 3 (Training): P15 to P20 done, complete. Milestone 4 (Food): P21 to P25 done, reviewed in P26. Milestone 5 (Meal ideas): P26, P26b, P27, P27b, P27c, P28 and P29 done, complete. Milestone 6: P30 (design in plan 2.12 and 2.13), P30b, P30c, P30d and P31 and P31b done. P13c, P14, P19 to P20, P22 to P29, P30d and P31 wait for Kal's phone test. P31c (branded foods file) is next.
 
 ## Next
-P31b [Claude] (STOP: phone test first) More foods planning: read Kal's choices, check the USDA Branded Foods download, write 2.11 design and P31c to P31e. Run `claude` after Kal's phone test.
+P31c [DeepSeek] Branded foods file and build script (2.11). Run `cds`.
 
 ## Last build
 P31: app builds with zero warnings, 187 app tests pass (4 new in DoctorLimitTextTests) and 268 Kit tests pass (new DoctorLimitsTests).
@@ -197,6 +197,8 @@ P31: app builds with zero warnings, 187 app tests pass (4 new in DoctorLimitText
 - 2026-12-18 P31: Doctor limits audit and sodium in the meal plan. `MealPlanner.week` leaves normal plans byte-identical when no limit is set or every day is under it; days over the limit use the lowest-sodium good fits first (liked foods no longer jump ahead of sodium), with a per-day fallback to the single lowest-sodium good fit per meal. Days that still go over the limit still show all four meals. `PlanText.sodiumOverLimitNotice` and `portionSodiumNotice` drive the recipe sheet line (day sodium over limit) and the quiet portion sheet line (over 40% of limit). `ExerciseFilter` already enforced impact limits, but the bundled catalog has no high-impact moves yet, so the test adds one. Note: `MealWeek.follow` doesn't watch `sodiumLimitMg` yet, so a saved week keeps its recipes until it is remade; new weeks use the limit.
 
 - 2026-12-18 P30: Document import design (plan 2.12). Body composition reports only (no lab values). Model copies text, the Kit parses and validates, so numbers can't be invented. Nothing saves without the confirm screen. A scan with body fat sets `bodyFatSource = .bodyScan` (no plan restart); scan BMR and weight are not used unless the user asks to log weight. Doctor limits are mostly wired already; P31 is now sodium in the meal plan plus tests (2.13).
+
+- 2026-12-18 P31b: More foods design (2.11). The USDA Branded CSV (440 MB) has 1.98M rows but only 432k barcodes (old versions repeat). Keep the newest row per barcode, US, 2021 or later, deduped by brand and name: at most 100k foods and 12 MB, as compact arrays in `branded.json`, searched through a separate index that builds `Food` only for results. Sources: Verified (USDA, branded), Community (Open Food Facts, shared foods), Yours. Shared foods use public CloudKit with votes as new records (public databases can't edit others' records), hidden at 3 report votes. Phases renumbered: P31c file, P31d Kit search, P31e app, P31f CloudKit, P31g screens.
 
 ## Known issues
 - Right after the phone starts, the first described meal can fail with "Couldn't read that" (seen once in the simulator). Tapping Find foods again works.
