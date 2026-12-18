@@ -53,6 +53,8 @@ private struct TodayScreen: View {
                     title: LocalizedStringKey(viewModel.goalTitle),
                     subtitle: LocalizedStringKey(viewModel.goalDetail),
                     badge: "Day \(viewModel.dayNumber)",
+                    imageName: HeroImage.name(for: model.nextWorkoutDay(on: .now)?.kind),
+                    fallbackImageName: HeroImage.name(for: .today),
                     height: 320,
                     overlap: Theme.Radius.sheet
                 )

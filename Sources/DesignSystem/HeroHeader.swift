@@ -7,6 +7,8 @@ struct HeroHeader: View {
     var subtitle: LocalizedStringKey?
     var badge: LocalizedStringKey?
     var imageName: String?
+    /// Shown when the main photo is missing, for example the screen photo when the workout photo isn't bundled.
+    var fallbackImageName: String?
     var height: CGFloat
     /// How much of the hero's bottom edge a sheet covers (screens pull the sheet up by `Theme.Radius.sheet`).
     /// The text is lifted by this much so the subtitle is never hidden under the sheet.
@@ -17,6 +19,7 @@ struct HeroHeader: View {
         subtitle: LocalizedStringKey? = nil,
         badge: LocalizedStringKey? = nil,
         imageName: String? = nil,
+        fallbackImageName: String? = nil,
         height: CGFloat = 300,
         overlap: CGFloat = 0
     ) {
@@ -24,6 +27,7 @@ struct HeroHeader: View {
         self.subtitle = subtitle
         self.badge = badge
         self.imageName = imageName
+        self.fallbackImageName = fallbackImageName
         self.height = height
         self.overlap = overlap
     }
@@ -69,13 +73,21 @@ struct HeroHeader: View {
     }
 
     @ViewBuilder private var background: some View {
-        if let imageName, let uiImage = UIImage(named: imageName) {
+        if let uiImage = resolvedImage {
             Image(uiImage: uiImage)
                 .resizable()
                 .scaledToFill()
         } else {
             Theme.heroFallback
         }
+    }
+
+    /// The first bundled photo among the names, or nil so the gradient shows.
+    private var resolvedImage: UIImage? {
+        for name in [imageName, fallbackImageName].compactMap({ $0 }) {
+            if let image = HeroImage.image(named: name) { return image }
+        }
+        return nil
     }
 }
 

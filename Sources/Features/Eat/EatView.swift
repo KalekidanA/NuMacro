@@ -126,6 +126,7 @@ private struct EatScreen: View {
             HeroHeader(
                 title: "Eat",
                 subtitle: LocalizedStringKey(heroSubtitle),
+                imageName: HeroImage.name(for: .eat),
                 height: 280,
                 overlap: Theme.Radius.sheet
             )

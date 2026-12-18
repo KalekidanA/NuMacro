@@ -99,6 +99,8 @@ struct TrainView: View {
             title: LocalizedStringKey(activeWorkout?.kind.title ?? nextDay?.kind.title ?? String(localized: "Train")),
             subtitle: LocalizedStringKey(program?.split.title ?? String(localized: "Your program")),
             badge: positionText.map { LocalizedStringKey($0) }, // dynamic position string
+            imageName: HeroImage.name(for: activeWorkout?.kind ?? nextDay?.kind),
+            fallbackImageName: HeroImage.name(for: .train),
             height: 300,
             overlap: Theme.Radius.sheet
         )
