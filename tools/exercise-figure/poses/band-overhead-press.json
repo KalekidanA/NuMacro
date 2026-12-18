@@ -246,5 +246,25 @@
    }
   }
  },
- "id": "band-overhead-press"
+ "id": "band-overhead-press",
+ "female": {
+  "end": {
+   "hands": {
+    "L": {
+     "at": [
+      0.16,
+      0.0,
+      1.85
+     ]
+    },
+    "R": {
+     "at": [
+      -0.16,
+      0.0,
+      1.85
+     ]
+    }
+   }
+  }
+ }
 }

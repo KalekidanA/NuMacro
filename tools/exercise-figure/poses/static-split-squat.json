@@ -175,5 +175,55 @@
    }
   }
  },
- "id": "static-split-squat"
+ "id": "static-split-squat",
+ "female": {
+  "start": {
+   "hands": {
+    "L": {
+     "at": {
+      "rel": "shoulder_L",
+      "off": [
+       0.06,
+       -0.03,
+       -0.5
+      ]
+     }
+    },
+    "R": {
+     "at": {
+      "rel": "shoulder_R",
+      "off": [
+       -0.06,
+       -0.03,
+       -0.5
+      ]
+     }
+    }
+   }
+  },
+  "end": {
+   "hands": {
+    "L": {
+     "at": {
+      "rel": "shoulder_L",
+      "off": [
+       0.06,
+       -0.03,
+       -0.5
+      ]
+     }
+    },
+    "R": {
+     "at": {
+      "rel": "shoulder_R",
+      "off": [
+       -0.06,
+       -0.03,
+       -0.5
+      ]
+     }
+    }
+   }
+  }
+ }
 }

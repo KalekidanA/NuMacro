@@ -237,5 +237,25 @@
    }
   }
  },
- "id": "dumbbell-floor-press"
+ "id": "dumbbell-floor-press",
+ "female": {
+  "start": {
+   "hands": {
+    "L": {
+     "at": [
+      0.28,
+      0.42,
+      0.58
+     ]
+    },
+    "R": {
+     "at": [
+      -0.28,
+      0.42,
+      0.58
+     ]
+    }
+   }
+  }
+ }
 }

@@ -244,5 +244,25 @@
    }
   }
  },
- "id": "band-incline-press"
+ "id": "band-incline-press",
+ "female": {
+  "end": {
+   "hands": {
+    "L": {
+     "at": [
+      0.22,
+      0.24,
+      1.25
+     ]
+    },
+    "R": {
+     "at": [
+      -0.22,
+      0.24,
+      1.25
+     ]
+    }
+   }
+  }
+ }
 }

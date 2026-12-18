@@ -255,5 +255,88 @@
    }
   }
  },
- "id": "incline-barbell-bench-press"
+ "id": "incline-barbell-bench-press",
+ "female": {
+  "props": [
+   {
+    "name": "bench",
+    "type": "bench",
+    "at": [
+     0,
+     0.15
+    ],
+    "yaw": 180,
+    "incline": 30
+   },
+   {
+    "name": "bar",
+    "type": "barbell",
+    "at": [
+     0,
+     0.35,
+     1.28
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "end": {
+     "at": [
+      0,
+      0.39,
+      0.9
+     ]
+    }
+   }
+  ],
+  "start": {
+   "hands": {
+    "L": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       0.32,
+       0,
+       0
+      ]
+     }
+    },
+    "R": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       -0.32,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "end": {
+   "hands": {
+    "L": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       0.32,
+       0,
+       0
+      ]
+     }
+    },
+    "R": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       -0.32,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
 }

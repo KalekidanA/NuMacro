@@ -223,5 +223,18 @@
    }
   }
  },
- "id": "single-arm-dumbbell-press"
+ "id": "single-arm-dumbbell-press",
+ "female": {
+  "end": {
+   "hands": {
+    "L": {
+     "at": [
+      0.17,
+      -0.02,
+      1.85
+     ]
+    }
+   }
+  }
+ }
 }

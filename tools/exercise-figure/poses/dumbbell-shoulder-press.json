@@ -228,5 +228,25 @@
    }
   }
  },
- "id": "dumbbell-shoulder-press"
+ "id": "dumbbell-shoulder-press",
+ "female": {
+  "end": {
+   "hands": {
+    "L": {
+     "at": [
+      0.17,
+      -0.02,
+      1.85
+     ]
+    },
+    "R": {
+     "at": [
+      -0.17,
+      -0.02,
+      1.85
+     ]
+    }
+   }
+  }
+ }
 }

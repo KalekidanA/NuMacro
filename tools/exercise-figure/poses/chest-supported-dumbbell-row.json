@@ -232,5 +232,25 @@
    }
   }
  },
- "id": "chest-supported-dumbbell-row"
+ "id": "chest-supported-dumbbell-row",
+ "female": {
+  "start": {
+   "hands": {
+    "L": {
+     "at": [
+      -0.23,
+      0.56,
+      0.37
+     ]
+    },
+    "R": {
+     "at": [
+      0.23,
+      0.56,
+      0.37
+     ]
+    }
+   }
+  }
+ }
 }

@@ -235,5 +235,14 @@
    }
   }
  },
- "id": "knee-push-up"
+ "id": "knee-push-up",
+ "female": {
+  "start": {
+   "root": [
+    0,
+    0.086,
+    0.335
+   ]
+  }
+ }
 }
