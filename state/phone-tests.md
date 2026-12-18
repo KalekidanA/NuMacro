@@ -169,3 +169,5 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P37: Set text size to the largest accessibility size (Settings > Accessibility > Display & Text Size > Larger Text) and open every tab: Today, Train, Eat (Log and Plan), Progress, Learn and Settings. No text is cut off; cards grow to fit.
 - [ ] P37: Turn on VoiceOver and swipe through Today: the hero reads as one item, the primary action is clear, tiles read label and value, the weekly check-in card and log food row are buttons, and decorative icons are not read.
 - [ ] P37: Turn on Reduce Motion (Settings > Accessibility > Motion): onboarding steps, progress bars and card expand/collapse change without spring animation.
+
+- [ ] P38 (Kal task): follow `state/testflight-readiness.md` before the first upload: team ID, CloudKit production schema, privacy policy placeholders and hosting, App Store Connect privacy answers from `legal/app-store-privacy.md`. After an Archive build, check Xcode's Privacy Report shows the manifest.

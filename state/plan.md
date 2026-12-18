@@ -999,7 +999,7 @@ Rules and Kal's decisions are in 2.11. His open choices are in `state/feedback.m
 - Tests: `CopyTests` as above; the existing tests still pass.
 - Done when: the checklist is fully ticked or the leftovers are in "Later", tests pass, build has zero warnings. Add phone tests: set text size to the largest accessibility size and open every tab; turn on VoiceOver and swipe through Today; turn on Reduce Motion.
 
-- [ ] P38 [Claude] Privacy manifest, App Store privacy labels, privacy policy, TestFlight readiness review.
+- [x] P38 [Claude] Privacy manifest, App Store privacy labels, privacy policy, TestFlight readiness review.
 
 ---
 
