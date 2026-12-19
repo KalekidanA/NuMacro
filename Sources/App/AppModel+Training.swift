@@ -6,6 +6,15 @@ import SwiftData
 
 private let trainingLogger = Logger(subsystem: "com.upbeamtech.numacro", category: "training")
 
+/// One removed set and where it sat, so Undo puts it back exactly.
+struct DeletedSet: Equatable, Sendable {
+    let exerciseID: String
+    let index: Int
+    let set: LoggedSet
+    /// The exercise's log before the set was removed.
+    let originalLog: LoggedExercise
+}
+
 extension AppModel {
     /// Every bundled exercise, sorted by id.
     static let catalog: [Exercise] = {
@@ -119,6 +128,7 @@ extension AppModel {
             payload: Workout.Payload(kind: day.kind, isDeload: isDeloadWeek(on: now), planned: day.exercises)
         )
         try commit({ context.insert(try WorkoutRecord(workout)) }, reload: .workouts)
+        setPendingRIR(nil)
     }
 
     /// Saves one finished set right away, so closing the app loses nothing.
@@ -148,6 +158,106 @@ extension AppModel {
         }
     }
 
+    /// Fixes a logged set in place (load or reps).
+    func updateSet(_ set: LoggedSet, at index: Int, exerciseID: String, now: Date = .now) throws {
+        try updateActiveWorkout { workout in
+            guard let logIndex = workout.logged.firstIndex(where: { $0.exerciseID == exerciseID }),
+                  workout.payload.logged[logIndex].sets.indices.contains(index) else { return }
+            workout.payload.logged[logIndex].sets[index] = set
+            workout.payload.logged[logIndex].date = now
+        }
+    }
+
+    /// Removes one logged set. Taking the last set of an exercise drops its log entry,
+    /// so the exercise counts as unfinished again. Returns what was removed for Undo.
+    @discardableResult
+    func deleteSet(at index: Int, exerciseID: String) throws -> DeletedSet? {
+        guard let original = activeWorkout?.log(for: exerciseID),
+              original.sets.indices.contains(index) else { return nil }
+        let removed = DeletedSet(
+            exerciseID: exerciseID,
+            index: index,
+            set: original.sets[index],
+            originalLog: original
+        )
+        try updateActiveWorkout { workout in
+            guard let logIndex = workout.logged.firstIndex(where: { $0.exerciseID == exerciseID }) else { return }
+            workout.payload.logged[logIndex].sets.remove(at: index)
+            if workout.payload.logged[logIndex].sets.isEmpty {
+                workout.payload.logged.remove(at: logIndex)
+            }
+        }
+        return removed
+    }
+
+    /// Puts a removed set back in its old place with the same RIR.
+    func restoreSet(_ removed: DeletedSet) throws {
+        try updateActiveWorkout { workout in
+            if let logIndex = workout.logged.firstIndex(where: { $0.exerciseID == removed.exerciseID }) {
+                let position = min(max(removed.index, 0), workout.payload.logged[logIndex].sets.count)
+                workout.payload.logged[logIndex].sets.insert(removed.set, at: position)
+            } else {
+                workout.payload.logged.append(removed.originalLog)
+            }
+        }
+    }
+
+    // MARK: Rest timer
+
+    /// Saves the rest-timer end and refreshes the local notification.
+    func restTimerChanged(to date: Date?) {
+        storeRestEnd(date)
+        restNotificationTask?.cancel()
+        let clock = Date.now
+        restNotificationTask = Task { [weak self] in
+            await self?.syncRestNotification(endsAt: date, now: clock)
+        }
+    }
+
+    /// Saves the rest-timer end and waits for the notification to be set or cancelled. Used by tests.
+    func setRestEnd(_ date: Date?, now: Date = .now) async {
+        storeRestEnd(date)
+        restNotificationTask?.cancel()
+        await syncRestNotification(endsAt: date, now: now)
+    }
+
+    /// Cancels any old rest notification and sets one for the end time when notifications are allowed.
+    func syncRestNotification(endsAt: Date?, now: Date = .now) async {
+        await scheduler.cancel(ids: [ReminderCatalog.restTimerID])
+        guard let endsAt, endsAt > now else { return }
+        guard await scheduler.permission() == .allowed else { return }
+        await scheduler.schedule([ReminderRequest(
+            id: ReminderCatalog.restTimerID,
+            title: ReminderText.restDoneTitle,
+            body: ReminderText.restDoneBody,
+            trigger: .once(date: endsAt)
+        )])
+    }
+
+    /// Remembers the exercise waiting for an RIR answer so relaunch shows the prompt again.
+    func setPendingRIR(_ exerciseID: String?) {
+        pendingRIRExerciseID = exerciseID
+        if let exerciseID {
+            defaults.set(exerciseID, forKey: Key.pendingRIR)
+        } else {
+            defaults.removeObject(forKey: Key.pendingRIR)
+        }
+    }
+
+    private func storeRestEnd(_ date: Date?) {
+        restEndsAt = date
+        if let date {
+            defaults.set(date.timeIntervalSince1970, forKey: Key.restEndsAt)
+        } else {
+            defaults.removeObject(forKey: Key.restEndsAt)
+        }
+    }
+
+    private func clearRestTimerIfNeeded() {
+        guard restEndsAt != nil else { return }
+        restTimerChanged(to: nil)
+    }
+
     /// Finishes the running workout and returns its new records. Without a single logged set it is discarded,
     /// so it doesn't count as training.
     @discardableResult
@@ -159,12 +269,16 @@ extension AppModel {
         }
         let records = PersonalRecords.new(in: active.logged, previous: workouts.flatMap(\.logged))
         try updateActiveWorkout { $0.finishedAt = now }
+        setPendingRIR(nil)
+        clearRestTimerIfNeeded()
         return records
     }
 
     func discardWorkout() throws {
         guard let record = try activeRecord() else { return }
         try commit({ context.delete(record) }, reload: .workouts)
+        setPendingRIR(nil)
+        clearRestTimerIfNeeded()
     }
 
     private func activeRecord() throws -> WorkoutRecord? {

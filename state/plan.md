@@ -1205,7 +1205,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Steps: 1) Marking a planned meal as eaten logs it to the food log in one tap (with Undo). 2) Swap shows 3 to 5 options with their macro difference, one tap to pick. 3) Grocery list: checked items move to the bottom, totals per aisle, survives plan changes. 4) Prep plan: steps in cooking order with times. 5) Recipes: ingredients scale to the planned portion.
 - Done when: all MealPlan rows are Fixed; phone tests added for eat-from-plan, swap and grocery checks.
 
-#### [ ] P70 [DeepSeek] Training and the workout logger: fast during a set
+#### [x] P70 [DeepSeek] Training and the workout logger: fast during a set
 - Files: C and D rows for Train, `Sources/Features/Train/*`, `Sources/App/AppModel+Training.swift`.
 - Steps: 1) Each set row is pre-filled with the suggested weight and reps; one tap ticks it as done, tapping a number edits it with a stepper (±2.5 kg / 5 lb, ±1 rep). 2) The rest timer starts when a set is ticked, keeps running in the background and survives the app being closed (store its end time), with a haptic at 0. 3) A workout in progress is restored exactly after the app is closed or the phone restarts. 4) Finishing shows a short summary (sets, volume, records) before returning. 5) Swap exercise keeps the logged sets of the old one.
 - Done when: all Train rows are Fixed; phone tests added: tick sets one-handed, close the app mid-workout and reopen, finish and see the summary.

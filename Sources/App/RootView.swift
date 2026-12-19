@@ -6,6 +6,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var selectedTab: AppTab = .today
     @State private var showingAddFood = false
+    @State private var showingWorkout = false
+    @State private var workoutStartFailed = false
 
     private enum AppTab: Hashable {
         case today, train, eat, progress
@@ -25,7 +27,7 @@ struct RootView: View {
             TabView(selection: $selectedTab) {
                 Tab("Today", systemImage: "sun.max", value: AppTab.today) {
                     TodayView(
-                        onStartWorkout: { selectedTab = .train },
+                        onStartWorkout: startWorkoutFromToday,
                         onLogFood: { showingAddFood = true }
                     )
                 }
@@ -44,7 +46,30 @@ struct RootView: View {
                 AddFoodView(day: .now, meal: Meal.suggested(at: .now, calendar: model.calendar))
                     .environment(model)
             }
+            .fullScreenCover(isPresented: $showingWorkout) {
+                WorkoutView()
+                    .environment(model)
+            }
+            .alert("Couldn't start your workout", isPresented: $workoutStartFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Please try again.")
+            }
         }
+    }
+
+    /// Starts the next workout (or continues the running one) and opens the logger straight away.
+    private func startWorkoutFromToday() {
+        do {
+            if model.activeWorkout == nil {
+                try model.startWorkout(now: .now)
+            }
+        } catch {
+            workoutStartFailed = true
+            return
+        }
+        guard model.activeWorkout != nil else { return }
+        showingWorkout = true
     }
 }
 

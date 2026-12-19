@@ -48,6 +48,12 @@ final class AppModel {
     private(set) var workouts: [Workout] = []
     /// The workout that is running, if any.
     private(set) var activeWorkout: Workout?
+    /// When the running rest timer ends, if one is set. Saved in `UserDefaults` so it survives a relaunch.
+    /// Written only through the rest-timer calls in `AppModel+Training`.
+    var restEndsAt: Date?
+    /// The exercise waiting for an RIR answer, if any. Saved so a relaunch shows the prompt again.
+    /// Written only through `setPendingRIR`.
+    var pendingRIRExerciseID: String?
     /// Exercises replaced for good: the program's own pick, then the user's choice.
     private(set) var swaps: [String: String] = [:]
     /// Saved body scans, newest first. Screens use the calls in `AppModel+Scans`.
@@ -118,6 +124,8 @@ final class AppModel {
     @ObservationIgnored var oldDayCache: [Int: CachedFoodDay] = [:]
     /// Goes up when an older day is loaded or the log changes, so screens showing old days redraw.
     var oldDayRevision = 0
+    /// The pending task that keeps the rest-timer notification in step.
+    @ObservationIgnored var restNotificationTask: Task<Void, Never>?
 
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored let lookup: any BarcodeLookup
@@ -142,6 +150,8 @@ final class AppModel {
         static let coachMode = "coachMode"
         static let reminders = "reminders"
         static let lastOpen = "lastOpen"
+        static let restEndsAt = "restEndsAt"
+        static let pendingRIR = "pendingRIRExerciseID"
     }
 
     /// Scales also weigh luggage and pets, so values outside this range are not imported.
@@ -187,6 +197,10 @@ final class AppModel {
             healthStatus = defaults.bool(forKey: Key.healthConnected) ? .connected : .notConnected
         }
         seenCheckInWeek = defaults.object(forKey: Key.seenCheckInWeek) as? Int
+        if let seconds = defaults.object(forKey: Key.restEndsAt) as? Double {
+            restEndsAt = Date(timeIntervalSince1970: seconds)
+        }
+        pendingRIRExerciseID = defaults.string(forKey: Key.pendingRIR)
         isLoaded = false
         if !loadsInBackground {
             try reload()
@@ -427,6 +441,11 @@ final class AppModel {
         await forgetReminders()
         try reloadFood()
         setSeenCheckInWeek(nil)
+        restNotificationTask?.cancel()
+        restEndsAt = nil
+        pendingRIRExerciseID = nil
+        defaults.removeObject(forKey: Key.restEndsAt)
+        defaults.removeObject(forKey: Key.pendingRIR)
         defaults.removeObject(forKey: Key.weightAnchor)
         defaults.removeObject(forKey: Key.healthConnected)
         healthReadEmpty = false

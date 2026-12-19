@@ -71,6 +71,9 @@ enum ReminderText {
     static let dinnerTitle = String(localized: "Dinner")
     static let dinnerBody = String(localized: "Add dinner to close out today's log.")
 
+    static let restDoneTitle = String(localized: "Rest done")
+    static let restDoneBody = String(localized: "Your next set is ready when you are.")
+
     static let nudgeTitle = String(localized: "Your plan is here")
     static let nudge3Body = String(localized: "Your plan is still here when you're ready. Today works as well as any day.")
     static let nudge10Body = String(localized: "Your plan is still here. One weigh-in or one meal picks up where you left off.")
@@ -92,6 +95,7 @@ enum ReminderText {
             rowSummary(enabledCount: 0), rowSummary(enabledCount: 1), rowSummary(enabledCount: 3),
             weighInTitle, weighInBody, workoutTitle, workoutBody,
             breakfastTitle, breakfastBody, lunchTitle, lunchBody, dinnerTitle, dinnerBody,
+            restDoneTitle, restDoneBody,
             nudgeTitle, nudgeBody(at: 0), nudgeBody(at: 1), nudgeBody(at: 2)
         ]
         for kind in ReminderKind.allCases {

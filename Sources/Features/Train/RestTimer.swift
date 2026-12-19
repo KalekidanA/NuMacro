@@ -7,28 +7,45 @@ import SwiftUI
 @Observable
 final class RestTimer {
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let onChange: (@MainActor (Date?) -> Void)?
     private(set) var endsAt: Date?
 
-    init(now: @escaping () -> Date = { .now }) {
+    init(
+        now: @escaping () -> Date = { .now },
+        endsAt: Date? = nil,
+        onChange: (@MainActor (Date?) -> Void)? = nil
+    ) {
         self.now = now
+        self.endsAt = endsAt
+        self.onChange = onChange
     }
 
     /// Starts a rest of `seconds` from now. Zero or less clears the rest.
     func start(seconds: Int) {
         guard seconds > 0 else {
-            endsAt = nil
+            clear()
             return
         }
-        endsAt = now().addingTimeInterval(TimeInterval(seconds))
+        let end = now().addingTimeInterval(TimeInterval(seconds))
+        endsAt = end
+        onChange?(end)
     }
 
     func extend(by seconds: Int) {
         guard let endsAt, seconds > 0 else { return }
-        self.endsAt = endsAt.addingTimeInterval(TimeInterval(seconds))
+        let end = endsAt.addingTimeInterval(TimeInterval(seconds))
+        self.endsAt = end
+        onChange?(end)
     }
 
     func skip() {
+        clear()
+    }
+
+    private func clear() {
+        guard endsAt != nil else { return }
         endsAt = nil
+        onChange?(nil)
     }
 
     var isSet: Bool {

@@ -57,18 +57,34 @@ struct WorkoutSummaryView: View {
     }
 
     private var stats: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.m) {
-            StatTile(
-                label: "Sets done",
-                value: "\(summary.setsDone)",
-                caption: exercisesCaption
-            )
-            StatTile(
-                label: "Time",
-                value: timeTile.value,
-                unit: timeTile.unit
-            )
+        VStack(spacing: Theme.Spacing.m) {
+            HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                StatTile(
+                    label: "Sets done",
+                    value: "\(summary.setsDone)",
+                    caption: exercisesCaption
+                )
+                StatTile(
+                    label: "Time",
+                    value: timeTile.value,
+                    unit: timeTile.unit
+                )
+            }
+            if summary.volumeKg > 0 {
+                StatTile(
+                    label: "Volume",
+                    value: volumeTile.value,
+                    unit: volumeTile.unit,
+                    caption: "Load times reps for every set"
+                )
+            }
         }
+    }
+
+    private var volumeTile: (value: String, unit: String) {
+        let shown = UnitConverter.displayWeight(kg: summary.volumeKg, in: units)
+        let text = shown.formatted(.number.precision(.fractionLength(0...1)))
+        return (text, units.weightUnit)
     }
 
     private var exercisesCaption: LocalizedStringKey {
@@ -196,6 +212,7 @@ private func previewSummaryModel() -> AppModel? {
                 exercisesDone: 5,
                 plannedExercises: 6,
                 duration: 2_340,
+                volumeKg: 4_860,
                 records: [
                     PersonalRecord(exerciseID: "barbell-back-squat", kind: .estimatedMax, value: 82.5, previous: 77.5),
                     PersonalRecord(exerciseID: "pull-up", kind: .reps, value: 11, previous: 9)
@@ -217,6 +234,7 @@ private func previewSummaryModel() -> AppModel? {
                 exercisesDone: 2,
                 plannedExercises: 6,
                 duration: 1_080,
+                volumeKg: 2_400,
                 records: []
             ),
             onDone: {}

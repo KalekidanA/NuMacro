@@ -21,6 +21,8 @@ private struct WorkoutScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel: WorkoutViewModel
     @State private var activeSheet: ActiveSheet?
+    @State private var finishPrompt: FinishPrompt?
+    @State private var isFinishing = false
 
     private enum ActiveSheet: Identifiable {
         case hurt(String)
@@ -30,6 +32,17 @@ private struct WorkoutScreen: View {
             switch self {
             case .hurt(let id): "hurt-\(id)"
             case .card(let id): "card-\(id)"
+            }
+        }
+    }
+
+    private enum FinishPrompt: Identifiable {
+        case discard, early
+
+        var id: String {
+            switch self {
+            case .discard: "discard"
+            case .early: "early"
             }
         }
     }
@@ -65,9 +78,33 @@ private struct WorkoutScreen: View {
                     .environment(viewModel.model)
             }
         }
+        .confirmationDialog(
+            finishTitle,
+            isPresented: Binding(
+                get: { finishPrompt != nil },
+                set: { if !$0 { finishPrompt = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if finishPrompt == .discard {
+                Button("Discard workout", role: .destructive) {
+                    discardWorkout()
+                }
+            } else {
+                Button("Finish workout") {
+                    performFinish()
+                }
+            }
+            Button("Keep going", role: .cancel) {
+                finishPrompt = nil
+            }
+        } message: {
+            Text(finishMessage)
+        }
         .sensoryFeedback(.success, trigger: viewModel.completedSets)
         .animation(Motion.resolved(Motion.smooth, reduceMotion: reduceMotion), value: viewModel.summary != nil)
         .animation(Motion.resolved(Motion.smooth, reduceMotion: reduceMotion), value: viewModel.exerciseIndex)
+        .animation(Motion.resolved(Motion.snappy, reduceMotion: reduceMotion), value: viewModel.deletedSetUndo != nil)
         .transaction { transaction in
             if reduceMotion { transaction.animation = Motion.fade }
         }
@@ -81,13 +118,21 @@ private struct WorkoutScreen: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 topBar
                 progressSection
+                if viewModel.deletedSetUndo != nil {
+                    setUndoRow
+                        .transition(Motion.transition(reduceMotion: reduceMotion))
+                }
                 if let exercise = viewModel.currentExercise, let planned = viewModel.currentPlanned {
                     exerciseHeader(exercise: exercise, planned: planned)
                     setCard(planned: planned, loadInput: $vm.loadInput, repsInput: $vm.repsInput)
                     if viewModel.restTimer.isSet {
                         RestTimerBar(timer: viewModel.restTimer)
                     }
-                    primaryArea(exercise: exercise)
+                    if let pendingID = viewModel.pendingRIRExerciseID {
+                        rirPrompt(exerciseID: pendingID)
+                            .transition(Motion.transition(reduceMotion: reduceMotion))
+                    }
+                    primaryArea
                     if let message = viewModel.errorMessage {
                         Text(message)
                             .scaledFont(size: 14, weight: .medium)
@@ -106,6 +151,9 @@ private struct WorkoutScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.interactively)
+        .sheet(isPresented: editingSetBinding) {
+            LoggedSetEditor(viewModel: viewModel)
+        }
     }
 
     private var topBar: some View {
@@ -131,7 +179,7 @@ private struct WorkoutScreen: View {
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: Theme.Spacing.s)
             Button("Finish") {
-                finish()
+                requestFinish()
             }
             .scaledFont(size: 15, weight: .semibold)
             .foregroundStyle(Theme.accentText)
@@ -232,6 +280,8 @@ private struct WorkoutScreen: View {
                     isTimed: viewModel.isTimed,
                     loadInput: loadInput,
                     repsInput: repsInput,
+                    onTick: { viewModel.tickCurrentSet() },
+                    onEditLogged: { viewModel.beginEditingLoggedSet(at: index) },
                     onStepLoad: { viewModel.adjustLoad(by: $0) },
                     onStepReps: { viewModel.adjustReps(by: $0) }
                 )
@@ -252,7 +302,7 @@ private struct WorkoutScreen: View {
             let set = logged[index]
             return .logged(viewModel.setSummaryText(loadKg: set.loadKg, reps: set.reps, snapsLoad: false))
         }
-        if index == logged.count && !viewModel.isExerciseComplete && !viewModel.isAskingRIR {
+        if index == logged.count && !viewModel.isExerciseComplete {
             return .active
         }
         return .upcoming(viewModel.targetSummaryText)
@@ -260,32 +310,25 @@ private struct WorkoutScreen: View {
 
     // MARK: Primary area
 
-    @ViewBuilder private func primaryArea(exercise: Exercise) -> some View {
-        if viewModel.isAskingRIR {
-            rirCard(exercise: exercise)
-                .transition(Motion.transition(reduceMotion: reduceMotion))
-        } else if viewModel.isWorkoutComplete {
+    @ViewBuilder private var primaryArea: some View {
+        if viewModel.isWorkoutComplete {
             PrimaryButton("Finish workout", systemImage: "checkmark") {
-                finish()
+                requestFinish()
             }
-        } else {
-            PrimaryButton("Log set", systemImage: "checkmark") {
-                logSet()
-            }
-            .disabled(isLoggingSet)
-            .opacity(isLoggingSet ? 0.6 : 1)
         }
     }
 
-    private func rirCard(exercise: Exercise) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            SectionLabel("Last set done")
-            Text("How many more could you do?")
-                .scaledFont(size: 20, weight: .bold)
+    /// A small optional RIR prompt. The next exercise stays usable while it shows.
+    private func rirPrompt(exerciseID: String) -> some View {
+        let name = viewModel.model.exercise(exerciseID)?.name ?? String(localized: "that exercise")
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            SectionLabel("Last exercise")
+            Text("How many more could you do on \(name)?")
+                .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Your answer sets the next load for \(exercise.name).")
-                .scaledFont(size: 14, weight: .regular)
+            Text("Your answer sets the next load. Skip it if you like.")
+                .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Theme.Spacing.s) {
@@ -294,9 +337,9 @@ private struct WorkoutScreen: View {
                         viewModel.answerRIR(value)
                     } label: {
                         Text(value == 3 ? "3+" : "\(value)")
-                            .scaledFont(size: 20, weight: .bold)
+                            .scaledFont(size: 17, weight: .bold)
                             .foregroundStyle(Theme.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .frame(width: 44, height: 44)
                             .background(
                                 RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
                                     .fill(Theme.track)
@@ -306,19 +349,39 @@ private struct WorkoutScreen: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(rirLabel(value)))
                 }
+                Spacer(minLength: Theme.Spacing.xs)
+                Button("Skip") {
+                    viewModel.answerRIR(nil)
+                }
+                .scaledFont(size: 15, weight: .semibold)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(minHeight: 44)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Skip this question"))
             }
-            Button("Skip") {
-                viewModel.answerRIR(nil)
-            }
-            .scaledFont(size: 15, weight: .semibold)
-            .foregroundStyle(Theme.textSecondary)
-            .frame(minHeight: 44)
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Skip this question"))
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .cardSurface(radius: Theme.Radius.cardLarge)
+        .cardSurface(radius: Theme.Radius.card)
+    }
+
+    private var setUndoRow: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Text("Set removed")
+                .scaledFont(size: 14, weight: .medium)
+                .foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: Theme.Spacing.s)
+            Button("Undo") {
+                viewModel.undoDeleteSet()
+            }
+            .scaledFont(size: 15, weight: .semibold)
+            .foregroundStyle(Theme.accentText)
+            .frame(minHeight: 44)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.vertical, Theme.Spacing.xs)
+        .cardSurface(elevated: false)
     }
 
     private func rirLabel(_ value: Int) -> String {
@@ -347,25 +410,56 @@ private struct WorkoutScreen: View {
         .padding(Theme.Spacing.xl)
     }
 
-    @State private var isLoggingSet = false
+    // MARK: Finish and edit sheets
 
-    private func logSet() {
-        guard !isLoggingSet else { return }
-        isLoggingSet = true
-        viewModel.logSet()
-        isLoggingSet = false
+    private var editingSetBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.editingSetIndex != nil },
+            set: { isPresented in
+                if !isPresented { viewModel.cancelEditingLoggedSet() }
+            }
+        )
     }
 
-    @State private var isFinishing = false
+    private var finishTitle: String {
+        finishPrompt == .discard
+            ? String(localized: "Discard this workout?")
+            : String(localized: "Finish this workout?")
+    }
 
-    private func finish() {
+    private var finishMessage: String {
+        finishPrompt == .discard
+            ? String(localized: "No sets are logged yet. Discarding removes the workout.")
+            : String(localized: "Some exercises are still left. Everything you logged is saved.")
+    }
+
+    private func requestFinish() {
+        switch viewModel.finishCheck {
+        case .ready:
+            performFinish()
+        case .confirmEarly:
+            finishPrompt = .early
+        case .confirmDiscard:
+            finishPrompt = .discard
+        }
+    }
+
+    private func performFinish() {
         guard !isFinishing else { return }
         isFinishing = true
+        finishPrompt = nil
         viewModel.finish()
         if viewModel.summary == nil && viewModel.errorMessage == nil {
             dismiss()
         }
         isFinishing = false
+    }
+
+    private func discardWorkout() {
+        finishPrompt = nil
+        if viewModel.discard() {
+            dismiss()
+        }
     }
 }
 

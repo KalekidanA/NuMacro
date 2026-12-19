@@ -115,9 +115,12 @@ enum ReminderCatalog {
         }
     }
 
+    /// The rest-timer notification, set when a set is logged and cancelled on skip or finish.
+    static let restTimerID = "rest.timer"
+
     /// Every notification id NuMacro ever schedules.
     static var allIDs: [String] {
-        ReminderKind.allCases.flatMap(ids(for:)) + nudgeIDs
+        ReminderKind.allCases.flatMap(ids(for:)) + nudgeIDs + [restTimerID]
     }
 }
 
@@ -205,7 +208,7 @@ struct NotificationReminderScheduler: ReminderScheduler {
             components.minute = minute
             return components
         case .once(let date):
-            return Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            return Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         }
     }
 

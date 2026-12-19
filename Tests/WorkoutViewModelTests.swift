@@ -24,9 +24,16 @@ struct WorkoutViewModelTests {
         units: UnitSystem = .metric,
         days: Int = 2,
         experience: Experience = .beginner,
-        equipment: Equipment = .fullGym
+        equipment: Equipment = .fullGym,
+        scheduler: (any ReminderScheduler)? = nil
     ) throws -> AppModel {
-        let model = try AppModel(container: container, health: FakeHealth(), defaults: defaults, calendar: calendar)
+        let model = try AppModel(
+            container: container,
+            health: FakeHealth(),
+            scheduler: scheduler ?? NotificationReminderScheduler(),
+            defaults: defaults,
+            calendar: calendar
+        )
         let profile = UserProfile(
             sex: .male,
             birthDate: Date(timeIntervalSince1970: 820_454_400),
@@ -360,5 +367,290 @@ struct WorkoutViewModelTests {
         #expect(viewModel.summary == nil)
         #expect(model.activeWorkout == nil)
         #expect(model.workouts.isEmpty)
+    }
+
+    // MARK: Tick to log, edit and delete
+
+    @Test func tickingASetLogsOnceAndIgnoresASecondQuickTap() throws {
+        var clock = start
+        let model = try makeModel(experience: .experienced)
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { clock })
+
+        #expect(viewModel.tickCurrentSet())
+        #expect(viewModel.loggedSets.count == 1)
+        // A second tap within the cooldown is ignored.
+        #expect(viewModel.tickCurrentSet() == false)
+        #expect(viewModel.loggedSets.count == 1)
+
+        clock = clock.addingTimeInterval(1)
+        #expect(viewModel.tickCurrentSet())
+        #expect(viewModel.loggedSets.count == 2)
+    }
+
+    @Test func editingALoggedSetSavesNewValues() throws {
+        let model = try makeModel()
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        let planned = try #require(viewModel.currentPlanned)
+
+        viewModel.repsInput = "8"
+        if viewModel.showsLoad { viewModel.loadInput = "20" }
+        #expect(viewModel.logSet())
+
+        viewModel.beginEditingLoggedSet(at: 0)
+        #expect(viewModel.editingSetIndex == 0)
+        viewModel.editRepsInput = "10"
+        if viewModel.showsLoad {
+            viewModel.editLoadInput = "25"
+            viewModel.adjustEditLoad(by: 1)
+            #expect(viewModel.editLoadInput == WorkoutViewModel.text(for: 25 + max(viewModel.loadStep, 0.5)))
+            viewModel.editLoadInput = "25"
+        }
+        #expect(viewModel.saveEditedSet())
+        #expect(viewModel.editingSetIndex == nil)
+        let saved = try #require(model.activeWorkout?.log(for: planned.exerciseID)?.sets.first)
+        #expect(saved.reps == 10)
+        if viewModel.showsLoad { #expect(saved.loadKg == 25) }
+
+        // An empty reps field keeps the editor open with a plain message.
+        viewModel.beginEditingLoggedSet(at: 0)
+        viewModel.editRepsInput = ""
+        #expect(viewModel.saveEditedSet() == false)
+        #expect(viewModel.errorMessage != nil)
+        #expect(viewModel.editingSetIndex == 0)
+    }
+
+    @Test func deletingALoggedSetOffersUndoAndRestoresItInPlace() throws {
+        let model = try makeModel(days: 1, experience: .experienced)
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        let planned = try #require(viewModel.currentPlanned)
+
+        viewModel.repsInput = "6"
+        if viewModel.showsLoad { viewModel.loadInput = "30" }
+        #expect(viewModel.logSet())
+        viewModel.repsInput = "7"
+        #expect(viewModel.logSet())
+
+        viewModel.beginEditingLoggedSet(at: 0)
+        #expect(viewModel.deleteEditingSet())
+        #expect(viewModel.editingSetIndex == nil)
+        #expect(viewModel.deletedSetUndo != nil)
+        #expect(viewModel.loggedSets.map(\.reps) == [7])
+
+        viewModel.undoDeleteSet()
+        #expect(viewModel.deletedSetUndo == nil)
+        #expect(viewModel.loggedSets.map(\.reps) == [6, 7])
+
+        // Removing the last set drops the log entry; Undo brings it back.
+        viewModel.beginEditingLoggedSet(at: 0)
+        #expect(viewModel.deleteEditingSet())
+        viewModel.beginEditingLoggedSet(at: 0)
+        #expect(viewModel.deleteEditingSet())
+        #expect(viewModel.loggedSets.isEmpty)
+        #expect(model.activeWorkout?.log(for: planned.exerciseID) == nil)
+        viewModel.undoDeleteSet()
+        #expect(viewModel.loggedSets.map(\.reps) == [7])
+    }
+
+    // MARK: RIR prompt, restore and finish
+
+    @Test func rirPromptDoesNotBlockTheNextExerciseAndSurvivesRelaunch() throws {
+        var clock = start
+        let model = try makeModel(days: 2, experience: .experienced)
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { clock })
+        let first = try #require(viewModel.currentPlanned)
+        let firstSets = viewModel.totalSets
+
+        for _ in 0..<firstSets {
+            viewModel.repsInput = "8"
+            if viewModel.showsLoad { viewModel.loadInput = "40" }
+            #expect(viewModel.logSet())
+            clock = clock.addingTimeInterval(1)
+        }
+        #expect(viewModel.isAskingRIR)
+        #expect(viewModel.pendingRIRExerciseID == first.exerciseID)
+        #expect(viewModel.exerciseIndex == 1)
+        #expect(model.pendingRIRExerciseID == first.exerciseID)
+
+        // The next exercise can be logged while the prompt is still showing.
+        let second = try #require(viewModel.currentPlanned)
+        viewModel.repsInput = "10"
+        if viewModel.showsLoad { viewModel.loadInput = "20" }
+        #expect(viewModel.logSet())
+        #expect(model.activeWorkout?.log(for: second.exerciseID)?.sets.count == 1)
+
+        // A relaunched app brings back the prompt and the logged set.
+        let relaunched = try relaunch()
+        let reopened = WorkoutViewModel(model: relaunched, now: { clock })
+        #expect(reopened.isAskingRIR)
+        #expect(reopened.pendingRIRExerciseID == first.exerciseID)
+        #expect(reopened.exerciseIndex == 1)
+        #expect(reopened.loggedSets.map(\.reps) == [10])
+
+        reopened.repsInput = "12"
+        reopened.answerRIR(2)
+        #expect(relaunched.activeWorkout?.log(for: first.exerciseID)?.rir == 2)
+        #expect(!reopened.isAskingRIR)
+        #expect(relaunched.pendingRIRExerciseID == nil)
+        #expect(reopened.repsInput == "12")
+    }
+
+    @Test func restTimerIsSavedAndRestoredAfterRelaunch() throws {
+        let model = try makeModel()
+        try model.startWorkout(now: start)
+        let planned = try #require(model.activeWorkout?.planned.first)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        viewModel.repsInput = "8"
+        if viewModel.showsLoad { viewModel.loadInput = "20" }
+        #expect(viewModel.logSet())
+
+        let expectedEnd = start.addingTimeInterval(Double(planned.prescription.restSeconds))
+        #expect(model.restEndsAt == expectedEnd)
+
+        let relaunched = try relaunch()
+        #expect(relaunched.restEndsAt == expectedEnd)
+        let reopened = WorkoutViewModel(model: relaunched, now: { self.start })
+        #expect(reopened.restTimer.remaining(at: start) == planned.prescription.restSeconds)
+        #expect(reopened.loggedSets.count == 1)
+    }
+
+    @Test func restTimerNotificationIsSetAndCancelled() async throws {
+        let scheduler = FakeReminderScheduler()
+        scheduler.permissionState = .allowed
+        let model = try makeModel(scheduler: scheduler)
+
+        let end = start.addingTimeInterval(90)
+        await model.setRestEnd(end, now: start)
+        #expect(model.restEndsAt == end)
+        let request = try #require(scheduler.scheduled.last)
+        #expect(request.id == ReminderCatalog.restTimerID)
+        #expect(request.trigger == .once(date: end))
+        #expect(scheduler.pendingIDs.contains(ReminderCatalog.restTimerID))
+
+        // Extending replaces the old notification with the new end time.
+        let extendedEnd = end.addingTimeInterval(30)
+        await model.setRestEnd(extendedEnd, now: start)
+        #expect(scheduler.cancelledIDs.contains([ReminderCatalog.restTimerID]))
+        #expect(try #require(scheduler.scheduled.last).trigger == .once(date: extendedEnd))
+
+        // Skipping clears it.
+        await model.setRestEnd(nil, now: start)
+        #expect(model.restEndsAt == nil)
+        #expect(!scheduler.pendingIDs.contains(ReminderCatalog.restTimerID))
+        #expect(defaults.object(forKey: AppModel.Key.restEndsAt) == nil)
+
+        // Without notification permission nothing is scheduled, but the end time is still saved.
+        scheduler.permissionState = .denied
+        await model.setRestEnd(end, now: start)
+        #expect(model.restEndsAt == end)
+        #expect(!scheduler.pendingIDs.contains(ReminderCatalog.restTimerID))
+    }
+
+    @Test func finishCheckAsksBeforeDiscardOrEarlyFinish() throws {
+        let model = try makeModel()
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        #expect(viewModel.finishCheck == .confirmDiscard)
+
+        #expect(viewModel.discard())
+        #expect(model.activeWorkout == nil)
+        #expect(model.workouts.isEmpty)
+
+        try model.startWorkout(now: start)
+        let second = WorkoutViewModel(model: model, now: { self.start })
+        second.repsInput = "8"
+        if second.showsLoad { second.loadInput = "20" }
+        #expect(second.logSet())
+        #expect(second.finishCheck == .confirmEarly)
+    }
+
+    @Test func finishCheckIsReadyOnceEveryExerciseIsDone() throws {
+        let model = try makeModel(days: 1, experience: .experienced)
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        var safety = 0
+        while !viewModel.isWorkoutComplete && safety < 120 {
+            viewModel.repsInput = "8"
+            if viewModel.showsLoad { viewModel.loadInput = "20" }
+            #expect(viewModel.logSet())
+            safety += 1
+        }
+        #expect(viewModel.isWorkoutComplete)
+        #expect(viewModel.finishCheck == .ready)
+    }
+
+    @Test func finishSummaryIncludesVolumeAndClearsTheRestTimer() throws {
+        let model = try makeModel(experience: .experienced)
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        viewModel.repsInput = "8"
+        let hadLoad = viewModel.showsLoad
+        if hadLoad { viewModel.loadInput = "60" }
+        #expect(viewModel.logSet())
+        let loggedLoad = model.activeWorkout?.logged.first?.sets.first?.loadKg
+
+        let summary = try #require(viewModel.finish())
+        let expectedVolume = hadLoad ? (loggedLoad ?? 0) * 8 : 0
+        #expect(summary.volumeKg == expectedVolume)
+        #expect(summary.setsDone == 1)
+        #expect(model.activeWorkout == nil)
+        #expect(model.restEndsAt == nil)
+
+        // Volume adds load times reps and skips timed holds.
+        let logged = [
+            LoggedExercise(
+                exerciseID: "lift", date: start, minReps: 8, maxReps: 12,
+                sets: [LoggedSet(loadKg: 60, reps: 8), LoggedSet(loadKg: 60, reps: 10)]
+            ),
+            LoggedExercise(
+                exerciseID: "plank", date: start, minReps: 20, maxReps: 60,
+                sets: [LoggedSet(loadKg: nil, reps: 30)]
+            )
+        ]
+        #expect(WorkoutViewModel.volumeKg(of: logged) { $0 == "plank" } == 1_080)
+    }
+
+    @Test func swappingTodayKeepsTheOldSetsInTheWorkout() throws {
+        let model = try makeModel(days: 1)
+        try model.startWorkout(now: start)
+        let viewModel = WorkoutViewModel(model: model, now: { self.start })
+        let original = try #require(viewModel.currentPlanned?.exerciseID)
+        let choice = try #require(model.trainingAlternatives(to: original).first)
+
+        viewModel.repsInput = "8"
+        if viewModel.showsLoad { viewModel.loadInput = "40" }
+        #expect(viewModel.logSet())
+        let oldSet = try #require(model.activeWorkout?.log(for: original)?.sets.first)
+
+        #expect(viewModel.swapToday(with: choice.id))
+        #expect(viewModel.currentPlanned?.exerciseID == choice.id)
+        #expect(model.activeWorkout?.log(for: original)?.sets == [oldSet])
+        #expect(model.activeWorkout?.logged.contains { $0.exerciseID == original } == true)
+
+        let newSets = viewModel.totalSets
+        for _ in 0..<newSets {
+            viewModel.repsInput = "8"
+            if viewModel.showsLoad { viewModel.loadInput = "20" }
+            #expect(viewModel.logSet())
+        }
+        #expect(model.activeWorkout?.log(for: choice.id)?.sets.count == newSets)
+        let summary = try #require(viewModel.finish())
+        #expect(summary.setsDone == 1 + newSets)
+    }
+
+    @Test func restTimerReportsEndChanges() {
+        let clock = start
+        var changes: [Date?] = []
+        let timer = RestTimer(now: { clock }, onChange: { changes.append($0) })
+        timer.start(seconds: 90)
+        #expect(changes == [start.addingTimeInterval(90)])
+        timer.extend(by: 30)
+        #expect(changes.last == start.addingTimeInterval(120))
+        timer.skip()
+        #expect(changes.count == 3)
+        #expect(changes[2] == nil)
     }
 }
