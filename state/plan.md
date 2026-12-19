@@ -1159,7 +1159,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 #### [x] P58 [DeepSeek] Women's poses, batches 5 to 8
 - Same as P57 for batches 5 to 8.
 
-#### [ ] P59 [Claude] Women's body maps as anatomy drawings
+#### [x] P59 [Claude] Women's body maps as anatomy drawings
 - Same as P41b for `female-front.svg` and `female-back.svg`: start from the male drawings and reshape them for a lean, athletic woman (narrower shoulders, smaller waist, wider hips, fuller glutes and thighs, smaller muscle bulk, hair in a bun), same muscle ids and classes. Add the female rows to `review/bodymaps.jpg`.
 - Done when: the 2 SVGs and their PNGs exist and the sheet is committed.
 
