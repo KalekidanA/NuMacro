@@ -1167,7 +1167,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 
 Kal's direction: no new features. Make what exists work better, faster and more smoothly, to the standard of the best App Store apps. All phases are [DeepSeek]. No STOP here: Kal tests Milestone 9 at the P56 phone test. Every phase adds its phone checks to `state/phone-tests.md`, follows `context/04-design.md`, `05-coaching-voice.md` and `06-visual-style.md`, adds tests for any logic it changes, and ends with tests passing and zero warnings. A phase may only change how an existing feature works or looks; anything that would be a new feature goes to Later.
 
-#### [ ] P63 [DeepSeek] Audit the whole app (no code changes)
+#### [x] P63 [DeepSeek] Audit the whole app (no code changes)
 - Files: create `state/audit.md` only. Read `Sources/**`, `context/04-design.md`, `context/06-visual-style.md`.
 - Steps: write one table row per problem: `ID | Group | Feature | File:line | Problem | Fix | Size (S/M)`. Feature is one of Today, Onboarding, Food, MealPlan, Train, Progress, CheckIn, Learn, Scans, Settings, Shared. Max 25 rows per group.
   - **A, look:** colors, spacing, radii or fonts not from `Theme`/`Fonts`; a screen without the hero or a clear title; text truncating at the largest Dynamic Type size; tap targets under 44 pt; contrast problems in light or dark; primary actions not using `PrimaryButton`; inconsistent card, list or sheet styles between tabs.
