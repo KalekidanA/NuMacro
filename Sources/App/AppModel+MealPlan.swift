@@ -33,6 +33,7 @@ extension AppModel {
         mealPlanner = planner
         mealPlannerIsReady = true
         mealPlannerLoading = nil
+        mealPlanRevision += 1
     }
 
     @concurrent private nonisolated static func loadRecipes() async -> RecipeCatalog? {
@@ -96,28 +97,38 @@ extension AppModel {
     // MARK: Grocery list and prep plan
 
     /// The grocery list from `day` to the end of its week, leaving out meals already logged, with its ticks.
+    /// Cached until the plan, food or profile changes; ticking an item updates the cache in place.
     func groceryList(from day: Date = .now, now: Date = .now) -> GroceryList {
-        _ = mealPlanRevision
+        let key = CacheKey(
+            revision: cacheRevision, dayKey: dayCacheKey(for: day), extra: dayCacheKey(for: now)
+        )
+        if let cached = groceryCache, cached.key == key { return cached.value }
         guard let mealPlanner, let position = weekPosition(of: day) else { return .empty }
         let prefix = "\(position.weekKey):"
-        let records = (try? context.fetch(FetchDescriptor<GroceryCheckRecord>())) ?? []
+        let records = (try? context.fetch(FetchDescriptor<GroceryCheckRecord>(
+            predicate: #Predicate { $0.key.starts(with: prefix) }
+        ))) ?? []
         let bought = Set(records.compactMap { record -> String? in
             guard record.key.hasPrefix(prefix) else { return nil }
             return String(record.key.dropFirst(prefix.count))
         })
-        return GroceryList(
+        let list = GroceryList(
             days: openDays(from: day, now: now).map(\.meals),
             planner: mealPlanner,
             units: profile?.unitSystem ?? .metric,
             bought: bought
         )
+        groceryCache = GroceryCache(key: key, value: list)
+        return list
     }
 
     /// Ticks or unticks an ingredient for the week that `day` is in.
     func setBought(_ bought: Bool, ingredient: String, from day: Date = .now) throws {
         guard let position = weekPosition(of: day) else { return }
         let key = "\(position.weekKey):\(ingredient)"
-        let existing = try context.fetch(FetchDescriptor<GroceryCheckRecord>()).filter { $0.key == key }
+        let existing = try context.fetch(FetchDescriptor<GroceryCheckRecord>(
+            predicate: #Predicate { $0.key == key }
+        ))
         if bought, existing.isEmpty {
             try save { context.insert(GroceryCheckRecord(weekKey: position.weekKey, ingredientID: ingredient)) }
         } else if !bought, !existing.isEmpty {
@@ -126,6 +137,21 @@ extension AppModel {
             return
         }
         mealPlanRevision += 1
+        // A tick only changes one item, so update the cached list instead of rebuilding it.
+        if var cached = groceryCache, cached.key.dayKey == dayCacheKey(for: day) {
+            var updated = cached.value
+            for section in updated.sections.indices {
+                for index in updated.sections[section].items.indices
+                where updated.sections[section].items[index].ingredientID == ingredient {
+                    updated.sections[section].items[index].isBought = bought
+                }
+            }
+            let refreshedKey = CacheKey(
+                revision: cacheRevision, dayKey: cached.key.dayKey, extra: cached.key.extra
+            )
+            cached = GroceryCache(key: refreshedKey, value: updated)
+            groceryCache = cached
+        }
     }
 
     /// Batches to cook from `day` to the end of its week, leaving out meals already logged.
@@ -151,8 +177,16 @@ extension AppModel {
 
     /// Today's tip, if one fits. Remembers the first day each kind shows under `tipDates`.
     /// Nil before onboarding and on a day the weekly check-in card shows.
+    /// Cached for the day and data revision. Call it from a task, never from view body, because it saves the seen day.
     func tip(on today: Date = .now) -> Tip? {
-        guard let profile, let targets = targets(on: today), weeklyCheckIn(on: today) == nil else { return nil }
+        let key = CacheKey(
+            revision: cacheRevision, dayKey: dayCacheKey(for: today), extra: seenCheckInWeek ?? -1
+        )
+        if let cached = tipCache, cached.key == key { return cached.value }
+        guard let profile, let targets = targets(on: today), weeklyCheckIn(on: today) == nil else {
+            tipCache = TipCache(key: key, value: nil)
+            return nil
+        }
         let logged = Intake.loggedDays(
             intakeDays(on: today), last: 7, planStart: profile.startDate, today: today, calendar: calendar
         )
@@ -174,18 +208,23 @@ extension AppModel {
             today: today,
             calendar: calendar
         )
-        guard let tip = Tips.today(facts) else { return nil }
+        guard let tip = Tips.today(facts) else {
+            tipCache = TipCache(key: key, value: nil)
+            return nil
+        }
         if stored[tip.kind].map({ !calendar.isDate($0, inSameDayAs: today) }) ?? true {
             var dates = stored
             dates[tip.kind] = calendar.startOfDay(for: today)
             saveTipDates(dates)
         }
+        tipCache = TipCache(key: key, value: tip)
         return tip
     }
 
     /// Removes the first-shown days of tips. Only needed after deleting everything.
     func forgetTips() {
         defaults.removeObject(forKey: tipDatesKey)
+        tipCache = nil
     }
 
     /// Distinct weigh-in days in the last 7 days, since the plan started. Matches the weekly check.
@@ -253,6 +292,8 @@ extension AppModel {
     func forgetMealWeeks() {
         mealWeeks = [:]
         mealPlanRevision += 1
+        groceryCache = nil
+        tipCache = nil
     }
 
     /// The saved week, made on first read and kept in line with the targets, diets and allergies of `now`.

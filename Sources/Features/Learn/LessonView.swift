@@ -23,15 +23,16 @@ struct LessonView: View {
         (model.lessons.firstIndex { $0.id == lesson.id } ?? 0) + 1
     }
 
-    private func fill(_ text: String) -> String {
-        let targets = model.targets(on: .now)
-        return LearnText.fill(
+    private func fill(_ text: String, targets: Targets?) -> String {
+        LearnText.fill(
             text, proteinGrams: targets?.proteinGrams, calorieTarget: targets?.calories, units: units
         )
     }
 
     var body: some View {
-        ScrollView {
+        let targets = model.targets(on: .now)
+        let paragraphs = fill(lesson.body, targets: targets).components(separatedBy: "\n\n")
+        return ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     SectionLabel(LocalizedStringKey(LearnText.lessonNumber(current: lessonNumber, total: model.lessons.count)))
@@ -40,7 +41,7 @@ struct LessonView: View {
                         .foregroundStyle(Theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(Array(fill(lesson.body).components(separatedBy: "\n\n").enumerated()), id: \.offset) { _, paragraph in
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
                     Text(verbatim: paragraph)
                         .scaledFont(size: 17, weight: .regular)
                         .foregroundStyle(Theme.textPrimary)
@@ -58,7 +59,7 @@ struct LessonView: View {
                         markRead()
                     }
                 } else if !lesson.checks.isEmpty {
-                    checkSection
+                    checkSection(targets: targets)
                 }
             }
             .padding(.horizontal, Theme.Spacing.xl)
@@ -73,7 +74,7 @@ struct LessonView: View {
 
     // MARK: Skill checks
 
-    private var checkSection: some View {
+    private func checkSection(targets: Targets?) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             HStack(alignment: .firstTextBaseline) {
                 SectionLabel(LocalizedStringKey(LearnText.skillCheckLabel))
@@ -84,9 +85,9 @@ struct LessonView: View {
             }
             let check = lesson.checks[checkIndex]
             SkillCheckView(
-                question: fill(check.question),
-                options: check.options.map(fill),
-                reason: fill(check.reason),
+                question: fill(check.question, targets: targets),
+                options: check.options.map { fill($0, targets: targets) },
+                reason: fill(check.reason, targets: targets),
                 selected: selected,
                 onSelect: { index in select(index, for: check) }
             )

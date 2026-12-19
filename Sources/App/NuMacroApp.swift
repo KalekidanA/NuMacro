@@ -13,11 +13,16 @@ struct NuMacroApp: App {
         Fonts.register()
         do {
             let model = try AppModel(
-                container: AppSchema.makeContainer(), health: HealthService(), lookup: OpenFoodFactsClient()
+                container: AppSchema.makeContainer(), health: HealthService(), lookup: OpenFoodFactsClient(),
+                loadsInBackground: true
             )
             _model = State(initialValue: model)
             // Started here, not in a view, so it also runs when Health wakes the app in the background.
-            Task { await model.start() }
+            // Saved data loads after the first frame, then Apple Health sync starts.
+            Task {
+                await model.prepare()
+                await model.start()
+            }
         } catch {
             Logger(subsystem: "com.upbeamtech.numacro", category: "app")
                 .fault("Could not open saved data: \(error.localizedDescription)")

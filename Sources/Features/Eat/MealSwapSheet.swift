@@ -15,10 +15,8 @@ struct MealSwapSheet: View {
     let day: Date
     @State private var errorMessage: String?
     @State private var swapCount = 0
-
-    private var choices: [PlannedMeal] {
-        model.mealSwaps(for: planned, on: day)
-    }
+    @State private var choices: [PlannedMeal] = []
+    @State private var choicesAreReady = false
 
     var body: some View {
         NavigationStack {
@@ -30,7 +28,17 @@ struct MealSwapSheet: View {
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if choices.isEmpty {
+                    if !choicesAreReady {
+                        HStack(spacing: Theme.Spacing.s) {
+                            ProgressView()
+                                .tint(Theme.accent)
+                            Text(verbatim: PlanText.loading)
+                                .scaledFont(size: 15, weight: .regular)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, Theme.Spacing.l)
+                    } else if choices.isEmpty {
                         Text(verbatim: PlanText.noSwaps)
                             .scaledFont(size: 15, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
@@ -46,6 +54,11 @@ struct MealSwapSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Theme.background.ignoresSafeArea())
+            .task {
+                guard !choicesAreReady else { return }
+                choices = model.mealSwaps(for: planned, on: day)
+                choicesAreReady = true
+            }
             .navigationTitle(Text(verbatim: PlanText.swapTitle(for: planned.meal)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

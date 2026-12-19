@@ -141,8 +141,7 @@ struct FoodPickerSheet: View {
     let model: AppModel
     @State var query: String
     let onPick: (Food) -> Void
-
-    private var results: [Food] { model.searchFoods(query) }
+    @State private var results: [Food] = []
 
     var body: some View {
         NavigationStack {
@@ -178,6 +177,16 @@ struct FoodPickerSheet: View {
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search foods"))
             .autocorrectionDisabled()
+            .task(id: query) {
+                let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else {
+                    results = []
+                    return
+                }
+                let found = await model.searchFoodsOffMain(trimmed)
+                guard !Task.isCancelled else { return }
+                results = found
+            }
             .navigationTitle(Text("Pick a food"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

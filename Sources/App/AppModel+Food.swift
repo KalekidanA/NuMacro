@@ -20,6 +20,29 @@ struct FoodLoad: Sendable {
     let branded: BrandedSearch
 }
 
+/// A copy of the loaded food searches that can be searched off the main actor.
+struct FoodSearchBundle: Sendable {
+    let own: FoodSearch
+    let bundled: FoodSearch?
+    let branded: BrandedSearch?
+
+    /// Up to 50 foods in the 2.11 order: the user's own first, then bundled up to 30, then branded up to 15.
+    func search(_ query: String, limit: Int = 50) -> [Food] {
+        let own = own.results(for: query, limit: limit)
+        var remaining = limit - own.count
+        let bundledLimit = min(remaining, 30)
+        let bundledResults = bundledLimit > 0 ? (bundled?.results(for: query, limit: bundledLimit) ?? []) : []
+        remaining -= bundledResults.count
+        let brandedLimit = min(remaining, 15)
+        var brandedResults: [Food] = []
+        if brandedLimit > 0, let branded {
+            let known = Set(own.map(\.id)).union(bundledResults.map(\.id))
+            brandedResults = branded.results(for: query, limit: brandedLimit).filter { !known.contains($0.id) }
+        }
+        return own + bundledResults + brandedResults
+    }
+}
+
 extension AppModel {
     /// Days of food kept in memory and used for recents, counting today.
     private static let recentDays = 60
@@ -62,21 +85,20 @@ extension AppModel {
         foodLoading = nil
     }
 
+    /// A snapshot of the loaded searches that can be used off the main actor.
+    var foodSearchBundle: FoodSearchBundle {
+        FoodSearchBundle(own: ownFoodSearch, bundled: bundledSearch, branded: brandedSearch)
+    }
+
     /// Up to 50 foods in the 2.11 order: the user's own first, then bundled up to 30, then branded up to 15.
     func searchFoods(_ query: String) -> [Food] {
-        let limit = 50
-        let own = ownFoodSearch.results(for: query, limit: limit)
-        var remaining = limit - own.count
-        let bundledLimit = min(remaining, 30)
-        let bundled = bundledLimit > 0 ? (bundledSearch?.results(for: query, limit: bundledLimit) ?? []) : []
-        remaining -= bundled.count
-        let brandedLimit = min(remaining, 15)
-        var branded: [Food] = []
-        if brandedLimit > 0, let brandedSearch {
-            let known = Set(own.map(\.id)).union(bundled.map(\.id))
-            branded = brandedSearch.results(for: query, limit: brandedLimit).filter { !known.contains($0.id) }
-        }
-        return own + bundled + branded
+        foodSearchBundle.search(query)
+    }
+
+    /// Same search, run off the main actor so typing never waits on it.
+    func searchFoodsOffMain(_ query: String) async -> [Food] {
+        let bundle = foodSearchBundle
+        return await Task.detached(priority: .userInitiated) { bundle.search(query) }.value
     }
 
     // MARK: Barcodes
@@ -134,17 +156,43 @@ extension AppModel {
 
     // MARK: A day of food
 
-    /// A day's food, oldest first.
+    /// A day's food, oldest first. Older days are cached until the food log changes.
     func foodEntries(on day: Date = .now) -> [FoodEntry] {
         let key = dayKey(day)
         if key >= firstLoadedDay { return foodLog[key] ?? [] }
         // Older days aren't kept in memory. Reading the revision redraws the screen after an edit.
-        _ = foodRevision
+        _ = oldDayRevision
+        if let cached = oldDayCache[key], cached.revision == foodRevision { return cached.entries }
         do {
-            return try fetchEntries(dayKey: key)
+            let entries = try fetchEntries(dayKey: key)
+            storeOldDay(entries, key: key)
+            return entries
         } catch {
             foodLogger.error("Could not read the food of day \(key): \(error.localizedDescription)")
             return []
+        }
+    }
+
+    /// Loads an older day off the render path into the same cache `foodEntries` reads.
+    func prefetchFoodDay(_ day: Date) async {
+        let key = dayKey(day)
+        guard key < firstLoadedDay, oldDayCache[key]?.revision != foodRevision else { return }
+        await Task.yield()
+        guard key < firstLoadedDay, oldDayCache[key]?.revision != foodRevision else { return }
+        do {
+            let entries = try fetchEntries(dayKey: key)
+            storeOldDay(entries, key: key)
+            oldDayRevision += 1
+        } catch {
+            foodLogger.error("Could not read the food of day \(key): \(error.localizedDescription)")
+        }
+    }
+
+    /// Keeps a small cache of older days, dropping the oldest keys past the limit.
+    private func storeOldDay(_ entries: [FoodEntry], key: Int) {
+        oldDayCache[key] = CachedFoodDay(revision: foodRevision, entries: entries)
+        while oldDayCache.count > 12, let oldest = oldDayCache.keys.sorted().first, oldest != key {
+            oldDayCache[oldest] = nil
         }
     }
 
@@ -254,25 +302,33 @@ extension AppModel {
     // MARK: Recents and favorites
 
     /// Up to 30 foods from the last 60 days, newest first, once each. Quick adds have no food to repeat.
+    /// Cached until the food log or the saved foods change.
     func recentFoods(on today: Date = .now) -> [RecentFood] {
         let first = firstRecentDay(before: today)
+        let key = CacheKey(revision: foodCacheRevision, dayKey: first)
+        if let cached = recentsCache, cached.key == key { return cached.value }
         let saved = Dictionary(savedFoods.map { ($0.food.id, $0.food) }, uniquingKeysWith: { first, _ in first })
         var seen: Set<String> = []
         var recents: [RecentFood] = []
-        for key in foodLog.keys.sorted(by: >) where key >= first {
+        outer: for key in foodLog.keys.sorted(by: >) where key >= first {
             for entry in (foodLog[key] ?? []).reversed() {
                 guard let food = entry.food, let amount = entry.amount, seen.insert(food.id).inserted else { continue }
                 // A custom food that was corrected later is offered with its new numbers.
                 recents.append(RecentFood(food: saved[food.id] ?? food, amount: amount))
-                if recents.count == 30 { return recents }
+                if recents.count == 30 { break outer }
             }
         }
+        recentsCache = RecentsCache(key: key, value: recents)
         return recents
     }
 
-    /// Sorted by name.
+    /// Sorted by name. Cached until the saved foods change.
     var favoriteFoods: [Food] {
-        savedFoods.filter(\.isFavorite).map(\.food).sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        let revision = savedFoodsRevision
+        if let cached = favoritesCache, cached.key == revision { return cached.value }
+        let value = savedFoods.filter(\.isFavorite).map(\.food).sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        favoritesCache = FavoritesCache(key: revision, value: value)
+        return value
     }
 
     func isFavorite(_ food: Food) -> Bool {
@@ -332,9 +388,16 @@ extension AppModel {
 
     /// The week before the newest weekly check. Nil once seen, when over 7 days old, or with no check yet.
     func weeklyCheckIn(on today: Date = .now) -> WeeklyCheckIn? {
+        let key = CacheKey(
+            revision: cacheRevision, dayKey: dayCacheKey(for: today), extra: seenCheckInWeek ?? -1
+        )
+        if let cached = weeklyCheckInCache, cached.key == key { return cached.value }
         guard let profile, let currentWeightKg, let latestAdjustment, let latestCheck,
-              latestCheck.weekIndex != seenCheckInWeek else { return nil }
-        return WeeklyCheckIn.make(
+              latestCheck.weekIndex != seenCheckInWeek else {
+            weeklyCheckInCache = WeeklyCheckInCache(key: key, value: nil)
+            return nil
+        }
+        let checkIn = WeeklyCheckIn.make(
             result: latestAdjustment,
             weekIndex: latestCheck.weekIndex,
             checkedOn: latestCheck.checkedOn,
@@ -348,6 +411,8 @@ extension AppModel {
             today: today,
             calendar: calendar
         )
+        weeklyCheckInCache = WeeklyCheckInCache(key: key, value: checkIn)
+        return checkIn
     }
 
     // MARK: Storage
@@ -362,6 +427,8 @@ extension AppModel {
         foodLog = try Dictionary(grouping: records, by: \.dayKey).mapValues { try $0.map { try $0.kit } }
         firstLoadedDay = first
         foodRevision += 1
+        oldDayCache = [:]
+        oldDayRevision += 1
         deletedEntryDays = [:]
         try reloadSavedFoods()
     }
@@ -369,11 +436,13 @@ extension AppModel {
     private func reloadFoodDay(_ key: Int) throws {
         if key >= firstLoadedDay { foodLog[key] = try fetchEntries(dayKey: key) }
         foodRevision += 1
+        oldDayRevision += 1
     }
 
     private func reloadSavedFoods() throws {
         savedFoods = try context.fetch(FetchDescriptor<SavedFoodRecord>(sortBy: [SortDescriptor(\.foodID)]))
             .map { try $0.kit }
+        savedFoodsRevision += 1
         ownFoodSearch = FoodSearch(foods: savedFoods.map(\.food).filter { !Self.isBundled($0) })
     }
 

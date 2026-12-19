@@ -12,11 +12,13 @@ struct RecipeSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let planned: PlannedMeal
+    /// The planned day this meal is shown on, passed by Plan.
+    let day: Date
 
     private var recipe: Recipe? { model.recipe(planned.recipeID) }
     private var units: UnitSystem { model.profile?.unitSystem ?? .metric }
 
-    private var notices: [String] {
+    private func notices(daySodiumMg: Double) -> [String] {
         var lines: [String] = []
         if let profile = model.profile {
             if let line = PlanText.allergyNotice(allergens: profile.allergens) {
@@ -37,31 +39,21 @@ struct RecipeSheet: View {
         return lines
     }
 
-    /// Sodium of the planned day this meal is on, or of this meal when the day can't be found.
-    private var daySodiumMg: Double {
-        let calendar = model.calendar
-        let today = calendar.startOfDay(for: .now)
-        guard let first = calendar.dateInterval(of: .weekOfYear, for: today)?.start else {
-            return planned.nutrients.sodiumMg ?? 0
-        }
-        for offset in 0..<7 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { continue }
-            let meals = model.plannedMeals(on: day)
-            if meals.contains(planned) {
-                return meals.reduce(0) { $0 + ($1.nutrients.sodiumMg ?? 0) }
-            }
-        }
-        return planned.nutrients.sodiumMg ?? 0
+    /// Sodium of the planned day this meal is on, from the day's meals read once, or this meal when not found.
+    private func daySodiumMg(in meals: [PlannedMeal]) -> Double {
+        meals.contains(planned) ? meals.reduce(0) { $0 + ($1.nutrients.sodiumMg ?? 0) } : (planned.nutrients.sodiumMg ?? 0)
     }
 
     var body: some View {
-        NavigationStack {
+        let dayMeals = model.plannedMeals(on: day)
+        let notices = notices(daySodiumMg: daySodiumMg(in: dayMeals))
+        return NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                     header
                     if let recipe {
                         if !notices.isEmpty {
-                            noticesView
+                            noticesView(notices)
                         }
                         ingredientsSection
                         stepsSection(recipe)
@@ -100,7 +92,7 @@ struct RecipeSheet: View {
 
     // MARK: Notices
 
-    private var noticesView: some View {
+    private func noticesView(_ notices: [String]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             ForEach(notices, id: \.self) { line in
                 Text(verbatim: line)
@@ -193,7 +185,8 @@ struct RecipeSheet: View {
                 items: [PlannedItem(ingredient: "chicken-breast", grams: 150)],
                 nutrients: Nutrients(kcal: 620, protein: 38, carbs: 62, fat: 18),
                 target: Nutrients(kcal: 600, protein: 36, carbs: 60, fat: 18)
-            )
+            ),
+            day: .now
         )
         .environment(model)
         .preferredColorScheme(.light)

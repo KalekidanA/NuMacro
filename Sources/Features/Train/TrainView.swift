@@ -258,7 +258,7 @@ struct TrainView: View {
                     WorkoutDayCard(
                         title: day.kind.title,
                         subtitle: exerciseCount(day.exercises.count),
-                        rows: rows(for: day.exercises, on: now),
+                        rowsProvider: { rows(for: day.exercises, on: now) },
                         isCollapsible: true,
                         onOpen: { openCard($0) }
                     )

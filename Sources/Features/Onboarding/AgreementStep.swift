@@ -1,11 +1,40 @@
 // Sources/Features/Onboarding/AgreementStep.swift — onboarding step 7: the short agreement and bundled Terms of Use.
 import SwiftUI
 
-/// The bundled Terms of Use file and its version line.
+/// One parsed line of the Terms document, with its markdown already built.
+enum TermsBlock: Equatable {
+    case title(String)
+    case heading(String)
+    case bullet(AttributedString)
+    case paragraph(AttributedString)
+
+    static func parse(_ lines: [String]) -> [TermsBlock] {
+        lines.compactMap { line in
+            if line.hasPrefix("# ") {
+                return .title(String(line.dropFirst(2)))
+            } else if line.hasPrefix("## ") {
+                return .heading(String(line.dropFirst(3)))
+            } else if line.hasPrefix("- ") {
+                return .bullet(inlineMarkdown(String(line.dropFirst(2))))
+            } else if line.trimmingCharacters(in: .whitespaces).isEmpty {
+                return nil
+            }
+            return .paragraph(inlineMarkdown(line))
+        }
+    }
+
+    static func inlineMarkdown(_ value: String) -> AttributedString {
+        (try? AttributedString(markdown: value)) ?? AttributedString(value)
+    }
+}
+
+/// The bundled Terms of Use file, its version line and parsed blocks. Read and parsed once.
 enum TermsDocument {
     static let resourceName = "terms-of-use"
 
-    static var text: String {
+    static let text: String = loadText()
+
+    private static func loadText() -> String {
         guard let url = Bundle.main.url(forResource: resourceName, withExtension: "md"),
               let content = try? String(contentsOf: url, encoding: .utf8),
               !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -15,8 +44,10 @@ enum TermsDocument {
     }
 
     /// Reads the version from the "Version 1.0" line at the top of the file.
-    static var version: String {
-        for line in text.split(separator: "\n") {
+    static let version: String = versionLine(in: text)
+
+    static func versionLine(in document: String) -> String {
+        for line in document.split(separator: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard trimmed.hasPrefix("Version ") else { continue }
             let number = trimmed.dropFirst("Version ".count).prefix { $0.isNumber || $0 == "." }
@@ -24,6 +55,9 @@ enum TermsDocument {
         }
         return "1.0"
     }
+
+    /// The document parsed into styled blocks once for the sheet.
+    static let blocks: [TermsBlock] = TermsBlock.parse(text.components(separatedBy: .newlines))
 }
 
 struct AgreementStep: View {
@@ -115,7 +149,7 @@ struct TermsSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                TermsContent(text: TermsDocument.text)
+                TermsContent(blocks: TermsDocument.blocks)
                     .padding(Theme.Spacing.xl)
             }
             .background(Theme.background.ignoresSafeArea())
@@ -135,56 +169,47 @@ struct TermsSheet: View {
 }
 
 private struct TermsContent: View {
-    let text: String
-
-    private var lines: [String] {
-        text.components(separatedBy: .newlines)
-    }
+    let blocks: [TermsBlock]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                row(line)
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                row(block)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
     }
 
-    @ViewBuilder private func row(_ line: String) -> some View {
-        if line.hasPrefix("# ") {
-            Text(String(line.dropFirst(2)))
+    @ViewBuilder private func row(_ block: TermsBlock) -> some View {
+        switch block {
+        case .title(let text):
+            Text(text)
                 .font(Fonts.display(size: 28, relativeTo: .title))
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.bottom, Theme.Spacing.xs)
-        } else if line.hasPrefix("## ") {
-            Text(String(line.dropFirst(3)))
+        case .heading(let text):
+            Text(text)
                 .scaledFont(size: 17, weight: .bold)
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.top, Theme.Spacing.s)
-        } else if line.hasPrefix("- ") {
+        case .bullet(let text):
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                 Text("•")
                     .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.textSecondary)
-                Text(inlineMarkdown(String(line.dropFirst(2))))
+                Text(text)
                     .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        } else if line.trimmingCharacters(in: .whitespaces).isEmpty {
-            EmptyView()
-        } else {
-            Text(inlineMarkdown(line))
+        case .paragraph(let text):
+            Text(text)
                 .scaledFont(size: 15, weight: .regular)
                 .foregroundStyle(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private func inlineMarkdown(_ value: String) -> AttributedString {
-        (try? AttributedString(markdown: value)) ?? AttributedString(value)
     }
 }
 

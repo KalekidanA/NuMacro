@@ -10,17 +10,38 @@ final class AddFoodViewModel {
     let model: AppModel
     let day: Date
     var meal: Meal
-    var query = ""
+    /// Typing runs a debounced search off the main actor and publishes `results`.
+    var query = "" {
+        didSet {
+            guard query != oldValue else { return }
+            scheduleSearch()
+        }
+    }
+    /// Bundled and own foods that match the typed text. Empty before typing.
+    private(set) var results: [Food] = []
+    private(set) var favorites: [Food] = []
+    private(set) var recents: [RecentFood] = []
     /// The food just logged with one tap, for the short "Logged" feedback.
     var loggedFoodID: String?
     var errorMessage: String?
     @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let searchDelay: Duration
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
+    @ObservationIgnored private var listsRevision = -1
 
-    init(model: AppModel, day: Date, meal: Meal, now: @escaping () -> Date = { .now }) {
+    init(
+        model: AppModel,
+        day: Date,
+        meal: Meal,
+        now: @escaping () -> Date = { .now },
+        searchDelay: Duration = .milliseconds(120)
+    ) {
         self.model = model
         self.day = day
         self.meal = meal
         self.now = now
+        self.searchDelay = searchDelay
+        reloadListsIfNeeded()
     }
 
     /// The typed text without surrounding spaces.
@@ -28,19 +49,39 @@ final class AddFoodViewModel {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Bundled and own foods that match the typed text. Empty before typing.
-    var results: [Food] {
-        let trimmed = trimmedQuery
-        guard !trimmed.isEmpty else { return [] }
-        return model.searchFoods(trimmed)
+    /// Waits for the current search to finish. For tests.
+    func awaitSearch() async {
+        await searchTask?.value
     }
 
-    var favorites: [Food] {
-        model.favoriteFoods
+    /// Re-reads favorites and recents once per food revision.
+    func reloadListsIfNeeded() {
+        let revision = model.foodCacheRevision
+        guard listsRevision != revision else { return }
+        listsRevision = revision
+        favorites = model.favoriteFoods
+        recents = model.recentFoods(on: now())
     }
 
-    var recents: [RecentFood] {
-        model.recentFoods(on: now())
+    private func scheduleSearch() {
+        searchTask?.cancel()
+        let text = trimmedQuery
+        guard !text.isEmpty else {
+            results = []
+            searchTask = nil
+            return
+        }
+        let bundle = model.foodSearchBundle
+        let delay = searchDelay
+        searchTask = Task { [weak self] in
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+            }
+            guard !Task.isCancelled else { return }
+            let found = await Task.detached(priority: .userInitiated) { bundle.search(text) }.value
+            guard !Task.isCancelled else { return }
+            self?.results = found
+        }
     }
 
     /// Where a food logged now should be saved: right now on today, or a time that fits the meal on a past day.
@@ -55,6 +96,7 @@ final class AddFoodViewModel {
         do {
             try model.logFood(food, amount: amount, meal: meal, on: logDate)
             loggedFoodID = food.id
+            reloadListsIfNeeded()
             return true
         } catch {
             errorMessage = String(localized: "We couldn't save this food. Please try again.")

@@ -10,7 +10,14 @@ struct RootView: View {
     }
 
     var body: some View {
-        if model.profile == nil {
+        if model.loadFailed {
+            DataErrorView()
+        } else if !model.isLoaded {
+            ProgressView()
+                .tint(Theme.accent)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.background.ignoresSafeArea())
+        } else if model.profile == nil {
             OnboardingFlow()
         } else {
             TabView(selection: $selectedTab) {

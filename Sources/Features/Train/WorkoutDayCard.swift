@@ -10,13 +10,46 @@ struct WorkoutDayCard: View {
 
     let title: String
     var subtitle: String?
-    let rows: [Row]
+    /// Built only when the card shows its rows, so collapsed days cost nothing.
+    private let rowsProvider: () -> [Row]
     var isCollapsible = false
     var onOpen: ((String) -> Void)?
     var onSwap: ((String) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExpanded = false
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        rows: [Row],
+        isCollapsible: Bool = false,
+        onOpen: ((String) -> Void)? = nil,
+        onSwap: ((String) -> Void)? = nil
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        rowsProvider = { rows }
+        self.isCollapsible = isCollapsible
+        self.onOpen = onOpen
+        self.onSwap = onSwap
+    }
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        rowsProvider: @escaping () -> [Row],
+        isCollapsible: Bool = true,
+        onOpen: ((String) -> Void)? = nil,
+        onSwap: ((String) -> Void)? = nil
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.rowsProvider = rowsProvider
+        self.isCollapsible = isCollapsible
+        self.onOpen = onOpen
+        self.onSwap = onSwap
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -84,6 +117,7 @@ struct WorkoutDayCard: View {
     }
 
     @ViewBuilder private var exerciseRows: some View {
+        let rows = rowsProvider()
         if rows.isEmpty {
             Text("No exercises planned for this day.")
                 .scaledFont(size: 14, weight: .regular)

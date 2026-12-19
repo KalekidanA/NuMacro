@@ -181,3 +181,12 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P54: Open Train, tap an exercise, then tap the Start/End pictures: the How to do it sheet shows 01 and 02 side by side, the cue, and Muscles worked with front and back maps coloured orange and peach for the right muscles, plus the legend. Done closes it. Works in light and dark and at large text size.
 
 - [ ] P55: Finish a workout, then open Progress: the "This week's muscles" card shows the front and back map with the trained muscles coloured by level, the Light, Building, On target and Above legend, and up to 3 calm lines. Open Today's "This week's muscles" quiet row: the same card opens in a sheet. Open it on a Monday before training: the map is grey and says "Your first workout this week will show up here."
+
+- [ ] P65: Open the app from cold: the loading spinner shows for a moment, then Today appears with your data (not onboarding) and Apple Health sync still runs. Open each tab: no visible change in behavior.
+- [ ] P65: Open Add food and type in search: results update as you type from the first or second letter. Favorites and recents show right away, and one-tap plus still logs.
+- [ ] P65: Open Eat on a day more than 60 days ago (or scroll back to a very old day): the day's food shows after a brief moment, editing and deleting still work.
+- [ ] P65: Open Plan > Grocery list and tick items: ticks move instantly with no rebuild stutter; untick works and ticks persist after closing and reopening the app.
+- [ ] P65: Open Train and expand Other days: rows load when tapped and the target sets/reps/load match before. Start a workout and log sets: targets and progress update as before.
+- [ ] P65: Open Progress: weight path, strength path, weekly muscles and check-in all match before; no flicker on tab switch. On Today, the check-in card and Tip still show when they should.
+- [ ] P65: Open Train > exercise > How to do it and Muscles worked maps: pictures are sharp on the device, and heroes look the same as before. Open Terms of Use in Settings > About: it still shows.
+- [ ] P65: Open a meal's recipe sheet from Plan on today and another day: the sodium over-limit line still appears on the right day.

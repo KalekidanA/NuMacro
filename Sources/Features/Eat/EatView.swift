@@ -70,6 +70,9 @@ private struct EatScreen: View {
     private var planTargets: Targets? { model.targets(on: selectedDay) }
     private var caloriesLeft: Int? { model.caloriesLeft(on: selectedDay) }
     private var canGoForward: Bool { selectedDay < today }
+    private var prefetchKey: String {
+        "\(selectedDay.timeIntervalSince1970)-\(model.foodRevision)"
+    }
     private var dayLabel: String {
         FoodText.dayLabel(for: selectedDay, today: today, calendar: calendar)
     }
@@ -105,6 +108,9 @@ private struct EatScreen: View {
         .ignoresSafeArea(edges: .top)
         .task {
             await model.loadFoods()
+        }
+        .task(id: prefetchKey) {
+            await model.prefetchFoodDay(selectedDay)
         }
         .sheet(item: $sheet) { item in
             eatSheet(item)

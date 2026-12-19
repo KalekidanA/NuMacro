@@ -186,7 +186,7 @@ struct PlanView: View {
     @ViewBuilder private func sheetContent(_ item: PlanSheet) -> some View {
         switch item {
         case .recipe(let planned):
-            RecipeSheet(planned: planned)
+            RecipeSheet(planned: planned, day: selectedDay)
                 .environment(model)
         case .swap(let planned):
             MealSwapSheet(planned: planned, day: selectedDay)

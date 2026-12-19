@@ -33,6 +33,9 @@ final class WorkoutViewModel {
     var loadInput = ""
     var repsInput = ""
 
+    @ObservationIgnored private var targetCache: [TargetCacheKey: SetTarget] = [:]
+    @ObservationIgnored private var targetCacheRevision = -1
+
     init(model: AppModel, now: @escaping () -> Date = { .now }) {
         self.model = model
         self.now = now
@@ -57,7 +60,22 @@ final class WorkoutViewModel {
 
     var currentTarget: SetTarget? {
         guard let currentPlanned else { return nil }
-        return model.setTarget(for: currentPlanned, on: now())
+        return target(for: currentPlanned)
+    }
+
+    /// Resolves a target once per workout revision, day and prescription.
+    private func target(for planned: PlannedExercise) -> SetTarget? {
+        let revision = model.dataRevision
+        if targetCacheRevision != revision {
+            targetCache.removeAll(keepingCapacity: true)
+            targetCacheRevision = revision
+        }
+        let today = now()
+        let key = TargetCacheKey(revision: revision, today: today, planned: planned, calendar: model.calendar)
+        if let cached = targetCache[key] { return cached }
+        let resolved = model.setTarget(for: planned, on: today)
+        if let resolved { targetCache[key] = resolved }
+        return resolved
     }
 
     var units: UnitSystem {
@@ -85,7 +103,7 @@ final class WorkoutViewModel {
 
     /// Sets to do today. One fewer than the prescription in a deload week.
     private func plannedSets(_ planned: PlannedExercise) -> Int {
-        model.setTarget(for: planned, on: now())?.sets ?? planned.prescription.sets
+        target(for: planned)?.sets ?? planned.prescription.sets
     }
 
     private func isDone(_ planned: PlannedExercise) -> Bool {

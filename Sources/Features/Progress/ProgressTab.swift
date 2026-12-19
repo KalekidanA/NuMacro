@@ -17,8 +17,10 @@ struct ProgressTab: View {
     @State private var selectedPattern: MovementPattern?
     @State private var showingScanList = false
     @State private var showingAddScan = false
+    @State private var cachedSnapshot: (key: String, value: ProgressSnapshot)?
 
     var body: some View {
+        let snapshot = resolvedSnapshot
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: -Theme.Radius.sheet) {
@@ -28,13 +30,16 @@ struct ProgressTab: View {
                                 .padding(.trailing, Theme.Spacing.xl)
                                 .padding(.top, proxy.safeAreaInsets.top + Theme.Spacing.s)
                         }
-                    sheetContent
+                    sheetContent(snapshot)
                 }
             }
             .ignoresSafeArea(edges: .top)
         }
         .ignoresSafeArea(edges: .top)
         .background(Theme.background.ignoresSafeArea())
+        .task(id: snapshotKey) {
+            cachedSnapshot = (snapshotKey, ProgressSnapshot.make(model: model))
+        }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
                 .environment(model)
@@ -86,12 +91,22 @@ struct ProgressTab: View {
 
     // MARK: Content
 
-    private var sheetContent: some View {
+    private var snapshotKey: String {
+        "\(model.dataRevision)-\(model.foodCacheRevision)-\(model.mealPlanRevision)-\(dayNumber)"
+    }
+
+    /// The stored snapshot when it matches the current data, else one built for this render.
+    private var resolvedSnapshot: ProgressSnapshot {
+        if let cachedSnapshot, cachedSnapshot.key == snapshotKey { return cachedSnapshot.value }
+        return ProgressSnapshot.make(model: model)
+    }
+
+    private func sheetContent(_ snapshot: ProgressSnapshot) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
-            chartSection
-            checkInSection
-            muscleSection
-            strengthSection
+            chartSection(snapshot.chartData)
+            checkInSection(snapshot.latestCalorieChange)
+            muscleSection(snapshot.muscleSummary)
+            strengthSection(snapshot.lifts)
             scansSection
         }
         .padding(.top, Theme.Spacing.xxl + 8)
@@ -108,19 +123,19 @@ struct ProgressTab: View {
         )
     }
 
-    private var chartSection: some View {
+    private func chartSection(_ data: ProgressChartData?) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             HStack(alignment: .firstTextBaseline) {
                 SectionLabel("Weight path")
                 Spacer(minLength: Theme.Spacing.s)
-                if let data = chartData {
+                if let data {
                     Text("Week \(data.points.last?.week ?? 0)")
                         .scaledFont(size: 12, weight: .semibold)
                         .foregroundStyle(Theme.textSecondary)
                 }
             }
 
-            if let data = chartData {
+            if let data {
                 ThreePathChart(points: data.points, logged: data.logged, units: data.units, event: data.event)
             } else {
                 emptyState
@@ -132,8 +147,8 @@ struct ProgressTab: View {
     // MARK: Weekly check
 
     /// The newest calorie change and its reason, kept on Progress after the check-in is closed.
-    @ViewBuilder private var checkInSection: some View {
-        if let change = latestCalorieChange {
+    @ViewBuilder private func checkInSection(_ change: CalorieChange?) -> some View {
+        if let change {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 SectionLabel("Weekly check")
                 Text(WeeklyCheckInText.calorieChangeText(before: change.before, now: change.now))
@@ -149,33 +164,17 @@ struct ProgressTab: View {
         }
     }
 
-    private var latestCalorieChange: (before: Int, now: Int, reason: AdjusterReason)? {
-        guard let profile = model.profile, let weightKg = model.currentWeightKg,
-              let adjustment = model.latestAdjustment, let check = model.latestCheck else { return nil }
-        let now = Date.now
-        let before = Targets.make(
-            profile: profile, weightKg: weightKg, offsetKcal: check.previousOffsetKcal,
-            on: now, calendar: model.calendar
-        ).calories
-        let after = Targets.make(
-            profile: profile, weightKg: weightKg, offsetKcal: adjustment.offsetKcal,
-            on: now, calendar: model.calendar
-        ).calories
-        return (before, after, adjustment.reason)
-    }
-
     // MARK: Muscles this week
 
     /// Recomputed from the finished workouts every time the tab appears or a workout finishes.
-    private var muscleSection: some View {
-        WeeklyMuscleCard(summary: model.weeklyMuscleSummary(on: .now))
+    private func muscleSection(_ summary: WeeklyMuscleSummary?) -> some View {
+        WeeklyMuscleCard(summary: summary)
     }
 
     // MARK: Strength
 
     /// Left out without equipment, because those exercises have no load to chart.
-    @ViewBuilder private var strengthSection: some View {
-        let lifts = model.strengthLifts()
+    @ViewBuilder private func strengthSection(_ lifts: [StrengthLift]) -> some View {
         if let lift = lifts.first(where: { $0.pattern == selectedPattern }) ?? lifts.first {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 HStack(alignment: .firstTextBaseline) {
@@ -394,10 +393,66 @@ struct ProgressTab: View {
     }
 
     // MARK: Chart data
+}
 
-    private func makeChartData() -> ProgressChartData? {
-        let now = Date.now
-        let calendar = Calendar.current
+private extension View {
+    func chartCard() -> some View {
+        padding(Theme.Spacing.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface(radius: Theme.Radius.cardLarge)
+    }
+}
+
+/// Everything Progress derives from the model, built once per data revision.
+struct ProgressSnapshot {
+    let chartData: ProgressChartData?
+    let latestCalorieChange: CalorieChange?
+    let muscleSummary: WeeklyMuscleSummary?
+    let lifts: [StrengthLift]
+
+    @MainActor
+    static func make(model: AppModel, now: Date = .now) -> ProgressSnapshot {
+        let change = CalorieChange.make(model: model, now: now)
+        return ProgressSnapshot(
+            chartData: ProgressChartData.make(model: model, now: now),
+            latestCalorieChange: change,
+            muscleSummary: model.weeklyMuscleSummary(on: now),
+            lifts: model.strengthLifts(on: now)
+        )
+    }
+}
+
+/// The newest calorie change and its reason.
+struct CalorieChange: Equatable {
+    let before: Int
+    let now: Int
+    let reason: AdjusterReason
+
+    @MainActor
+    static func make(model: AppModel, now: Date = .now) -> CalorieChange? {
+        guard let profile = model.profile, let weightKg = model.currentWeightKg,
+              let adjustment = model.latestAdjustment, let check = model.latestCheck else { return nil }
+        let before = Targets.make(
+            profile: profile, weightKg: weightKg, offsetKcal: check.previousOffsetKcal,
+            on: now, calendar: model.calendar
+        ).calories
+        let after = Targets.make(
+            profile: profile, weightKg: weightKg, offsetKcal: adjustment.offsetKcal,
+            on: now, calendar: model.calendar
+        ).calories
+        return CalorieChange(before: before, now: after, reason: adjustment.reason)
+    }
+}
+
+struct ProgressChartData {
+    let points: [ThreePathPoint]
+    let logged: [LoggedWeightPoint]
+    let units: UnitSystem
+    let event: ChartEventMarker?
+
+    @MainActor
+    static func make(model: AppModel, now: Date = .now) -> ProgressChartData? {
+        let calendar = model.calendar
         guard let profile = model.profile, let targets = model.targets(on: now) else { return nil }
         let points = ThreePathProjection.make(
             profile: profile,
@@ -423,25 +478,6 @@ struct ProgressTab: View {
         }
         return ProgressChartData(points: points, logged: logged, units: profile.unitSystem, event: event)
     }
-
-    private var chartData: ProgressChartData? {
-        makeChartData()
-    }
-}
-
-private extension View {
-    func chartCard() -> some View {
-        padding(Theme.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .cardSurface(radius: Theme.Radius.cardLarge)
-    }
-}
-
-private struct ProgressChartData {
-    let points: [ThreePathPoint]
-    let logged: [LoggedWeightPoint]
-    let units: UnitSystem
-    let event: ChartEventMarker?
 }
 
 private struct ScanBodyFatPoint: Identifiable {

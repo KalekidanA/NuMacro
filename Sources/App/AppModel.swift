@@ -20,6 +20,12 @@ final class AppModel {
 
     /// nil until onboarding is finished.
     private(set) var profile: UserProfile?
+    /// Goes up whenever saved data other than food is reloaded, so caches keyed on it refresh.
+    private(set) var dataRevision = 0
+    /// False while saved data loads after the first frame. Always true once `loadSavedData` or `init` finishes.
+    private(set) var isLoaded: Bool
+    /// True when saved data could not be read at launch.
+    private(set) var loadFailed = false
     /// Every weigh-in, oldest first.
     private(set) var samples: [WeightSample] = []
     /// The newest finished weekly check.
@@ -64,6 +70,8 @@ final class AppModel {
     var foodRevision = 0
     /// Favorites, scanned foods and custom foods.
     var savedFoods: [SavedFood] = []
+    /// Goes up when the saved foods list is reloaded, so food list caches refresh.
+    var savedFoodsRevision = 0
     /// nil until the bundled foods are loaded.
     var bundledSearch: FoodSearch?
     /// nil until the branded foods are loaded.
@@ -83,6 +91,21 @@ final class AppModel {
     /// Saved weeks read so far, by week key. Not observed, because a week is made while a screen reads it.
     @ObservationIgnored var mealWeeks: [Int: MealWeek] = [:]
     @ObservationIgnored var mealPlannerLoading: Task<MealPlanner?, Never>?
+
+    // Caches. Not observed, because they hold derived values keyed by the revisions above.
+    @ObservationIgnored var programCache: ProgramCache?
+    @ObservationIgnored var targetCache: [TargetCacheKey: SetTarget] = [:]
+    @ObservationIgnored var targetCacheRevision = -1
+    @ObservationIgnored var muscleSummaryCache: MuscleSummaryCache?
+    @ObservationIgnored var strengthLiftsCache: StrengthLiftsCache?
+    @ObservationIgnored var weeklyCheckInCache: WeeklyCheckInCache?
+    @ObservationIgnored var tipCache: TipCache?
+    @ObservationIgnored var recentsCache: RecentsCache?
+    @ObservationIgnored var favoritesCache: FavoritesCache?
+    @ObservationIgnored var groceryCache: GroceryCache?
+    @ObservationIgnored var oldDayCache: [Int: CachedFoodDay] = [:]
+    /// Goes up when an older day is loaded or the log changes, so screens showing old days redraw.
+    var oldDayRevision = 0
 
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored let lookup: any BarcodeLookup
@@ -111,8 +134,13 @@ final class AppModel {
 
     /// Scales also weigh luggage and pets, so values outside this range are not imported.
     private static let plausibleKg = 20.0...400.0
+    /// Newest weigh-ins kept in memory. More than a year of daily weigh-ins.
+    static let weightHistoryLimit = 500
+    /// Newest finished workouts kept in memory.
+    static let workoutHistoryLimit = 200
 
     /// Throws when saved data can't be read, so the app never starts over on top of it.
+    /// With `loadsInBackground`, saved data is read after the first frame through `prepare()`.
     init(
         container: ModelContainer,
         health: any HealthProviding,
@@ -124,7 +152,8 @@ final class AppModel {
         scheduler: any ReminderScheduler = NotificationReminderScheduler(),
         defaults: UserDefaults = .standard,
         calendar: Calendar = .current,
-        now: Date = .now
+        now: Date = .now,
+        loadsInBackground: Bool = false
     ) throws {
         self.container = container
         self.health = health
@@ -146,8 +175,46 @@ final class AppModel {
             healthStatus = defaults.bool(forKey: Key.healthConnected) ? .connected : .notConnected
         }
         seenCheckInWeek = defaults.object(forKey: Key.seenCheckInWeek) as? Int
+        isLoaded = false
+        if !loadsInBackground {
+            try reload()
+            try reloadFood(now: now)
+            isLoaded = true
+        }
+    }
+
+    /// Loads saved data once, off the first frame. Safe to call again.
+    func prepare() async {
+        guard !isLoaded, !loadFailed else { return }
+        do {
+            try await loadSavedData()
+        } catch {
+            loadFailed = true
+            logger.fault("Could not open saved data: \(error.localizedDescription)")
+        }
+    }
+
+    /// Reads saved data after yielding, so the first frame can show before the work starts.
+    func loadSavedData() async throws {
+        guard !isLoaded else { return }
+        await Task.yield()
+        guard !isLoaded else { return }
         try reload()
-        try reloadFood(now: now)
+        try reloadFood(now: .now)
+        isLoaded = true
+    }
+
+    // MARK: Revisions
+
+    /// Bumped by food list changes too, for caches that read saved foods.
+    var foodCacheRevision: Int { foodRevision &+ savedFoodsRevision }
+
+    /// One number for all saved-data caches that read profile, food and the meal plan.
+    var cacheRevision: Int { dataRevision &+ foodCacheRevision &+ mealPlanRevision }
+
+    /// Whole days as a stable cache key.
+    func dayCacheKey(for date: Date) -> Int {
+        Int(calendar.startOfDay(for: date).timeIntervalSince1970)
     }
 
     // MARK: Values for screens
@@ -190,11 +257,11 @@ final class AppModel {
 
     /// Saves the first profile, after the user accepted the Terms.
     func completeOnboarding(_ newProfile: UserProfile, termsVersion: String, now: Date = .now) throws {
-        try commit {
+        try commit({
             try context.delete(model: ProfileRecord.self)
             try context.delete(model: AdjustmentRecord.self)
             context.insert(try ProfileRecord(newProfile, termsVersion: termsVersion, now: now))
-        }
+        }, reload: [.profile, .adjustments])
         setSeenCheckInWeek(nil)
     }
 
@@ -208,10 +275,10 @@ final class AppModel {
             updated.startWeightKg = currentWeightKg ?? edited.startWeightKg
             updated.keptGoingPastKg = nil
         }
-        try commit {
+        try commit({
             if restarts { try context.delete(model: AdjustmentRecord.self) }
             try record.update(updated, now: now)
-        }
+        }, reload: restarts ? [.profile, .adjustments] : .profile)
         // Week numbers start again with the new plan.
         if restarts { setSeenCheckInWeek(nil) }
     }
@@ -233,7 +300,7 @@ final class AppModel {
 
     /// Saves a weigh-in here first, then to Apple Health when connected.
     func logWeight(kg: Double, date: Date = .now) async throws {
-        try commit { context.insert(WeightRecord(WeightSample(date: date, kg: kg))) }
+        try commit({ context.insert(WeightRecord(WeightSample(date: date, kg: kg))) }, reload: .weights)
         guard healthStatus == .connected else { return }
         do {
             let saved = try await health.saveWeight(kg: kg, date: date)
@@ -260,7 +327,7 @@ final class AppModel {
         )
         if result.reason.completesWeek {
             let week = WeeklyCheck.weekIndex(startDate: profile.startDate, today: today, calendar: calendar)
-            try commit { context.insert(AdjustmentRecord(result, weekIndex: week, now: today)) }
+            try commit({ context.insert(AdjustmentRecord(result, weekIndex: week, now: today)) }, reload: .adjustments)
         }
         return result
     }
@@ -354,7 +421,7 @@ final class AppModel {
 
     private func apply(_ changes: HealthWeightChanges) throws {
         guard !changes.added.isEmpty || !changes.deletedUUIDs.isEmpty else { return }
-        try commit {
+        try commit({
             let records = try context.fetch(FetchDescriptor<WeightRecord>())
             var known = Set(records.compactMap(\.healthKitUUID))
             var unlinked = records.filter { $0.healthKitUUID == nil }
@@ -374,13 +441,13 @@ final class AppModel {
             for record in records {
                 if let uuid = record.healthKitUUID, deleted.contains(uuid) { context.delete(record) }
             }
-        }
+        }, reload: .weights)
     }
 
-    /// Saves changes to anything except food, then reads it again.
-    func commit(_ changes: () throws -> Void) throws {
+    /// Saves changes to anything except food, then reads back only what the change touched.
+    func commit(_ changes: () throws -> Void, reload scope: ReloadScope = .all) throws {
         try save(changes)
-        try reload()
+        try reload(scope)
     }
 
     /// Makes the changes and saves them together, or undoes all of them.
@@ -394,25 +461,142 @@ final class AppModel {
         }
     }
 
-    private func reload() throws {
-        profile = try context.fetch(FetchDescriptor<ProfileRecord>()).first?.kit
-        samples = try context.fetch(FetchDescriptor<WeightRecord>(sortBy: [SortDescriptor(\.date)])).map(\.kit)
-        var newest = FetchDescriptor<AdjustmentRecord>(sortBy: [SortDescriptor(\.weekIndex, order: .reverse)])
-        newest.fetchLimit = 2
-        let checks = try context.fetch(newest)
-        latestAdjustment = checks.first?.kit
-        latestCheck = checks.first.map {
-            SavedCheck(
-                weekIndex: $0.weekIndex, checkedOn: $0.createdAt,
-                previousOffsetKcal: checks.count > 1 ? checks[1].offsetKcal : 0
-            )
+    private func reload(_ scope: ReloadScope = .all) throws {
+        guard !scope.isEmpty else { return }
+        if scope.contains(.profile) {
+            profile = try context.fetch(FetchDescriptor<ProfileRecord>()).first?.kit
         }
-        let saved = try context.fetch(FetchDescriptor<WorkoutRecord>(sortBy: [SortDescriptor(\.startedAt)])).map { try $0.workout }
-        workouts = saved.filter { $0.finishedAt != nil }
-        activeWorkout = saved.first { $0.finishedAt == nil }
-        let swapRecords = try context.fetch(FetchDescriptor<SwapRecord>())
-        swaps = Dictionary(swapRecords.map { ($0.exerciseID, $0.replacementID) }, uniquingKeysWith: { first, _ in first })
-        try reloadScans()
-        try reloadLearning()
+        if scope.contains(.weights) {
+            var recent = FetchDescriptor<WeightRecord>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+            recent.fetchLimit = Self.weightHistoryLimit
+            samples = try context.fetch(recent).reversed().map(\.kit)
+        }
+        if scope.contains(.adjustments) {
+            var newest = FetchDescriptor<AdjustmentRecord>(sortBy: [SortDescriptor(\.weekIndex, order: .reverse)])
+            newest.fetchLimit = 2
+            let checks = try context.fetch(newest)
+            latestAdjustment = checks.first?.kit
+            latestCheck = checks.first.map {
+                SavedCheck(
+                    weekIndex: $0.weekIndex, checkedOn: $0.createdAt,
+                    previousOffsetKcal: checks.count > 1 ? checks[1].offsetKcal : 0
+                )
+            }
+        }
+        if scope.contains(.workouts) {
+            var latest = FetchDescriptor<WorkoutRecord>(
+                predicate: #Predicate { $0.finishedAt != nil },
+                sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+            )
+            latest.fetchLimit = Self.workoutHistoryLimit
+            workouts = try context.fetch(latest).reversed().map { try $0.workout }
+            activeWorkout = try context.fetch(FetchDescriptor<WorkoutRecord>(
+                predicate: #Predicate { $0.finishedAt == nil },
+                sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+            )).first.map { try $0.workout }
+        }
+        if scope.contains(.swaps) {
+            let swapRecords = try context.fetch(FetchDescriptor<SwapRecord>())
+            swaps = Dictionary(swapRecords.map { ($0.exerciseID, $0.replacementID) }, uniquingKeysWith: { first, _ in first })
+        }
+        if scope.contains(.scans) { try reloadScans() }
+        if scope.contains(.learning) { try reloadLearning() }
+        dataRevision += 1
     }
+}
+
+/// Which saved values `reload` should read back.
+struct ReloadScope: OptionSet {
+    let rawValue: Int
+
+    static let profile = ReloadScope(rawValue: 1 << 0)
+    static let weights = ReloadScope(rawValue: 1 << 1)
+    static let adjustments = ReloadScope(rawValue: 1 << 2)
+    static let workouts = ReloadScope(rawValue: 1 << 3)
+    static let swaps = ReloadScope(rawValue: 1 << 4)
+    static let scans = ReloadScope(rawValue: 1 << 5)
+    static let learning = ReloadScope(rawValue: 1 << 6)
+    static let all: ReloadScope = [.profile, .weights, .adjustments, .workouts, .swaps, .scans, .learning]
+}
+
+/// A cache key of a data revision and a day.
+struct CacheKey: Hashable {
+    let revision: Int
+    let dayKey: Int
+    var extra: Int = 0
+
+    init(revision: Int, dayKey: Int, extra: Int = 0) {
+        self.revision = revision
+        self.dayKey = dayKey
+        self.extra = extra
+    }
+}
+
+/// A target cache key: the revision, the day and the exact prescription.
+struct TargetCacheKey: Hashable {
+    let revision: Int
+    let dayStart: Date
+    let exerciseID: String
+    let sets: Int
+    let minReps: Int
+    let maxReps: Int
+    let targetRIR: Int?
+    let restSeconds: Int
+
+    init(revision: Int, today: Date, planned: PlannedExercise, calendar: Calendar) {
+        self.revision = revision
+        dayStart = calendar.startOfDay(for: today)
+        exerciseID = planned.exerciseID
+        sets = planned.prescription.sets
+        minReps = planned.prescription.minReps
+        maxReps = planned.prescription.maxReps
+        targetRIR = planned.prescription.targetRIR
+        restSeconds = planned.prescription.restSeconds
+    }
+}
+
+struct ProgramCache {
+    let profile: UserProfile
+    let swaps: [String: String]
+    let program: Program
+}
+
+struct MuscleSummaryCache {
+    let key: CacheKey
+    let value: WeeklyMuscleSummary?
+}
+
+struct StrengthLiftsCache {
+    let key: CacheKey
+    let value: [StrengthLift]
+}
+
+struct WeeklyCheckInCache {
+    let key: CacheKey
+    let value: WeeklyCheckIn?
+}
+
+struct TipCache {
+    let key: CacheKey
+    let value: Tip?
+}
+
+struct RecentsCache {
+    let key: CacheKey
+    let value: [RecentFood]
+}
+
+struct FavoritesCache {
+    let key: Int
+    let value: [Food]
+}
+
+struct GroceryCache {
+    let key: CacheKey
+    let value: GroceryList
+}
+
+struct CachedFoodDay {
+    let revision: Int
+    let entries: [FoodEntry]
 }

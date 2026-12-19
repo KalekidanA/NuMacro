@@ -43,31 +43,33 @@ struct ExerciseImage: View {
         }
     }
 
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
-        if case .asset(let name) = Self.source(exerciseID: exerciseID, kind: kind),
-           let image = UIImage(named: name) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        } else {
-            placeholder
+        GeometryReader { proxy in
+            let side = max(min(proxy.size.width, proxy.size.height), 1)
+            let pixels = ThumbnailCache.bucket(side * displayScale)
+            if case .asset(let name) = Self.source(exerciseID: exerciseID, kind: kind),
+               let image = ThumbnailCache.shared.image(named: name, maxPixelSize: pixels) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            } else {
+                placeholder(side: side)
+            }
         }
     }
 
-    private var placeholder: some View {
+    private func placeholder(side: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(Theme.track)
             .overlay {
-                GeometryReader { proxy in
-                    let side = min(proxy.size.width, proxy.size.height)
-                    Image(systemName: "figure.strengthtraining.traditional")
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(Theme.textSecondary)
-                        .padding(side * 0.2)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                }
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(side * 0.2)
             }
             .accessibilityHidden(true)
     }

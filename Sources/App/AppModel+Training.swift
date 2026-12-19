@@ -24,10 +24,16 @@ extension AppModel {
 
     // MARK: Program
 
-    /// Rebuilt from the profile and swaps every time, so it is never out of date.
+    /// Built from the profile and swaps once and cached until either changes.
     func program(on today: Date = .now) -> Program? {
         guard let profile else { return nil }
-        let program = ProgramBuilder.make(profile: profile, catalog: Self.catalog, swaps: swaps)
+        let program: Program
+        if let cached = programCache, cached.profile == profile, cached.swaps == swaps {
+            program = cached.program
+        } else {
+            program = ProgramBuilder.make(profile: profile, catalog: Self.catalog, swaps: swaps)
+            programCache = ProgramCache(profile: profile, swaps: swaps, program: program)
+        }
         guard isEasingIn(on: today) else { return program }
         return Program(split: program.split, days: program.days.map { day in
             ProgramDay(index: day.index, kind: day.kind, exercises: day.exercises.map {
@@ -44,9 +50,17 @@ extension AppModel {
     }
 
     /// Load, reps and sets for an exercise, from what was logged in finished workouts.
+    /// Cached per data revision, day and prescription, so views can read it while drawing.
     func setTarget(for planned: PlannedExercise, on today: Date = .now) -> SetTarget? {
         guard let profile, let currentWeightKg, let exercise = exercise(planned.exerciseID) else { return nil }
-        return Progression.next(
+        let revision = dataRevision
+        if targetCacheRevision != revision {
+            targetCache.removeAll(keepingCapacity: true)
+            targetCacheRevision = revision
+        }
+        let key = TargetCacheKey(revision: revision, today: today, planned: planned, calendar: calendar)
+        if let cached = targetCache[key] { return cached }
+        let target = Progression.next(
             exercise: exercise,
             prescription: planned.prescription,
             history: workouts.compactMap { $0.log(for: planned.exerciseID) },
@@ -56,6 +70,8 @@ extension AppModel {
             calendar: calendar,
             experience: profile.experience
         )
+        targetCache[key] = target
+        return target
     }
 
     /// Counted from the first workout, not the plan start, because a new goal doesn't undo training weeks.
@@ -102,7 +118,7 @@ extension AppModel {
             dayIndex: day.index,
             payload: Workout.Payload(kind: day.kind, isDeload: isDeloadWeek(on: now), planned: day.exercises)
         )
-        try commit { context.insert(try WorkoutRecord(workout)) }
+        try commit({ context.insert(try WorkoutRecord(workout)) }, reload: .workouts)
     }
 
     /// Saves one finished set right away, so closing the app loses nothing.
@@ -148,7 +164,7 @@ extension AppModel {
 
     func discardWorkout() throws {
         guard let record = try activeRecord() else { return }
-        try commit { context.delete(record) }
+        try commit({ context.delete(record) }, reload: .workouts)
     }
 
     private func activeRecord() throws -> WorkoutRecord? {
@@ -159,7 +175,7 @@ extension AppModel {
         guard var workout = activeWorkout, let record = try activeRecord() else { return }
         change(&workout)
         guard workout != activeWorkout else { return }
-        try commit { try record.update(workout) }
+        try commit({ try record.update(workout) }, reload: .workouts)
     }
 
     /// Takes an exercise out of the running workout only. Sets already logged for it are kept.
@@ -186,10 +202,10 @@ extension AppModel {
                 guard healthStatus == .connected else { return }
                 let uuid = try await health.saveWorkout(workout)
                 let id = workout.id
-                try commit {
+                try commit({
                     try context.fetch(FetchDescriptor<WorkoutRecord>(predicate: #Predicate { $0.id == id }))
                         .first?.healthKitUUID = uuid
-                }
+                }, reload: [])
             }
         } catch {
             // The workout is safe in the app. The next finished workout tries again.
@@ -224,23 +240,35 @@ extension AppModel {
     /// Sets, levels and up to three lines for the muscles trained this week (Monday to Sunday).
     /// Nil until a profile and program exist.
     func weeklyMuscleSummary(on today: Date = .now) -> WeeklyMuscleSummary? {
-        guard let plan = program(on: today) else { return nil }
+        let key = CacheKey(revision: dataRevision, dayKey: dayCacheKey(for: today))
+        if let cached = muscleSummaryCache, cached.key == key { return cached.value }
+        guard let plan = program(on: today) else {
+            muscleSummaryCache = MuscleSummaryCache(key: key, value: nil)
+            return nil
+        }
         let logs = workouts.map { workout in
             WorkoutLog(startedAt: workout.startedAt, finishedAt: workout.finishedAt, logged: workout.logged)
         }
-        return WeeklyMuscleSummary.make(
+        let summary = WeeklyMuscleSummary.make(
             workouts: logs,
             catalog: Self.catalog,
             plan: plan,
             today: today,
             calendar: calendar
         )
+        muscleSummaryCache = MuscleSummaryCache(key: key, value: summary)
+        return summary
     }
 
     /// The main lift of each big pattern, with its three paths. Empty until one is logged with a load.
     func strengthLifts(on today: Date = .now) -> [StrengthLift] {
-        guard let profile, let program = program(on: today) else { return [] }
-        return StrengthProjection.make(
+        let key = CacheKey(revision: dataRevision, dayKey: dayCacheKey(for: today))
+        if let cached = strengthLiftsCache, cached.key == key { return cached.value }
+        guard let profile, let program = program(on: today) else {
+            strengthLiftsCache = StrengthLiftsCache(key: key, value: [])
+            return []
+        }
+        let lifts = StrengthProjection.make(
             profile: profile,
             logs: workouts.flatMap(\.logged),
             catalog: Self.catalog,
@@ -249,6 +277,8 @@ extension AppModel {
             today: today,
             calendar: calendar
         )
+        strengthLiftsCache = StrengthLiftsCache(key: key, value: lifts)
+        return lifts
     }
 
     // MARK: Swaps
@@ -285,7 +315,7 @@ extension AppModel {
             updated[exerciseID] = replacementID
         }
 
-        try commit {
+        try commit({
             for record in try context.fetch(FetchDescriptor<SwapRecord>()) {
                 if let replacement = updated.removeValue(forKey: record.exerciseID) {
                     record.replacementID = replacement
@@ -296,7 +326,7 @@ extension AppModel {
             for (id, replacement) in updated {
                 context.insert(SwapRecord(exerciseID: id, replacementID: replacement))
             }
-        }
+        }, reload: [.swaps, .workouts])
         if activeWorkout?.log(for: exerciseID) == nil {
             try swapToday(exerciseID, with: replacementID)
         }

@@ -50,14 +50,16 @@ struct ConfirmScanView: View {
 
     var body: some View {
         let checked = checkedDraft
+        let status = ScanFieldStatus(checked: checked, dropped: dropped)
+        let canSaveNow = status.canSave && !saving
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 header
-                if checked.flags.contains(.numbersDontAddUp) {
+                if status.numbersDontAddUp {
                     warningLine
                 }
                 detailsCard
-                fieldsCard(checked)
+                fieldsCard(checked, outOfRange: status.outOfRange)
                 if checked.weightKg != nil {
                     weightToggle
                 }
@@ -70,8 +72,8 @@ struct ConfirmScanView: View {
                 PrimaryButton(LocalizedStringKey(ScanText.saveScan), systemImage: "checkmark") {
                     save(checked)
                 }
-                .disabled(!canSave(checked) || saving)
-                .opacity(canSave(checked) && !saving ? 1 : 0.45)
+                .disabled(!canSaveNow)
+                .opacity(canSaveNow ? 1 : 0.45)
                 .accessibilityHint(Text("Saves this scan and updates your body fat."))
             }
             .padding(.horizontal, Theme.Spacing.xl)
@@ -157,13 +159,13 @@ struct ConfirmScanView: View {
 
     // MARK: Fields
 
-    private func fieldsCard(_ checked: ScanDraft) -> some View {
+    private func fieldsCard(_ checked: ScanDraft, outOfRange: Set<ScanField>) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(ScanText.fieldOrder.enumerated()), id: \.element) { index, field in
                 if index > 0 {
                     HairlineDivider()
                 }
-                fieldRow(field, checked: checked)
+                fieldRow(field, checked: checked, outOfRange: outOfRange)
             }
         }
         .padding(.horizontal, Theme.Spacing.l)
@@ -172,10 +174,10 @@ struct ConfirmScanView: View {
         .cardSurface()
     }
 
-    private func fieldRow(_ field: ScanField, checked: ScanDraft) -> some View {
+    private func fieldRow(_ field: ScanField, checked: ScanDraft, outOfRange: Set<ScanField>) -> some View {
         let title = ScanText.fieldTitle(field)
         let text = texts[field] ?? ""
-        let showOutOfRange = outOfRangeFields(in: checked).contains(field)
+        let showOutOfRange = outOfRange.contains(field)
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                 Text(verbatim: title)
@@ -284,10 +286,6 @@ struct ConfirmScanView: View {
         ScanText.storedValue(fromText: texts[field] ?? "", for: field, units: units)
     }
 
-    private func outOfRangeFields(in checked: ScanDraft) -> Set<ScanField> {
-        ScanText.outOfRangeFields(in: checked.flags).union(dropped)
-    }
-
     private func sourceLabel(for field: ScanField, checked: ScanDraft) -> String? {
         guard ScanText.value(of: field, in: checked) != nil else { return nil }
         if checked.workedOut.contains(field) {
@@ -358,6 +356,19 @@ struct ConfirmScanView: View {
             }
             saving = false
         }
+    }
+}
+
+/// Flags and save eligibility derived once from the checked draft.
+struct ScanFieldStatus: Equatable {
+    let outOfRange: Set<ScanField>
+    let numbersDontAddUp: Bool
+    let canSave: Bool
+
+    init(checked: ScanDraft, dropped: Set<ScanField>) {
+        outOfRange = ScanText.outOfRangeFields(in: checked.flags).union(dropped)
+        numbersDontAddUp = checked.flags.contains(.numbersDontAddUp)
+        canSave = ScanText.hasRequiredValue(checked) && !numbersDontAddUp
     }
 }
 

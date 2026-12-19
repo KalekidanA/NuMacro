@@ -54,28 +54,34 @@ struct AddFoodViewModelTests {
         let model = try makeModel()
         await model.loadFoods()
         let fixed = start
-        let vw = AddFoodViewModel(model: model, day: start, meal: .breakfast, now: { fixed })
+        let vw = AddFoodViewModel(model: model, day: start, meal: .breakfast, now: { fixed }, searchDelay: .zero)
 
         #expect(vw.results.isEmpty)
         vw.query = "   "
+        await vw.awaitSearch()
         #expect(vw.results.isEmpty)
 
         vw.query = "egg"
+        await vw.awaitSearch()
         let eggs = vw.results
         #expect(eggs.first?.isCommon == true)
         #expect(eggs.contains { $0.name.localizedCaseInsensitiveContains("egg") })
 
         vw.query = "banana"
+        await vw.awaitSearch()
         let bananas = vw.results
         #expect(!bananas.isEmpty)
         #expect(bananas.first?.id != eggs.first?.id)
 
         // The user's own foods come first.
         try model.saveFood(shake, now: start)
+        vw.reloadListsIfNeeded()
         vw.query = "morning shake"
+        await vw.awaitSearch()
         #expect(vw.results.first == shake)
 
         vw.query = "zzzzzzzz"
+        await vw.awaitSearch()
         #expect(vw.results.isEmpty)
     }
 

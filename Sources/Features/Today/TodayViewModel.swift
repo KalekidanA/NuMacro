@@ -19,6 +19,14 @@ final class TodayViewModel {
     var healthErrorMessage: String?
     private(set) var goalErrorMessage: String?
 
+    private struct TotalsKey: Equatable {
+        let data: Int
+        let food: Int
+        let day: Date
+    }
+
+    private var cachedTotals: (key: TotalsKey, value: TodayDayTotals)?
+
     init(
         model: AppModel,
         now: @escaping () -> Date = { .now },
@@ -70,14 +78,32 @@ final class TodayViewModel {
 
     // MARK: Food
 
+    /// Today's target and what is left, worked out once per render from one food sum.
+    func dayTotals() -> TodayDayTotals {
+        let today = now()
+        let key = TotalsKey(
+            data: model.dataRevision, food: model.foodCacheRevision, day: calendar.startOfDay(for: today)
+        )
+        if let cachedTotals, cachedTotals.key == key { return cachedTotals.value }
+        let target = model.dayTarget(on: today, now: today)
+        let totals = model.foodTotals(on: today)
+        let value = TodayDayTotals(
+            target: target,
+            caloriesLeft: target.map { $0.calories - Int(totals.kcal.rounded()) },
+            proteinLeft: target.map { $0.proteinGrams - Int(totals.protein.rounded()) }
+        )
+        cachedTotals = (key, value)
+        return value
+    }
+
     /// Calories left today, negative when over.
     var caloriesLeft: Int? {
-        model.caloriesLeft(on: now(), now: now())
+        dayTotals().caloriesLeft
     }
 
     /// Protein grams left today, negative when over.
     var proteinLeft: Int? {
-        model.proteinLeft(on: now(), now: now())
+        dayTotals().proteinLeft
     }
 
     var calorieTileLabel: String {
@@ -99,12 +125,12 @@ final class TodayViewModel {
     }
 
     var calorieTargetCaption: String {
-        guard let target = model.dayTarget(on: now(), now: now())?.calories else { return "" }
+        guard let target = dayTotals().target?.calories else { return "" }
         return String(localized: "of \(target.formatted()) kcal per day")
     }
 
     var proteinTargetCaption: String {
-        guard let target = model.dayTarget(on: now(), now: now())?.proteinGrams else { return "" }
+        guard let target = dayTotals().target?.proteinGrams else { return "" }
         return String(localized: "of \(target.formatted()) g per day")
     }
 
@@ -365,4 +391,31 @@ final class TodayViewModel {
             logger.error("Apple Health connection failed: \(error.localizedDescription)")
         }
     }
+
+    // MARK: Snapshot
+
+    /// Derived values Today shows, built in a task per data revision so body only reads them.
+    /// Building it may save tip dates, so it never runs during a render.
+    func makeSnapshot() -> TodaySnapshot {
+        let today = now()
+        return TodaySnapshot(
+            nextWorkoutKind: model.nextWorkoutDay(on: today)?.kind,
+            checkIn: model.weeklyCheckIn(on: today),
+            tip: model.tip(on: today)
+        )
+    }
+}
+
+/// Today's calorie and protein target and what is left of each.
+struct TodayDayTotals: Equatable {
+    let target: DayTarget?
+    let caloriesLeft: Int?
+    let proteinLeft: Int?
+}
+
+/// Values Today shows from the model, computed once per data revision.
+struct TodaySnapshot: Equatable {
+    let nextWorkoutKind: DayKind?
+    let checkIn: WeeklyCheckIn?
+    let tip: Tip?
 }

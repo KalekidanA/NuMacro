@@ -36,6 +36,7 @@ private struct TodayScreen: View {
     @State private var showingMuscles = false
     @State private var learnLessonID: String?
     @State private var weeklyLesson: Lesson?
+    @State private var snapshot: TodaySnapshot?
     /// Set by "Keep the plan" and "Keep going" so the card rests for this event and goal.
     @AppStorage("eventPlanKeptKey") private var eventPlanKeptKey = ""
     @AppStorage("eventEndHandledKey") private var eventEndHandledKey = ""
@@ -54,7 +55,7 @@ private struct TodayScreen: View {
                     title: LocalizedStringKey(viewModel.goalTitle),
                     subtitle: LocalizedStringKey(viewModel.goalDetail),
                     badge: "Day \(viewModel.dayNumber)",
-                    imageName: HeroImage.name(for: model.nextWorkoutDay(on: .now)?.kind),
+                    imageName: HeroImage.name(for: snapshot?.nextWorkoutKind),
                     fallbackImageName: HeroImage.name(for: .today),
                     height: 320,
                     overlap: Theme.Radius.sheet
@@ -96,6 +97,10 @@ private struct TodayScreen: View {
                 weeklyLesson = lesson
                 try? model.markWeeklyLessonShown(lesson.id, now: now)
             }
+            snapshot = viewModel.makeSnapshot()
+        }
+        .task(id: snapshotKey) {
+            snapshot = viewModel.makeSnapshot()
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -103,6 +108,11 @@ private struct TodayScreen: View {
         }
         .sensoryFeedback(.success, trigger: viewModel.hasWeighedInToday)
         .sensoryFeedback(.success, trigger: model.profile?.goal)
+    }
+
+    /// Changes when saved data, the day or the planner changes, so the snapshot refreshes in a task.
+    private var snapshotKey: String {
+        "\(model.dataRevision)-\(model.foodCacheRevision)-\(model.mealPlanRevision)-\(viewModel.dayNumber)-\(tipsAreReady)"
     }
 
     private var sheetContent: some View {
@@ -120,13 +130,13 @@ private struct TodayScreen: View {
                 eventReachableCard(plan)
             }
             primaryArea
-            if let checkIn = model.weeklyCheckIn() {
+            if let checkIn = snapshot?.checkIn {
                 checkInCard(checkIn)
             }
             targetsSection
             trendSection
             coachNoteCard
-            if tipsAreReady, let tip = model.tip() {
+            if tipsAreReady, let tip = snapshot?.tip {
                 tipCard(TipText.text(for: tip))
             }
             if let weeklyLesson {

@@ -1180,7 +1180,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Files: only the files named in A rows, plus `Sources/DesignSystem/*` if a token is missing (add it with light and dark values from `context/06-visual-style.md`).
 - Done when: every A row is marked Fixed in `state/audit.md` (or has a one-line reason).
 
-#### [ ] P65 [DeepSeek] Speed: fix group B
+#### [x] P65 [DeepSeek] Speed: fix group B
 - Files: only the files named in B rows.
 - Rules: formatters become `static let`; sorting and filtering move out of `body`; growing lists use predicates and `fetchLimit` 200 with "Show more"; images use `preparingThumbnail(of:)` at view size; catalogs load once; search and parsing run off the main actor and publish on it; HealthKit sync, reminder scheduling and CloudKit start in `.task` after the first screen. One test per moved piece of logic proving the results didn't change.
 - Done when: every B row is Fixed.

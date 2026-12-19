@@ -117,12 +117,12 @@ extension AppModel {
 
     private func saveLearning(_ updated: LearningProgress) throws {
         let existing = try context.fetch(FetchDescriptor<LearningRecord>()).first
-        try commit {
+        try commit({
             if let existing {
                 try existing.update(updated)
             } else {
                 context.insert(try LearningRecord(updated))
             }
-        }
+        }, reload: .learning)
     }
 }

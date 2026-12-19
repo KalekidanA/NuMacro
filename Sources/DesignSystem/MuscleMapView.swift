@@ -70,25 +70,35 @@ struct MuscleMapView: View {
         Self.groups(on: view).filter { colors[$0] != nil }
     }
 
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
-        ZStack {
-            if let base = UIImage(named: Self.baseName(sex: sex, view: view)) {
-                Image(uiImage: base)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.track)
-            }
-            ForEach(shownGroups, id: \.self) { group in
-                if let color = colors[group],
-                   let mask = UIImage(named: Self.maskName(sex: sex, view: view, group: group)) {
-                    Image(uiImage: mask)
-                        .renderingMode(.template)
+        GeometryReader { proxy in
+            // The drawings are 1:2, so the longest side in pixels is twice the width.
+            let pixels = ThumbnailCache.bucket(max(proxy.size.width, 1) * displayScale * 2)
+            ZStack {
+                if let base = ThumbnailCache.shared.image(
+                    named: Self.baseName(sex: sex, view: view), maxPixelSize: pixels
+                ) {
+                    Image(uiImage: base)
                         .resizable()
                         .scaledToFit()
-                        .foregroundStyle(color)
-                        .blendMode(.multiply)
+                } else {
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .fill(Theme.track)
+                }
+                ForEach(shownGroups, id: \.self) { group in
+                    if let color = colors[group],
+                       let mask = ThumbnailCache.shared.image(
+                           named: Self.maskName(sex: sex, view: view, group: group), maxPixelSize: pixels
+                       ) {
+                        Image(uiImage: mask)
+                            .renderingMode(.template)
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(color)
+                            .blendMode(.multiply)
+                    }
                 }
             }
         }

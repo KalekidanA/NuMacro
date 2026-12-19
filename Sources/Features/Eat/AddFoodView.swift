@@ -90,9 +90,14 @@ private struct AddFoodScreen: View {
         .sheetStyle()
         .task {
             await model.loadFoods()
+            viewModel.reloadListsIfNeeded()
         }
         .onAppear {
             searchFocused = true
+            viewModel.reloadListsIfNeeded()
+        }
+        .onChange(of: model.foodCacheRevision) { _, _ in
+            viewModel.reloadListsIfNeeded()
         }
         .onDisappear {
             loggedTask?.cancel()
