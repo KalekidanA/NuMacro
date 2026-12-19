@@ -1220,7 +1220,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Steps: fix every remaining D row. Add a test for each: Health denied, offline, empty data, unit switch mid-plan, extreme inputs rejected with a friendly message, time-zone change keeps the right "today", double-tap saves once.
 - Done when: every D row is Fixed and `state/audit.md` summary shows all groups done.
 
-#### [ ] P56 [DeepSeek] Apply phone notes for the men's part (STOP: phone test first)
+#### [x] P56 [DeepSeek] Apply phone notes for the men's part (STOP: phone test first)
 - Steps: work through the unchecked Part A notes in `state/feedback.md` (workflow 04), one commit per note.
 - Done when: all Part A notes are ticked, tests pass, build has zero warnings.
 
