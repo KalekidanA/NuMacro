@@ -70,7 +70,7 @@ struct ProgressTab: View {
 
     private var dayNumber: Int {
         guard let profile = model.profile else { return 1 }
-        return TodayViewModel.dayNumber(startDate: profile.startDate, today: .now, calendar: .current)
+        return TodayViewModel.dayNumber(startDate: profile.startDate, today: .now, calendar: model.calendar)
     }
 
     private var settingsButton: some View {
@@ -139,6 +139,12 @@ struct ProgressTab: View {
 
             if let data {
                 ThreePathChart(points: data.points, logged: data.logged, units: data.units, event: data.event)
+                if data.logged.isEmpty {
+                    Text("Logged weigh-ins will show as dots here as you add them.")
+                        .scaledFont(size: 13, weight: .regular)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
                 emptyState
             }
@@ -473,7 +479,9 @@ struct ProgressChartData {
             let day = calendar.startOfDay(for: sample.date)
             guard day >= start, day <= todayStart else { return nil }
             let days = calendar.dateComponents([.day], from: start, to: day).day ?? 0
-            return LoggedWeightPoint(id: index, week: Double(max(days, 0)) / 7.0, kg: sample.kg)
+            return LoggedWeightPoint(
+                id: index, week: Double(max(days, 0)) / 7.0, kg: sample.kg, date: sample.date
+            )
         }
         let event = profile.eventDate.map { date -> ChartEventMarker in
             let eventDay = calendar.startOfDay(for: date)

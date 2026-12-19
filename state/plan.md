@@ -1210,7 +1210,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Steps: 1) Each set row is pre-filled with the suggested weight and reps; one tap ticks it as done, tapping a number edits it with a stepper (±2.5 kg / 5 lb, ±1 rep). 2) The rest timer starts when a set is ticked, keeps running in the background and survives the app being closed (store its end time), with a haptic at 0. 3) A workout in progress is restored exactly after the app is closed or the phone restarts. 4) Finishing shows a short summary (sets, volume, records) before returning. 5) Swap exercise keeps the logged sets of the old one.
 - Done when: all Train rows are Fixed; phone tests added: tick sets one-handed, close the app mid-workout and reopen, finish and see the summary.
 
-#### [ ] P71 [DeepSeek] Onboarding, Progress, Learn, Scans and Settings
+#### [x] P71 [DeepSeek] Onboarding, Progress, Learn, Scans and Settings
 - Files: C and D rows for those features and their files under `Sources/Features/`.
 - Steps: 1) Onboarding: answers are saved after each step so closing the app resumes on the same step; every step can be skipped where a default exists. 2) Progress: charts load instantly, tapping a point shows its value and date, empty states explain what will appear. 3) Learn: progress through lessons is visible, finished lessons are marked. 4) Scans: the confirm screen highlights values it wasn't sure about. 5) Settings: changes apply instantly everywhere (units, goal, appearance) with no restart.
 - Done when: all rows for these features are Fixed; phone tests added for resume-onboarding and unit switching.

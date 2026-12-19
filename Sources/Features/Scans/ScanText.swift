@@ -15,6 +15,7 @@ enum ScanText {
     static let confirmTitle = String(localized: "Check your scan")
     static let bodyScanOnly = String(localized: "Body scan reports only for now.")
     static let reading = String(localized: "Reading your report on this phone")
+    static let cancelReading = String(localized: "Cancel reading")
     static let checkValues = String(localized: "Check these values before saving.")
     static let typeTheNumbers = String(localized: "Type the numbers from your report")
     static let allScans = String(localized: "All scans")
@@ -137,10 +138,15 @@ enum ScanText {
         draft.bodyFatPercent != nil || draft.leanMassKg != nil || draft.weightKg != nil
     }
 
-    /// A report date later today (noon is used for report dates) is saved as now, so it is never in the future.
+    /// A report date in the future (noon is used for report dates) is saved as now, so a scan is never in the future.
     static func saveDate(reportDate: Date, now: Date, calendar: Calendar) -> Date {
-        if reportDate > now, calendar.isDate(reportDate, inSameDayAs: now) { return now }
-        return reportDate
+        min(reportDate, now)
+    }
+
+    /// Fields to highlight on the confirm screen because the app isn't sure of them:
+    /// values it worked out and values it couldn't read.
+    static func fieldsToCheck(workedOut: Set<ScanField>, outOfRange: Set<ScanField>) -> Set<ScanField> {
+        workedOut.union(outOfRange)
     }
 
     // MARK: Values in the user's units

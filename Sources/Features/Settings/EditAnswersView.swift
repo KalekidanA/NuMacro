@@ -22,9 +22,18 @@ struct EditAnswersView: View {
     @State private var isSaving = false
     @State private var savedCount = 0
 
-    init(step: OnboardingStep, onSaved: @escaping (String?) -> Void = { _ in }) {
+    /// When `profile` is passed, the draft is built right away so the first frame shows the answers.
+    init(
+        step: OnboardingStep,
+        profile: UserProfile? = nil,
+        weightKg: Double? = nil,
+        onSaved: @escaping (String?) -> Void = { _ in }
+    ) {
         self.step = step
         self.onSaved = onSaved
+        if let profile {
+            _draft = State(initialValue: OnboardingDraft(profile: profile, weightKg: weightKg))
+        }
     }
 
     var body: some View {
@@ -32,6 +41,11 @@ struct EditAnswersView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 if let draftBinding = Binding($draft) {
                     stepContent(draft: draftBinding)
+                } else {
+                    ProgressView()
+                        .tint(Theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 160)
+                        .accessibilityLabel(Text("Loading your answers"))
                 }
                 if step == .aboutYou {
                     importFromReportRow

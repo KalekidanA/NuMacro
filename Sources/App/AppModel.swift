@@ -126,6 +126,8 @@ final class AppModel {
     var oldDayRevision = 0
     /// The pending task that keeps the rest-timer notification in step.
     @ObservationIgnored var restNotificationTask: Task<Void, Never>?
+    /// Serializes reminder switch and time changes so quick taps can't interleave.
+    @ObservationIgnored var reminderChangeTask: Task<Void, Never>?
 
     @ObservationIgnored let health: any HealthProviding
     @ObservationIgnored let lookup: any BarcodeLookup
@@ -152,6 +154,8 @@ final class AppModel {
         static let lastOpen = "lastOpen"
         static let restEndsAt = "restEndsAt"
         static let pendingRIR = "pendingRIRExerciseID"
+        static let eventPlanKept = "eventPlanKeptKey"
+        static let eventEndHandled = "eventEndHandledKey"
     }
 
     /// Scales also weigh luggage and pets, so values outside this range are not imported.
@@ -289,6 +293,7 @@ final class AppModel {
             context.insert(try ProfileRecord(newProfile, termsVersion: termsVersion, now: now))
         }, reload: [.profile, .adjustments])
         setSeenCheckInWeek(nil)
+        defaults.removeObject(forKey: OnboardingProgressStore.progressKey)
     }
 
     /// Saves profile edits. A new goal restarts the plan from today's weight.
@@ -448,6 +453,9 @@ final class AppModel {
         defaults.removeObject(forKey: Key.pendingRIR)
         defaults.removeObject(forKey: Key.weightAnchor)
         defaults.removeObject(forKey: Key.healthConnected)
+        defaults.removeObject(forKey: Key.eventPlanKept)
+        defaults.removeObject(forKey: Key.eventEndHandled)
+        defaults.removeObject(forKey: OnboardingProgressStore.progressKey)
         healthReadEmpty = false
         if healthStatus == .connected {
             healthStatus = .notConnected

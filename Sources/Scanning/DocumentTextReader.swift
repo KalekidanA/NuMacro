@@ -20,14 +20,24 @@ struct DocumentTextReader: DocumentTextReading {
         case .typed:
             return []
         case .pdf(let url):
-            let read = await Task.detached(priority: .userInitiated) {
+            let task = Task.detached(priority: .userInitiated) {
                 Self.readPDF(url)
-            }.value
+            }
+            let read = await withTaskCancellationHandler {
+                await task.value
+            } onCancel: {
+                task.cancel()
+            }
             return Self.limited(read)
         case .images(let data):
-            let read = await Task.detached(priority: .userInitiated) {
+            let task = Task.detached(priority: .userInitiated) {
                 Self.readImages(data)
-            }.value
+            }
+            let read = await withTaskCancellationHandler {
+                await task.value
+            } onCancel: {
+                task.cancel()
+            }
             return Self.limited(read)
         }
     }
@@ -39,6 +49,7 @@ struct DocumentTextReader: DocumentTextReading {
         var result: [String] = []
         let pages = min(document.pageCount, maxPages)
         for index in 0..<pages {
+            if Task.isCancelled { break }
             guard let page = document.page(at: index) else { continue }
             let text = (page.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if text.count >= minimumPageText {
@@ -54,6 +65,7 @@ struct DocumentTextReader: DocumentTextReading {
     private static func readImages(_ data: [Data]) -> [String] {
         var result: [String] = []
         for item in data.prefix(maxPages) {
+            if Task.isCancelled { break }
             guard let image = UIImage(data: item), let recognized = recognize(image) else { continue }
             result.append(contentsOf: recognized)
             if characterCount(result) >= maxCharacters { break }

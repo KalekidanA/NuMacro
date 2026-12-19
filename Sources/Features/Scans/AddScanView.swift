@@ -18,6 +18,7 @@ struct AddScanView: View {
 
     @State private var pendingDraft: ScanDraft?
     @State private var reading = false
+    @State private var readTask: Task<Void, Never>?
     @State private var note: String?
     @State private var showingPDFImporter = false
     @State private var photoItem: PhotosPickerItem?
@@ -53,13 +54,17 @@ struct AddScanView: View {
         }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
-            Task { await readPhoto(item) }
+            readPhoto(item)
+        }
+        .onDisappear {
+            readTask?.cancel()
+            readTask = nil
         }
         .fullScreenCover(isPresented: $showingCamera) {
             DocumentCameraView(
                 onImages: { pages in
                     showingCamera = false
-                    Task { await read(.images(pages)) }
+                    read(.images(pages))
                 },
                 onCancel: { showingCamera = false },
                 onFailure: {
@@ -78,7 +83,12 @@ struct AddScanView: View {
 
     @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            if pendingDraft != nil, !reading {
+            if reading {
+                Button(LocalizedStringKey(ScanText.cancel)) {
+                    cancelReading()
+                }
+                .foregroundStyle(Theme.textSecondary)
+            } else if pendingDraft != nil {
                 Button(LocalizedStringKey(ScanText.back)) {
                     pendingDraft = nil
                     note = nil
@@ -151,10 +161,13 @@ struct AddScanView: View {
                 .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            SecondaryButton(title: LocalizedStringKey(ScanText.cancelReading), systemImage: "xmark") {
+                cancelReading()
+            }
+            .accessibilityHint(Text("Stops reading and goes back to the report choices."))
         }
         .padding(Theme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
     }
 
     private func optionRow(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
@@ -170,46 +183,65 @@ struct AddScanView: View {
     private func handlePDFResult(_ result: Result<URL, Error>) {
         switch result {
         case .success(let url):
-            Task { await readPDF(url) }
+            readPDF(url)
         case .failure:
             note = ScanText.fileProblem
         }
     }
 
+    /// Starts one read at a time and shows the reading view. A cancelled read is discarded.
     @MainActor
-    private func readPDF(_ url: URL) async {
+    private func beginRead(_ work: @escaping @MainActor () async -> ScanDraft?) {
+        readTask?.cancel()
         note = nil
         reading = true
-        let scoped = url.startAccessingSecurityScopedResource()
-        let draft = await model.readScan(from: .pdf(url))
-        if scoped { url.stopAccessingSecurityScopedResource() }
-        pendingDraft = draft
-        reading = false
-    }
-
-    @MainActor
-    private func readPhoto(_ item: PhotosPickerItem) async {
-        note = nil
-        reading = true
-        do {
-            if let data = try await item.loadTransferable(type: Data.self) {
-                pendingDraft = await model.readScan(from: .images([data]))
-            } else {
-                note = ScanText.photoProblem
-            }
-        } catch {
-            note = ScanText.photoProblem
+        readTask = Task { @MainActor in
+            let draft = await work()
+            guard !Task.isCancelled else { return }
+            pendingDraft = draft
+            reading = false
+            readTask = nil
         }
+    }
+
+    /// Stops the running read and returns to the report choices.
+    private func cancelReading() {
+        readTask?.cancel()
+        readTask = nil
         photoItem = nil
+        pendingDraft = nil
+        note = nil
         reading = false
     }
 
-    @MainActor
-    private func read(_ source: ScanSource) async {
-        note = nil
-        reading = true
-        pendingDraft = await model.readScan(from: source)
-        reading = false
+    private func readPDF(_ url: URL) {
+        beginRead {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            return await self.model.readScan(from: .pdf(url))
+        }
+    }
+
+    private func readPhoto(_ item: PhotosPickerItem) {
+        beginRead {
+            defer { self.photoItem = nil }
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else {
+                    if !Task.isCancelled { self.note = ScanText.photoProblem }
+                    return nil
+                }
+                return await self.model.readScan(from: .images([data]))
+            } catch {
+                if !Task.isCancelled { self.note = ScanText.photoProblem }
+                return nil
+            }
+        }
+    }
+
+    private func read(_ source: ScanSource) {
+        beginRead {
+            await self.model.readScan(from: source)
+        }
     }
 
     private func startCamera() {

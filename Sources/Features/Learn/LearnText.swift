@@ -14,6 +14,7 @@ enum LearnText {
     static let nextCheck = String(localized: "Next check")
     static let finishLesson = String(localized: "Finished")
     static let progressSection = String(localized: "Your progress")
+    static let allRead = String(localized: "All lessons read. Come back any time to review one.")
     static let coachSection = String(localized: "Coaching")
     static let notNow = String(localized: "Not now")
     static let lessonsUnavailable = String(localized: "Lessons couldn't be loaded on this phone.")
@@ -108,7 +109,7 @@ enum LearnText {
     static var allLines: [String] {
         var lines: [String] = [
             rowTitle, rowSubtitle, weeklyCardLabel, readAction, listTitle, done, readThis,
-            skillCheckLabel, nextCheck, finishLesson, progressSection, coachSection, notNow,
+            skillCheckLabel, nextCheck, finishLesson, progressSection, allRead, coachSection, notNow,
             lessonsUnavailable, saveError, answerHint,
             progressText(read: 3, total: 12), lessonNumber(current: 3, total: 12),
             checkNumber(current: 1, total: 2), lessonSubtitle(read: false, checkCount: 1),

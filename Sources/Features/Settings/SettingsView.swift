@@ -154,7 +154,11 @@ struct SettingsView: View {
 
     private func answerRow(_ title: LocalizedStringKey, summary: String, step: OnboardingStep) -> some View {
         NavigationLink {
-            EditAnswersView(step: step) { note in
+            EditAnswersView(
+                step: step,
+                profile: model.profile,
+                weightKg: step == .goal ? model.currentWeightKg : nil
+            ) { note in
                 calorieNote = note
             }
         } label: {

@@ -11,7 +11,7 @@ extension UnitSystem {
 
 /// Everything the onboarding steps edit. Weight and height texts are in the chosen unit;
 /// `weightKg`, `heightCm` and `targetWeightKg` are always metric.
-struct OnboardingDraft: Equatable {
+struct OnboardingDraft: Equatable, Codable {
     var name = ""
     var goal: Goal?
     var pace: Pace = .standard
@@ -54,7 +54,7 @@ struct OnboardingDraft: Equatable {
 
     /// The exact metric value behind a text the app wrote itself. It applies only while the text is unchanged,
     /// so switching units back and forth never drifts (165 lb stays 165 lb, not 164.9).
-    struct ExactValue: Equatable {
+    struct ExactValue: Equatable, Codable {
         let text: String
         let metric: Double
     }

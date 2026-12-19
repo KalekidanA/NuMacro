@@ -84,6 +84,12 @@ struct LearnView: View {
                 .motion(model.readLessonCount)
             let total = model.lessons.count
             ProgressBar(progress: total > 0 ? Double(model.readLessonCount) / Double(total) : 0)
+            if total > 0, model.readLessonCount == total {
+                Text(verbatim: LearnText.allRead)
+                    .scaledFont(size: 13, weight: .regular)
+                    .foregroundStyle(Theme.positive)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)

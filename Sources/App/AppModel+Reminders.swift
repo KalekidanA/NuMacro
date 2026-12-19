@@ -14,8 +14,33 @@ extension AppModel {
 
     /// Switches one reminder on or off. Turning the first one on asks for permission.
     /// Returns false when notifications are not allowed, so nothing is scheduled and it stays off.
+    /// Changes run one at a time, so a quick off after on always ends off.
     @discardableResult
     func setReminder(_ kind: ReminderKind, enabled: Bool, now: Date = .now) async -> Bool {
+        await serializedReminderChange { await self.applyReminder(kind, enabled: enabled, now: now) }
+    }
+
+    /// Changes the time of one reminder. Reschedules it right away when it is on.
+    func setReminderTime(_ kind: ReminderKind, time: ReminderTime, now: Date = .now) async {
+        await serializedReminderChange { await self.applyReminderTime(kind, time: time, now: now) }
+    }
+
+    /// Runs reminder changes in order, waiting for the previous one to finish first.
+    private func serializedReminderChange<T: Sendable>(
+        _ body: @escaping @MainActor () async -> T
+    ) async -> T {
+        let previous = reminderChangeTask
+        let work = Task { @MainActor in
+            _ = await previous?.value
+            return await body()
+        }
+        reminderChangeTask = Task { @MainActor in
+            _ = await work.value
+        }
+        return await work.value
+    }
+
+    private func applyReminder(_ kind: ReminderKind, enabled: Bool, now: Date) async -> Bool {
         guard enabled else {
             var updated = reminderSettings
             updated[kind].enabled = false
@@ -41,8 +66,7 @@ extension AppModel {
         return true
     }
 
-    /// Changes the time of one reminder. Reschedules it right away when it is on.
-    func setReminderTime(_ kind: ReminderKind, time: ReminderTime, now: Date = .now) async {
+    private func applyReminderTime(_ kind: ReminderKind, time: ReminderTime, now: Date) async {
         var updated = reminderSettings
         updated[kind].time = time
         saveReminders(updated)

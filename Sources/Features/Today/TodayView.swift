@@ -73,7 +73,7 @@ private struct TodayScreen: View {
         }
         .sheet(isPresented: $showingGoalEditor) {
             NavigationStack {
-                EditAnswersView(step: .goal)
+                EditAnswersView(step: .goal, profile: model.profile, weightKg: model.currentWeightKg)
             }
             .environment(model)
         }

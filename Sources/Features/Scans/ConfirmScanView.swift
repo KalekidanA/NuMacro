@@ -43,7 +43,8 @@ struct ConfirmScanView: View {
         _reported = State(initialValue: reported)
         _workedOut = State(initialValue: draft.workedOut)
         _dropped = State(initialValue: ScanText.outOfRangeFields(in: draft.flags))
-        _date = State(initialValue: draft.date ?? .now)
+        let now = Date.now
+        _date = State(initialValue: ScanText.saveDate(reportDate: draft.date ?? now, now: now, calendar: .current))
         _kind = State(initialValue: draft.kind)
         openedEmpty = !ScanText.fieldOrder.contains { ScanText.value(of: $0, in: draft) != nil }
     }
@@ -59,7 +60,7 @@ struct ConfirmScanView: View {
                     warningLine
                 }
                 detailsCard
-                fieldsCard(checked, outOfRange: status.outOfRange)
+                fieldsCard(checked, outOfRange: status.outOfRange, highlighted: status.highlighted)
                 if checked.weightKg != nil {
                     weightToggle
                 }
@@ -132,6 +133,7 @@ struct ConfirmScanView: View {
                 DatePicker(
                     LocalizedStringKey(ScanText.dateTitle),
                     selection: $date,
+                    in: ...Date.now,
                     displayedComponents: .date
                 )
                 .labelsHidden()
@@ -160,13 +162,13 @@ struct ConfirmScanView: View {
 
     // MARK: Fields
 
-    private func fieldsCard(_ checked: ScanDraft, outOfRange: Set<ScanField>) -> some View {
+    private func fieldsCard(_ checked: ScanDraft, outOfRange: Set<ScanField>, highlighted: Set<ScanField>) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(ScanText.fieldOrder.enumerated()), id: \.element) { index, field in
                 if index > 0 {
                     HairlineDivider()
                 }
-                fieldRow(field, checked: checked, outOfRange: outOfRange)
+                fieldRow(field, checked: checked, outOfRange: outOfRange, highlighted: highlighted.contains(field))
             }
         }
         .padding(.horizontal, Theme.Spacing.l)
@@ -175,7 +177,12 @@ struct ConfirmScanView: View {
         .cardSurface()
     }
 
-    private func fieldRow(_ field: ScanField, checked: ScanDraft, outOfRange: Set<ScanField>) -> some View {
+    private func fieldRow(
+        _ field: ScanField,
+        checked: ScanDraft,
+        outOfRange: Set<ScanField>,
+        highlighted: Bool
+    ) -> some View {
         let title = ScanText.fieldTitle(field)
         let text = texts[field] ?? ""
         let showOutOfRange = outOfRange.contains(field)
@@ -188,7 +195,7 @@ struct ConfirmScanView: View {
                 if let source = sourceLabel(for: field, checked: checked) {
                     Text(verbatim: source)
                         .scaledFont(size: 12, weight: .semibold)
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(highlighted ? Theme.accentText : Theme.textSecondary)
                 }
             }
             HStack(spacing: Theme.Spacing.s) {
@@ -205,11 +212,11 @@ struct ConfirmScanView: View {
                 .frame(minHeight: 48)
                 .background(
                     RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .fill(Theme.background)
+                        .fill(highlighted ? Theme.accent.opacity(0.08) : Theme.background)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                        .stroke(highlighted ? Theme.accent : Theme.surfaceBorder, lineWidth: highlighted ? 1.5 : 1)
                 )
                 .accessibilityLabel(Text(verbatim: title))
                 Text(verbatim: ScanText.fieldUnit(field, units: units))
@@ -363,11 +370,15 @@ struct ConfirmScanView: View {
 /// Flags and save eligibility derived once from the checked draft.
 struct ScanFieldStatus: Equatable {
     let outOfRange: Set<ScanField>
+    /// Fields to highlight on the confirm screen: worked-out values and ones that couldn't be read.
+    let highlighted: Set<ScanField>
     let numbersDontAddUp: Bool
     let canSave: Bool
 
     init(checked: ScanDraft, dropped: Set<ScanField>) {
-        outOfRange = ScanText.outOfRangeFields(in: checked.flags).union(dropped)
+        let out = ScanText.outOfRangeFields(in: checked.flags).union(dropped)
+        outOfRange = out
+        highlighted = ScanText.fieldsToCheck(workedOut: checked.workedOut, outOfRange: out)
         numbersDontAddUp = checked.flags.contains(.numbersDontAddUp)
         canSave = ScanText.hasRequiredValue(checked) && !numbersDontAddUp
     }

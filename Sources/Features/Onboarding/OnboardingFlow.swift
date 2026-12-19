@@ -20,15 +20,34 @@ enum OnboardingStep: Int, CaseIterable {
     static let totalSteps = allCases.count
 
     var number: Int { rawValue + 1 }
+
+    /// Steps with a sensible default answer can be skipped: Health, Training, Limits and Food.
+    var canSkip: Bool {
+        switch self {
+        case .health, .training, .limits, .food: true
+        case .goal, .aboutYou, .agreement, .summary: false
+        }
+    }
 }
 
 struct OnboardingFlow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var draft = OnboardingDraft()
-    @State private var step: OnboardingStep = .goal
+    @State private var draft: OnboardingDraft
+    @State private var step: OnboardingStep
     @State private var errorMessage: String?
     @State private var isSaving = false
+
+    /// Resumes from the saved draft and step when the app was closed mid-onboarding.
+    init() {
+        if let saved = OnboardingProgressStore.standard.load() {
+            _draft = State(initialValue: saved.draft)
+            _step = State(initialValue: saved.step)
+        } else {
+            _draft = State(initialValue: OnboardingDraft())
+            _step = State(initialValue: .goal)
+        }
+    }
 
     private var canAdvance: Bool {
         switch step {
@@ -68,14 +87,33 @@ struct OnboardingFlow: View {
                 footer
             }
         }
-        .onChange(of: draft) { _, _ in
+        .onChange(of: draft) { _, newDraft in
             errorMessage = nil
+            OnboardingProgressStore.standard.save(draft: newDraft, step: step)
+        }
+        .onChange(of: step) { _, newStep in
+            OnboardingProgressStore.standard.save(draft: draft, step: newStep)
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            SectionLabel("Step \(step.number) of \(OnboardingStep.totalSteps)")
+            HStack(alignment: .firstTextBaseline) {
+                SectionLabel("Step \(step.number) of \(OnboardingStep.totalSteps)")
+                Spacer(minLength: Theme.Spacing.s)
+                if step.canSkip {
+                    Button("Skip") {
+                        skip()
+                    }
+                    .scaledFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Skip this step"))
+                    .accessibilityHint(Text("Uses the default answer and moves on."))
+                }
+            }
             ProgressBar(progress: Double(step.number) / Double(OnboardingStep.totalSteps))
         }
         .padding(.horizontal, Theme.Spacing.xl)
@@ -146,6 +184,17 @@ struct OnboardingFlow: View {
             finish()
             return
         }
+        goNext()
+    }
+
+    /// Moves on from a step that has a default answer without checking its fields.
+    private func skip() {
+        guard step.canSkip else { return }
+        errorMessage = nil
+        goNext()
+    }
+
+    private func goNext() {
         guard let next = OnboardingStep(rawValue: step.rawValue + 1) else { return }
         errorMessage = nil
         Motion.run(Motion.smooth, reduceMotion: reduceMotion) {

@@ -76,10 +76,11 @@ extension AppModel {
 
     // MARK: Storage
 
-    /// Clears the opt-in and this phone's vote history. Only needed after deleting everything.
+    /// Clears the opt-in, the asked flag and this phone's vote history. Only needed after deleting everything.
     func forgetSharedFoods() {
         sharedFoodsOptIn = false
         defaults.removeObject(forKey: Key.sharedFoodsOptIn)
+        defaults.removeObject(forKey: SharedFoodPrompt.askedKey)
         defaults.removeObject(forKey: sharedFoodVotesKey)
     }
 

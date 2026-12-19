@@ -12,6 +12,8 @@ import UIKit
 struct RemindersView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
+    /// Reminders waiting on a switch or time change; their controls stay disabled until it finishes.
+    @State private var applying: Set<ReminderKind> = []
 
     var body: some View {
         ScrollView {
@@ -45,7 +47,7 @@ struct RemindersView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 ForEach(Array(ReminderKind.allCases.enumerated()), id: \.element) { index, kind in
                     if index > 0 {
-                        Divider().background(Theme.surfaceBorder)
+                        HairlineDivider()
                     }
                     reminderRow(kind)
                 }
@@ -62,11 +64,12 @@ struct RemindersView: View {
 
     private func reminderRow(_ kind: ReminderKind) -> some View {
         let option = model.reminderSettings[kind]
+        let isApplying = applying.contains(kind)
         return VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Toggle(isOn: Binding(
                 get: { model.reminderSettings[kind].enabled },
                 set: { newValue in
-                    Task { await model.setReminder(kind, enabled: newValue) }
+                    applyToggle(kind, enabled: newValue)
                 }
             )) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -81,6 +84,7 @@ struct RemindersView: View {
             }
             .tint(Theme.accent)
             .frame(minHeight: 44)
+            .disabled(isApplying)
             if option.enabled {
                 HStack(spacing: Theme.Spacing.m) {
                     Text(verbatim: ReminderText.timeLabel)
@@ -94,11 +98,21 @@ struct RemindersView: View {
                     )
                     .labelsHidden()
                     .tint(Theme.accent)
+                    .disabled(isApplying)
                     .accessibilityLabel(Text(verbatim: ReminderText.kindTitle(kind)))
                     .sensoryFeedback(.selection, trigger: option.time)
                 }
                 .frame(minHeight: 44)
             }
+        }
+    }
+
+    private func applyToggle(_ kind: ReminderKind, enabled: Bool) {
+        guard !applying.contains(kind) else { return }
+        applying.insert(kind)
+        Task { @MainActor in
+            await model.setReminder(kind, enabled: enabled, now: .now)
+            applying.remove(kind)
         }
     }
 
@@ -118,12 +132,17 @@ struct RemindersView: View {
         return Binding(
             get: { date },
             set: { newDate in
+                guard !applying.contains(kind) else { return }
                 let parts = calendar.dateComponents([.hour, .minute], from: newDate)
                 let updated = ReminderTime(
                     hour: parts.hour ?? time.hour,
                     minute: parts.minute ?? time.minute
                 )
-                Task { await model.setReminderTime(kind, time: updated) }
+                applying.insert(kind)
+                Task { @MainActor in
+                    await model.setReminderTime(kind, time: updated, now: .now)
+                    applying.remove(kind)
+                }
             }
         )
     }

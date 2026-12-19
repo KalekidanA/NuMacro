@@ -68,7 +68,8 @@ struct ScanTextTests {
 
         #expect(ScanText.saveDate(reportDate: noon, now: morning, calendar: utc) == morning)
         #expect(ScanText.saveDate(reportDate: yesterday, now: morning, calendar: utc) == yesterday)
-        #expect(ScanText.saveDate(reportDate: tomorrow, now: morning, calendar: utc) == tomorrow)
+        // A future day is clamped to now too, so a saved scan is never in the future.
+        #expect(ScanText.saveDate(reportDate: tomorrow, now: morning, calendar: utc) == morning)
     }
 
     // MARK: Voice
@@ -76,7 +77,7 @@ struct ScanTextTests {
     @Test func everyWordFollowsTheVoiceRules() {
         var texts: [String] = [
             ScanText.listTitle, ScanText.addScan, ScanText.confirmTitle, ScanText.bodyScanOnly,
-            ScanText.reading, ScanText.checkValues, ScanText.typeTheNumbers, ScanText.allScans,
+            ScanText.reading, ScanText.cancelReading, ScanText.checkValues, ScanText.typeTheNumbers, ScanText.allScans,
             ScanText.noScans, ScanText.noScanValues, ScanText.choosePDF, ScanText.choosePhoto,
             ScanText.scanWithCamera, ScanText.typeNumbers, ScanText.saveScan, ScanText.fromReport,
             ScanText.workedOut, ScanText.alsoLogWeight, ScanText.alsoLogWeightCaption, ScanText.outOfRange,

@@ -8,6 +8,58 @@ struct LoggedWeightPoint: Identifiable, Equatable, Sendable {
     let id: Int
     let week: Double
     let kg: Double
+    /// When the weigh-in or session happened, when known.
+    let date: Date?
+
+    init(id: Int, week: Double, kg: Double, date: Date? = nil) {
+        self.id = id
+        self.week = week
+        self.kg = kg
+        self.date = date
+    }
+}
+
+/// What the chart shows for a tapped or dragged week: a logged point or the nearest projected week.
+struct ChartSelection: Equatable, Sendable {
+    let week: Int
+    let loggedKg: Double?
+    let loggedDate: Date?
+    let yourPaceKg: Double?
+    let fullPlanKg: Double?
+    let noChangeKg: Double?
+
+    static func make(
+        selectedWeek: Double?,
+        points: [ThreePathPoint],
+        logged: [LoggedWeightPoint]
+    ) -> ChartSelection? {
+        guard let selectedWeek else { return nil }
+        let loggedPoint = logged.min { abs($0.week - selectedWeek) < abs($1.week - selectedWeek) }
+        let projected = points.min {
+            abs(Double($0.week) - selectedWeek) < abs(Double($1.week) - selectedWeek)
+        }
+        let loggedDistance = loggedPoint.map { abs($0.week - selectedWeek) } ?? .infinity
+        let projectedDistance = projected.map { abs(Double($0.week) - selectedWeek) } ?? .infinity
+        if let loggedPoint, loggedDistance <= projectedDistance {
+            return ChartSelection(
+                week: Int(selectedWeek.rounded()),
+                loggedKg: loggedPoint.kg,
+                loggedDate: loggedPoint.date,
+                yourPaceKg: projected?.yourPaceKg,
+                fullPlanKg: projected?.fullPlanKg,
+                noChangeKg: projected?.noChangeKg
+            )
+        }
+        guard let projected else { return nil }
+        return ChartSelection(
+            week: projected.week,
+            loggedKg: nil,
+            loggedDate: nil,
+            yourPaceKg: projected.yourPaceKg,
+            fullPlanKg: projected.fullPlanKg,
+            noChangeKg: projected.noChangeKg
+        )
+    }
 }
 
 /// The event date placed on the week axis, with the event's name.
@@ -22,6 +74,7 @@ struct ThreePathChart: View {
     let units: UnitSystem
     var subject = Subject.weight
     var event: ChartEventMarker?
+    @State private var selectedWeek: Double?
 
     /// The words around the lines.
     enum Subject {
@@ -41,6 +94,13 @@ struct ThreePathChart: View {
             }
         }
 
+        var singleLoggedTitle: LocalizedStringKey {
+            switch self {
+            case .weight: "Weigh-in"
+            case .strength: "Session"
+            }
+        }
+
         var caption: LocalizedStringKey {
             switch self {
             case .weight: "Estimates, not promises. The lines update as you log weigh-ins and finish workouts."
@@ -50,6 +110,7 @@ struct ThreePathChart: View {
     }
 
     var body: some View {
+        let selection = ChartSelection.make(selectedWeek: selectedWeek, points: points, logged: logged)
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
             Chart {
                 ForEach(points, id: \.week) { point in
@@ -129,7 +190,14 @@ struct ThreePathChart: View {
                                 .lineLimit(1)
                         }
                 }
+
+                if let selection {
+                    RuleMark(x: .value("Selected", Double(selection.week)))
+                        .foregroundStyle(Theme.accent.opacity(0.6))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                }
             }
+            .chartXSelection(value: $selectedWeek)
             .chartXScale(domain: 0...xMax)
             .chartYScale(domain: yDomain)
             .chartXAxis {
@@ -168,12 +236,77 @@ struct ThreePathChart: View {
             .accessibilityLabel(Text(subject.chartName))
             .accessibilityValue(Text(accessibilitySummary))
 
+            selectionView(selection)
+
             legend
 
             Text(subject.caption)
                 .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: Selection
+
+    @ViewBuilder private func selectionView(_ selection: ChartSelection?) -> some View {
+        if let selection {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                if let loggedKg = selection.loggedKg {
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                        Text(verbatim: loggedTitle(selection))
+                            .scaledFont(size: 15, weight: .bold)
+                            .foregroundStyle(Theme.textPrimary)
+                        Spacer(minLength: Theme.Spacing.s)
+                        Text(verbatim: units.weightText(kg: loggedKg))
+                            .scaledFont(size: 15, weight: .bold)
+                            .foregroundStyle(Theme.textPrimary)
+                            .monospacedDigit()
+                    }
+                    Text(subject.singleLoggedTitle)
+                        .scaledFont(size: 12, weight: .regular)
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    Text(verbatim: String(localized: "Week \(selection.week)"))
+                        .scaledFont(size: 15, weight: .bold)
+                        .foregroundStyle(Theme.textPrimary)
+                    pathRow("Your pace", selection.yourPaceKg)
+                    pathRow("Full plan", selection.fullPlanKg)
+                    pathRow("No change", selection.noChangeKg)
+                }
+            }
+            .padding(Theme.Spacing.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.track.opacity(0.6))
+            )
+            .accessibilityElement(children: .combine)
+        } else {
+            Text("Tap or drag on the chart to see a date and value.")
+                .scaledFont(size: 12, weight: .regular)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func loggedTitle(_ selection: ChartSelection) -> String {
+        guard let date = selection.loggedDate else {
+            return String(localized: "Week \(selection.week)")
+        }
+        return date.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    private func pathRow(_ title: LocalizedStringKey, _ kg: Double?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+            Text(title)
+                .scaledFont(size: 13, weight: .medium)
+                .foregroundStyle(Theme.textSecondary)
+            Spacer(minLength: Theme.Spacing.s)
+            Text(verbatim: weightText(kg))
+                .scaledFont(size: 13, weight: .semibold)
+                .foregroundStyle(Theme.textPrimary)
+                .monospacedDigit()
         }
     }
 
