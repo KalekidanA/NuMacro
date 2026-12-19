@@ -3,6 +3,9 @@
 Read only pass over `Sources/**`, `context/04-design.md` and `context/06-visual-style.md`. No code was changed.
 Rows are grouped: A look, B speed, C flow, D reliability. Feature is one of Today, Onboarding, Food, MealPlan, Train, Progress, CheckIn, Learn, Scans, Settings, Shared (cross-cutting app layer, AppModel and DesignSystem).
 
+## Status (P72, 2026-12-18)
+All groups done. Every row is Fixed: **A 15/15, B 21/21, C 17/17, D 17/17**. No open rows. Tests for the D edge cases are in `Tests/P72ReliabilityTests.swift` (Health denied, offline, empty data, unit switch mid-plan, extreme inputs, time-zone change, double-tap saves once).
+
 ## Summary: the 10 biggest wins
 
 1. **Cache the training program and set targets (B01, B02, B03).** `AppModel.program(on:)` rebuilds `ProgramBuilder.make` over 150 exercises on every call, and it is called several times per render from Train, Today and Progress; `setTarget` walks the whole workout history for every exercise of every day. One cache removes most of the compute on the three busiest tabs.

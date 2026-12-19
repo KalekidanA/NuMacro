@@ -1215,7 +1215,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Steps: 1) Onboarding: answers are saved after each step so closing the app resumes on the same step; every step can be skipped where a default exists. 2) Progress: charts load instantly, tapping a point shows its value and date, empty states explain what will appear. 3) Learn: progress through lessons is visible, finished lessons are marked. 4) Scans: the confirm screen highlights values it wasn't sure about. 5) Settings: changes apply instantly everywhere (units, goal, appearance) with no restart.
 - Done when: all rows for these features are Fixed; phone tests added for resume-onboarding and unit switching.
 
-#### [ ] P72 [DeepSeek] Reliability: edge cases from group D
+#### [x] P72 [DeepSeek] Reliability: edge cases from group D
 - Files: files named in D rows not fixed above, tests.
 - Steps: fix every remaining D row. Add a test for each: Health denied, offline, empty data, unit switch mid-plan, extreme inputs rejected with a friendly message, time-zone change keeps the right "today", double-tap saves once.
 - Done when: every D row is Fixed and `state/audit.md` summary shows all groups done.
