@@ -251,5 +251,30 @@
    }
   }
  },
- "id": "ez-bar-curl"
+ "id": "ez-bar-curl",
+ "female": {
+  "props": [
+   {
+    "name": "bar",
+    "type": "ezbar",
+    "at": [
+     0,
+     -0.08,
+     0.84
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "end": {
+     "at": [
+      0,
+      -0.3,
+      1.24
+     ]
+    }
+   }
+  ]
+ }
 }

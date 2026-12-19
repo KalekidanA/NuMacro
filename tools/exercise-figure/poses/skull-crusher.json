@@ -256,5 +256,89 @@
    }
   }
  },
- "id": "skull-crusher"
+ "id": "skull-crusher",
+ "female": {
+  "props": [
+   {
+    "name": "bench",
+    "type": "bench",
+    "at": [
+     0,
+     0.27
+    ],
+    "length": 1.1,
+    "height": 0.45
+   },
+   {
+    "name": "bar",
+    "type": "barbell",
+    "at": [
+     0,
+     0.56,
+     1.15
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "length": 1.5,
+    "end": {
+     "at": [
+      0,
+      0.62,
+      0.93
+     ]
+    }
+   }
+  ],
+  "start": {
+   "hands": {
+    "L": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       0.26,
+       0,
+       0
+      ]
+     }
+    },
+    "R": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       -0.26,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "end": {
+   "hands": {
+    "L": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       0.26,
+       0,
+       0
+      ]
+     }
+    },
+    "R": {
+     "at": {
+      "rel": "bar",
+      "off": [
+       -0.26,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
 }

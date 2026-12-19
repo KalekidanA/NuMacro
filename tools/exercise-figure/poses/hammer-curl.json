@@ -224,5 +224,31 @@
    }
   }
  },
- "id": "hammer-curl"
+ "id": "hammer-curl",
+ "female": {
+  "start": {
+   "hands": {
+    "L": {
+     "at": {
+      "rel": "shoulder_L",
+      "off": [
+       0.05,
+       -0.04,
+       -0.5
+      ]
+     }
+    },
+    "R": {
+     "at": {
+      "rel": "shoulder_R",
+      "off": [
+       -0.05,
+       -0.04,
+       -0.5
+      ]
+     }
+    }
+   }
+  }
+ }
 }

@@ -251,5 +251,30 @@
    }
   }
  },
- "id": "dumbbell-overhead-triceps-extension"
+ "id": "dumbbell-overhead-triceps-extension",
+ "female": {
+  "props": [
+   {
+    "name": "db",
+    "type": "dumbbell",
+    "at": [
+     0,
+     -0.02,
+     1.8
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "end": {
+     "at": [
+      0,
+      0.26,
+      1.48
+     ]
+    }
+   }
+  ]
+ }
 }

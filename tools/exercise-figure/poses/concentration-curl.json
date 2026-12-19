@@ -227,5 +227,18 @@
    }
   }
  },
- "id": "concentration-curl"
+ "id": "concentration-curl",
+ "female": {
+  "start": {
+   "hands": {
+    "R": {
+     "at": [
+      -0.24,
+      -0.34,
+      0.48
+     ]
+    }
+   }
+  }
+ }
 }

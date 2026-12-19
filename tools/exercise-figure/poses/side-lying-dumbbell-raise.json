@@ -256,5 +256,36 @@
    }
   }
  },
- "id": "side-lying-dumbbell-raise"
+ "id": "side-lying-dumbbell-raise",
+ "female": {
+  "start": {
+   "hands": {
+    "L": {
+     "at": [
+      0.44,
+      -0.48,
+      0.065
+     ]
+    }
+   }
+  },
+  "end": {
+   "hands": {
+    "L": {
+     "at": [
+      0.44,
+      -0.48,
+      0.065
+     ]
+    },
+    "R": {
+     "at": [
+      0.44,
+      0.02,
+      0.98
+     ]
+    }
+   }
+  }
+ }
 }

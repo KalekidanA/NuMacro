@@ -222,5 +222,43 @@
    }
   }
  },
- "id": "seated-dumbbell-lateral-raise"
+ "id": "seated-dumbbell-lateral-raise",
+ "female": {
+  "start": {
+   "hands": {
+    "L": {
+     "at": [
+      0.3,
+      -0.03,
+      0.5
+     ]
+    },
+    "R": {
+     "at": [
+      -0.3,
+      -0.03,
+      0.5
+     ]
+    }
+   }
+  },
+  "end": {
+   "hands": {
+    "L": {
+     "at": [
+      0.68,
+      -0.03,
+      1.05
+     ]
+    },
+    "R": {
+     "at": [
+      -0.68,
+      -0.03,
+      1.05
+     ]
+    }
+   }
+  }
+ }
 }

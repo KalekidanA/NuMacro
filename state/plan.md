@@ -1156,7 +1156,7 @@ Kal (2026-12-18): the 3D maps (`review/bodymaps.jpg`) are blobs, not muscles. Re
 - Steps: for each batch 0 to 4: `fig.sh check --sex female --batch N`; for each failure add or adjust a `"female"` block in that pose file (only the values that change, see `push-up.json`) and run the male check again so the male result stays OK; render with `timeout 540 tools/exercise-figure/fig.sh render --sex female --batch N --skip-done` until done; `fig.sh sheet --batch N --sex female`.
 - Done when: female and male checks print `0 failed` for batches 0 to 4, the female images exist and the sheets are committed. Same 3-try rule as P42.
 
-#### [ ] P58 [DeepSeek] Women's poses, batches 5 to 8
+#### [x] P58 [DeepSeek] Women's poses, batches 5 to 8
 - Same as P57 for batches 5 to 8.
 
 #### [ ] P59 [Claude] Women's body maps as anatomy drawings

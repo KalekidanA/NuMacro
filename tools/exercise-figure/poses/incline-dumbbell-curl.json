@@ -232,5 +232,25 @@
    }
   }
  },
- "id": "incline-dumbbell-curl"
+ "id": "incline-dumbbell-curl",
+ "female": {
+  "start": {
+   "hands": {
+    "L": {
+     "at": [
+      0.25,
+      0.4,
+      0.32
+     ]
+    },
+    "R": {
+     "at": [
+      -0.25,
+      0.4,
+      0.32
+     ]
+    }
+   }
+  }
+ }
 }
