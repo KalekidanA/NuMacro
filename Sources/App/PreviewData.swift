@@ -61,6 +61,7 @@ enum PreviewData {
 struct PreviewHealth: HealthProviding {
     var isAvailable: Bool { true }
     func requestAuthorization() async throws {}
+    func weightWriteAuthorized() async -> Bool { true }
     func snapshot() async -> HealthSnapshot { HealthSnapshot() }
     func dailyActivity(days: Int, today: Date, calendar: Calendar) async throws -> [DailyActivity] { [] }
     func weightChanges(since anchor: Data?) async throws -> HealthWeightChanges {

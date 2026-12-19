@@ -1190,7 +1190,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Steps: 1) Shared springs in `Motion.swift` (`snappy` 0.25 s, `smooth` 0.35 s) used for every sheet, card change and tab content change. 2) `.sensoryFeedback`: `.success` when a set, food, weight, scan or check-in is saved; `.impact(weight: .heavy)` plus a short orange flash for a personal record; `.selection` on steppers and pickers. 3) Changing numbers (kcal left, protein, weight, timer) use `.contentTransition(.numericText())`. 4) Checkmarks use `.symbolEffect(.bounce)`. 5) Every save button disables itself while saving (no double saves). 6) Reduce Motion: fades only.
 - Done when: every save in the app gives haptic feedback, and no screen jumps or flickers when its data changes.
 
-#### [ ] P67 [DeepSeek] Today, weight and check-in: smoother daily loop
+#### [x] P67 [DeepSeek] Today, weight and check-in: smoother daily loop
 - Files: C and D rows for Today and CheckIn, `Sources/Features/Today/*`, `Sources/Features/CheckIn/*`.
 - Steps: 1) Today shows exactly one primary action, chosen in this order: finish onboarding items, weigh in (if not today), start today's workout (if planned and not done), log the next meal, else "You're set for today". Put the choice in `TodayViewModel` with a test for each case. 2) Log weight opens with the last weight pre-filled and a number pad focused; one tap on Save. 3) Every number on Today explains itself on tap in one sentence. 4) The weekly check-in opens straight from its Today card, shows what changed and why on one screen, one button to accept.
 - Done when: all Today/CheckIn C and D rows are Fixed; phone tests added for the primary action order and the 2-tap weight log.

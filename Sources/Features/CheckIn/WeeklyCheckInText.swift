@@ -122,6 +122,18 @@ enum WeeklyCheckInText {
         String(localized: "\(kcal.formatted()) kcal")
     }
 
+    /// One line on what happened to the calorie target, for example "Your calories went up by 100 kcal."
+    static func changeHeadline(before: Int, now: Int) -> String {
+        let change = now - before
+        if change > 0 {
+            return String(localized: "Your calories went up by \(change.formatted()) kcal.")
+        }
+        if change < 0 {
+            return String(localized: "Your calories came down by \(abs(change).formatted()) kcal.")
+        }
+        return String(localized: "Your calories stay the same.")
+    }
+
     /// The calorie target before and after the check, for example "2,200 → 2,300 kcal".
     static func calorieChangeText(before: Int, now: Int) -> String {
         String(localized: "\(before.formatted()) → \(now.formatted()) kcal")

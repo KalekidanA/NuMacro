@@ -93,21 +93,16 @@ struct WeeklyCheckInView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(radius: Theme.Radius.cardLarge)
     }
 
     private var calorieCard: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel("Calories")
+            Text(WeeklyCheckInText.changeHeadline(before: checkIn.caloriesBefore, now: checkIn.caloriesNow))
+                .scaledFont(size: 17, weight: .semibold)
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
             calorieRow("Before", value: WeeklyCheckInText.calorieValue(checkIn.caloriesBefore))
             calorieRow("Now", value: WeeklyCheckInText.calorieValue(checkIn.caloriesNow))
             Text(WeeklyCheckInText.reasonSentence(for: checkIn.reason))
@@ -124,16 +119,7 @@ struct WeeklyCheckInView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(radius: Theme.Radius.cardLarge)
     }
 
     private func calorieRow(_ label: LocalizedStringKey, value: String) -> some View {

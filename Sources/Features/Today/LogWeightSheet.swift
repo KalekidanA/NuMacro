@@ -12,28 +12,40 @@ struct LogWeightSheet: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 header
                 weightField
-                PrimaryButton("Log weight", systemImage: "checkmark") {
-                    Task {
-                        if await viewModel.logWeight() {
-                            savedCount += 1
-                            dismiss()
-                        }
-                    }
-                }
-                .disabled(viewModel.isSaving)
-                .opacity(viewModel.isSaving ? 0.6 : 1)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.s)
             .padding(.bottom, Theme.Spacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .safeAreaInset(edge: .bottom) {
+            PrimaryButton("Log weight", systemImage: "checkmark") {
+                Task {
+                    if await viewModel.logWeight() {
+                        savedCount += 1
+                        dismiss()
+                    }
+                }
+            }
+            .disabled(viewModel.isSaving)
+            .opacity(viewModel.isSaving ? 0.6 : 1)
+            .padding(.horizontal, Theme.Spacing.xl)
+            .padding(.vertical, Theme.Spacing.s)
+            .background(Theme.background)
+        }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.Radius.sheet)
         .sheetAppearMotion()
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { isWeightFocused = false }
+                    .scaledFont(size: 15, weight: .semibold)
+            }
+        }
         .sensoryFeedback(.success, trigger: savedCount)
         .onAppear {
             isWeightFocused = true

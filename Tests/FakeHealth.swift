@@ -8,6 +8,7 @@ actor FakeHealth: HealthProviding {
     nonisolated let isAvailable: Bool
     private var queue: [HealthWeightChanges] = []
     private let allowsWriting: Bool
+    private let weightWriteAllowed: Bool
     private(set) var receivedAnchors: [Data?] = []
     private(set) var isObserving = false
     private(set) var workoutPermissionChecks = 0
@@ -15,9 +16,10 @@ actor FakeHealth: HealthProviding {
     private var failingWorkoutSaves = 0
     private var onChange: (@Sendable () async -> Void)?
 
-    init(isAvailable: Bool = true, allowsWriting: Bool = true) {
+    init(isAvailable: Bool = true, allowsWriting: Bool = true, weightWriteAuthorized: Bool = true) {
         self.isAvailable = isAvailable
         self.allowsWriting = allowsWriting
+        self.weightWriteAllowed = weightWriteAuthorized
     }
 
     func enqueue(_ changes: HealthWeightChanges) { queue.append(changes) }
@@ -26,6 +28,7 @@ actor FakeHealth: HealthProviding {
     func fireObserver() async { await onChange?() }
 
     func requestAuthorization() async throws {}
+    func weightWriteAuthorized() async -> Bool { weightWriteAllowed }
     func snapshot() async -> HealthSnapshot { HealthSnapshot() }
     func dailyActivity(days: Int, today: Date, calendar: Calendar) async throws -> [DailyActivity] { [] }
 

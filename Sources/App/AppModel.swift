@@ -12,6 +12,12 @@ final class AppModel {
         case unavailable, notConnected, connected
     }
 
+    /// Why `connectHealth` could not finish a connection.
+    enum HealthConnectError: Error, Equatable {
+        /// The user turned off sharing weight with NuMacro, so Apple Health never reports reads.
+        case weightAccessOff
+    }
+
     struct SavedCheck: Equatable {
         let weekIndex: Int
         let checkedOn: Date
@@ -35,6 +41,9 @@ final class AppModel {
     /// Week index of the last check-in the user closed.
     private(set) var seenCheckInWeek: Int?
     private(set) var healthStatus: HealthStatus
+    /// True when Health is connected but the last sync returned no weigh-ins at all.
+    /// Read access can't be checked directly, so Today offers a calm link to Settings.
+    private(set) var healthReadEmpty = false
     /// Finished workouts, oldest first.
     private(set) var workouts: [Workout] = []
     /// The workout that is running, if any.
@@ -151,7 +160,7 @@ final class AppModel {
         sharedStore: any SharedFoodStore = CloudKitFoodStore(),
         scheduler: any ReminderScheduler = NotificationReminderScheduler(),
         defaults: UserDefaults = .standard,
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         now: Date = .now,
         loadsInBackground: Bool = false
     ) throws {
@@ -360,6 +369,11 @@ final class AppModel {
     func connectHealth() async throws {
         guard healthStatus != .unavailable else { return }
         try await health.requestAuthorization()
+        guard await health.weightWriteAuthorized() else {
+            healthStatus = .notConnected
+            throw HealthConnectError.weightAccessOff
+        }
+        healthReadEmpty = false
         defaults.set(true, forKey: Key.healthConnected)
         healthStatus = .connected
         await start()
@@ -372,6 +386,7 @@ final class AppModel {
             // Data may have been deleted while waiting.
             guard healthStatus == .connected else { return }
             try apply(changes)
+            healthReadEmpty = changes.added.isEmpty && changes.deletedUUIDs.isEmpty
             // With read access off, Health returns only our own samples. Moving the anchor then would
             // skip older weigh-ins for good if access is turned on later.
             if !changes.deletedUUIDs.isEmpty || changes.added.contains(where: { !$0.isFromThisApp }) {
@@ -411,6 +426,7 @@ final class AppModel {
         setSeenCheckInWeek(nil)
         defaults.removeObject(forKey: Key.weightAnchor)
         defaults.removeObject(forKey: Key.healthConnected)
+        healthReadEmpty = false
         if healthStatus == .connected {
             healthStatus = .notConnected
             await health.stopObservingWeight()

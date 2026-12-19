@@ -10,6 +10,7 @@ final class TodayViewModel {
     @ObservationIgnored private let model: AppModel
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private let sleep: (TimeInterval) async throws -> Void
     @ObservationIgnored private let logger = Logger(subsystem: "com.upbeamtech.numacro", category: "today")
 
     /// Weight typed on the log-weight sheet, in the chosen unit.
@@ -17,7 +18,10 @@ final class TodayViewModel {
     private(set) var isSaving = false
     var errorMessage: String?
     var healthErrorMessage: String?
+    private(set) var healthAccessDenied = false
     private(set) var goalErrorMessage: String?
+    /// Goes up when the day rolls over or the app returns to the foreground, so day-based values refresh.
+    private(set) var dayRevision = 0
 
     private struct TotalsKey: Equatable {
         let data: Int
@@ -30,11 +34,13 @@ final class TodayViewModel {
     init(
         model: AppModel,
         now: @escaping () -> Date = { .now },
-        calendar: Calendar = .current
+        calendar: Calendar = .autoupdatingCurrent,
+        sleep: @escaping (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     ) {
         self.model = model
         self.now = now
         self.calendar = calendar
+        self.sleep = sleep
     }
 
     // MARK: Hero
@@ -148,15 +154,29 @@ final class TodayViewModel {
         }
     }
 
+    /// The one main action Today offers, in fixed priority order.
+    /// Onboarding comes first, then today's weigh-in, then today's workout, then the next meal.
+    var primaryAction: TodayPrimaryAction {
+        guard model.profile != nil else { return .finishOnboarding }
+        guard hasWeighedInToday else { return .weighIn }
+        if !hasFinishedWorkoutToday, model.nextWorkoutDay(on: now()) != nil {
+            return .startWorkout
+        }
+        if (dayTotals().caloriesLeft ?? 0) > 0 {
+            return .logNextMeal
+        }
+        return .setForToday
+    }
+
     /// Start workout is the primary action after today's weigh-in, unless a workout is already done
     /// today or a goal card is taking the primary slot.
     var showsStartWorkout: Bool {
-        hasWeighedInToday && !hasFinishedWorkoutToday && !showsGoalStyleCard
+        primaryAction == .startWorkout && !showsGoalStyleCard
     }
 
     /// After the weigh-in and a finished workout, Log food takes the primary slot. Before that it is a quiet row.
     var showsLogFoodPrimary: Bool {
-        hasWeighedInToday && hasFinishedWorkoutToday && !showsGoalStyleCard
+        primaryAction == .logNextMeal && !showsGoalStyleCard
     }
 
     /// True when the goal-reached card or the event-day card owns the primary slot.
@@ -175,9 +195,109 @@ final class TodayViewModel {
     }
 
     var entryCaption: String {
-        model.currentWeightKg == nil
+        model.samples.last == nil
             ? String(localized: "Enter today's weight in \(units.weightUnit).")
-            : String(localized: "Pre-filled with your trend weight. Change it to today's reading.")
+            : String(localized: "Pre-filled with your last weigh-in. Change it to today's reading.")
+    }
+
+    // MARK: Tile explanations
+
+    /// One plain sentence on how the calorie target was set, including the last weekly check.
+    var calorieExplanation: String {
+        guard let targets = model.targets(on: now()) else {
+            return String(localized: "Your calorie target comes from your plan.")
+        }
+        return Self.calorieExplanation(calories: targets.calories, adjustment: model.latestAdjustment)
+    }
+
+    static func calorieExplanation(calories: Int, adjustment: WeeklyAdjustment?) -> String {
+        let base = String(
+            localized: "Your calorie target is \(calories.formatted()) kcal a day, estimated from your body, activity and goal"
+        )
+        guard let adjustment else { return base + "." }
+        if adjustment.reason == .atSafeLimit {
+            return base + String(localized: ", and it stays the same because it is already at a safe limit.")
+        }
+        let clause = adjustmentClause(for: adjustment.reason)
+        if adjustment.offsetKcal > 0 {
+            return base + String(
+                localized: ", with \(adjustment.offsetKcal) kcal added after your weekly check because \(clause)."
+            )
+        }
+        if adjustment.offsetKcal < 0 {
+            return base + String(
+                localized: ", with \(abs(adjustment.offsetKcal)) kcal taken off after your weekly check because \(clause)."
+            )
+        }
+        return base + String(localized: ", and it stays the same because \(clause).")
+    }
+
+    /// A short plain clause for the reason behind a weekly check, without the final period.
+    static func adjustmentClause(for reason: AdjusterReason) -> String {
+        switch reason {
+        case .alreadyAdjusted:
+            String(localized: "this week's check is already done")
+        case .needMoreWeighIns:
+            String(localized: "four or more weigh-ins a week let the plan check your pace")
+        case .eatThePlanFirst:
+            String(localized: "hitting your target most days lets the plan adjust")
+        case .movingWrongWay:
+            String(localized: "your weight moved away from your goal this week")
+        case .progressingSlowly:
+            String(localized: "your weight is moving slower than planned")
+        case .progressingQuickly:
+            String(localized: "you're moving faster than planned")
+        case .maintainCorrection:
+            String(localized: "your weight drifted a little")
+        case .onTrack:
+            String(localized: "your results match the plan's estimate")
+        case .noRateData:
+            String(localized: "the plan needs a few more days of data")
+        case .invalidTarget:
+            String(localized: "your target already fits your limits")
+        case .missingBodyWeight:
+            String(localized: "a weigh-in is needed")
+        case .atSafeLimit:
+            String(localized: "calories are already at a safe limit")
+        case .expenditureHigher:
+            String(localized: "your food log and weight show you burn more than estimated")
+        case .expenditureLower:
+            String(localized: "your food log and weight show you burn less than estimated")
+        }
+    }
+
+    /// One plain sentence on how the protein target was set.
+    var proteinExplanation: String {
+        guard let profile = model.profile, let targets = model.targets(on: now()) else {
+            return String(localized: "Your protein target comes from your plan.")
+        }
+        let perKg = profile.proteinPerKg ?? Macros.defaultProteinPerKg(goal: profile.goal)
+        return Self.proteinExplanation(proteinGrams: targets.proteinGrams, perKg: perKg)
+    }
+
+    static func proteinExplanation(proteinGrams: Int, perKg: Double) -> String {
+        let rate = perKg.formatted(.number.precision(.fractionLength(1)))
+        return String(
+            localized: "Your protein target is \(proteinGrams.formatted()) g a day, set at about \(rate) g for every kg you weigh to support your goal."
+        )
+    }
+
+    /// One plain sentence on what trend weight means.
+    var trendWeightExplanation: String {
+        Self.trendWeightExplanation(
+            trendText: trendWeightText, unit: units.weightUnit, hasWeighIns: !model.samples.isEmpty
+        )
+    }
+
+    static func trendWeightExplanation(trendText: String, unit: String, hasWeighIns: Bool) -> String {
+        if hasWeighIns {
+            return String(
+                localized: "Your trend weight is \(trendText) \(unit), a smoothed average of your recent weigh-ins that leaves out day to day swings."
+            )
+        }
+        return String(
+            localized: "Your trend weight starts from the weight you entered in onboarding and follows your weigh-ins as you log them."
+        )
     }
 
     // MARK: Coach note
@@ -346,10 +466,11 @@ final class TodayViewModel {
 
     // MARK: Weigh-in
 
-    /// Resets the sheet and pre-fills the field with the current trend weight.
+    /// Resets the sheet and pre-fills the field with the last logged weight, ready for one tap to save.
     func prepareEntry() {
         errorMessage = nil
-        weightInput = model.currentWeightKg.map { OnboardingDraft.text(forKg: $0, in: units) } ?? ""
+        let lastKg = model.samples.last?.kg ?? model.currentWeightKg
+        weightInput = lastKg.map { OnboardingDraft.text(forKg: $0, in: units) } ?? ""
     }
 
     /// Saves the typed weigh-in, then runs the weekly check. Returns true when saved.
@@ -389,11 +510,46 @@ final class TodayViewModel {
 
     func connectHealth() async {
         healthErrorMessage = nil
+        healthAccessDenied = false
         do {
             try await model.connectHealth()
+        } catch let error as AppModel.HealthConnectError where error == .weightAccessOff {
+            healthAccessDenied = true
+            healthErrorMessage = String(
+                localized: "Apple Health access is off. Open Settings to let NuMacro read and save your weight."
+            )
         } catch {
             healthErrorMessage = String(localized: "Couldn't connect Apple Health. Please try again.")
             logger.error("Apple Health connection failed: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: Day rollover
+
+    /// The start of the next day after `date`, so Today can refresh when midnight passes.
+    nonisolated static func nextMidnight(after date: Date, calendar: Calendar) -> Date? {
+        let start = calendar.startOfDay(for: date)
+        return calendar.date(byAdding: .day, value: 1, to: start)
+    }
+
+    /// Bumps the day revision so views and snapshots rebuild for the new day.
+    func refreshDay() {
+        dayRevision += 1
+    }
+
+    /// Sleeps until midnight, then refreshes. Loops until the task is cancelled.
+    func watchForMidnight() async {
+        while !Task.isCancelled {
+            guard let midnight = Self.nextMidnight(after: now(), calendar: calendar) else { return }
+            let delay = max(midnight.timeIntervalSince(now()), 0.01)
+            do {
+                try await sleep(delay)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            dayRevision += 1
+            runWeeklyCheck()
         }
     }
 
@@ -409,6 +565,15 @@ final class TodayViewModel {
             tip: model.tip(on: today)
         )
     }
+}
+
+/// Today's single primary action, in priority order.
+enum TodayPrimaryAction: Equatable {
+    case finishOnboarding
+    case weighIn
+    case startWorkout
+    case logNextMeal
+    case setForToday
 }
 
 /// Today's calorie and protein target and what is left of each.

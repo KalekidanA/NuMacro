@@ -2,9 +2,9 @@
 //
 // 1. Objective: see today's targets and take the one next step, logging a weigh-in.
 // 2. Most important: the next action, calorie and protein targets, and trend weight.
-// 3. Primary action: Log weight when today's weigh-in is missing. Once weighed in, Start workout takes
-//    the primary slot; after a finished workout, Log food does (unless the goal-reached card shows, where
-//    Switch to Maintain stands out). Log food is a quiet row until then.
+// 3. Primary action: one action in fixed order: finish onboarding, weigh in, start today's workout,
+//    log the next meal, else "You're set for today" (unless the goal-reached card shows, where
+//    Switch to Maintain stands out).
 // 4. Removed: extra dashboards, weigh-in history and Health detail; two target tiles, one note.
 // 5. Feedback: the hero shows Day X, a checkmark confirms today's weigh-in, and the tiles update the moment
 //    a weight or food is saved.
@@ -26,6 +26,7 @@ private struct TodayScreen: View {
     let onStartWorkout: () -> Void
     let onLogFood: () -> Void
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var viewModel: TodayViewModel
     @State private var showingLogSheet = false
     @State private var showingGoalEditor = false
@@ -37,6 +38,7 @@ private struct TodayScreen: View {
     @State private var learnLessonID: String?
     @State private var weeklyLesson: Lesson?
     @State private var snapshot: TodaySnapshot?
+    @State private var explanation: TodayExplanation?
     /// Set by "Keep the plan" and "Keep going" so the card rests for this event and goal.
     @AppStorage("eventPlanKeptKey") private var eventPlanKeptKey = ""
     @AppStorage("eventEndHandledKey") private var eventEndHandledKey = ""
@@ -45,7 +47,7 @@ private struct TodayScreen: View {
         self.model = model
         self.onStartWorkout = onStartWorkout
         self.onLogFood = onLogFood
-        _viewModel = State(initialValue: TodayViewModel(model: model))
+        _viewModel = State(initialValue: TodayViewModel(model: model, calendar: model.calendar))
     }
 
     var body: some View {
@@ -88,6 +90,12 @@ private struct TodayScreen: View {
         .sheet(isPresented: $showingMuscles) {
             muscleSheet
         }
+        .sheet(item: $explanation) { item in
+            TodayExplanationSheet(explanation: item)
+        }
+        .task {
+            await viewModel.watchForMidnight()
+        }
         .task {
             viewModel.runWeeklyCheck()
             await model.loadMealPlanner()
@@ -104,6 +112,7 @@ private struct TodayScreen: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            viewModel.refreshDay()
             viewModel.runWeeklyCheck()
         }
         .sensoryFeedback(.success, trigger: model.profile?.goal)
@@ -111,7 +120,7 @@ private struct TodayScreen: View {
 
     /// Changes when saved data, the day or the planner changes, so the snapshot refreshes in a task.
     private var snapshotKey: String {
-        "\(model.dataRevision)-\(model.foodCacheRevision)-\(model.mealPlanRevision)-\(viewModel.dayNumber)-\(tipsAreReady)"
+        "\(model.dataRevision)-\(model.foodCacheRevision)-\(model.mealPlanRevision)-\(viewModel.dayNumber)-\(viewModel.dayRevision)-\(tipsAreReady)"
     }
 
     private var sheetContent: some View {
@@ -164,23 +173,47 @@ private struct TodayScreen: View {
 
     @ViewBuilder private var primaryArea: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            if viewModel.showsGoalStyleCard {
+                goalStyleActions
+            } else {
+                switch viewModel.primaryAction {
+                case .finishOnboarding:
+                    EmptyView()
+                case .weighIn:
+                    PrimaryButton("Log weight", systemImage: "scalemass", action: openLogSheet)
+                    logFoodRow
+                case .startWorkout:
+                    weighInRow("Weighed in today", systemImage: "checkmark.circle.fill", tint: Theme.positive, action: "Log another")
+                    PrimaryButton("Start workout", systemImage: "play.fill", action: onStartWorkout)
+                    logFoodRow
+                case .logNextMeal:
+                    weighInRow("Weighed in today", systemImage: "checkmark.circle.fill", tint: Theme.positive, action: "Log another")
+                    completionRow("Workout done today")
+                    PrimaryButton("Log food", systemImage: "fork.knife", action: onLogFood)
+                case .setForToday:
+                    weighInRow("Weighed in today", systemImage: "checkmark.circle.fill", tint: Theme.positive, action: "Log another")
+                    if viewModel.hasFinishedWorkoutToday {
+                        completionRow("Workout done today")
+                    }
+                    completionRow("You're set for today")
+                    logFoodRow
+                }
+            }
+        }
+    }
+
+    /// The goal-reached and event-day cards own the primary slot, so Today's rows stay quiet beside them.
+    private var goalStyleActions: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             if viewModel.hasWeighedInToday {
                 weighInRow("Weighed in today", systemImage: "checkmark.circle.fill", tint: Theme.positive, action: "Log another")
                 if viewModel.hasFinishedWorkoutToday {
                     completionRow("Workout done today")
-                } else if viewModel.showsStartWorkout {
-                    PrimaryButton("Start workout", systemImage: "play.fill", action: onStartWorkout)
                 }
-            } else if viewModel.showsGoalStyleCard {
+            } else {
                 weighInRow("Today's weigh-in", systemImage: "scalemass", tint: Theme.textSecondary, action: "Log weight")
-            } else {
-                PrimaryButton("Log weight", systemImage: "scalemass", action: openLogSheet)
             }
-            if viewModel.showsLogFoodPrimary {
-                PrimaryButton("Log food", systemImage: "fork.knife", action: onLogFood)
-            } else {
-                logFoodRow
-            }
+            logFoodRow
         }
     }
 
@@ -362,20 +395,48 @@ private struct TodayScreen: View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             SectionLabel("Today's targets")
             HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                StatTile(
-                    label: LocalizedStringKey(viewModel.calorieTileLabel),
-                    value: viewModel.calorieTileValue,
-                    unit: "kcal",
-                    caption: caption(viewModel.calorieTargetCaption)
+                explainableTile(
+                    StatTile(
+                        label: LocalizedStringKey(viewModel.calorieTileLabel),
+                        value: viewModel.calorieTileValue,
+                        unit: "kcal",
+                        caption: caption(viewModel.calorieTargetCaption)
+                    ),
+                    explanation: TodayExplanation(
+                        id: "calories", title: "Calories", text: viewModel.calorieExplanation
+                    )
                 )
-                StatTile(
-                    label: LocalizedStringKey(viewModel.proteinTileLabel),
-                    value: viewModel.proteinTileValue,
-                    unit: "g",
-                    caption: caption(viewModel.proteinTargetCaption)
+                explainableTile(
+                    StatTile(
+                        label: LocalizedStringKey(viewModel.proteinTileLabel),
+                        value: viewModel.proteinTileValue,
+                        unit: "g",
+                        caption: caption(viewModel.proteinTargetCaption)
+                    ),
+                    explanation: TodayExplanation(
+                        id: "protein", title: "Protein", text: viewModel.proteinExplanation
+                    )
                 )
             }
         }
+    }
+
+    /// A tile that explains in one plain sentence how its number was set.
+    private func explainableTile<Content: View>(_ tile: Content, explanation: TodayExplanation) -> some View {
+        Button {
+            self.explanation = explanation
+        } label: {
+            tile.overlay(alignment: .topTrailing) {
+                Image(systemName: "info.circle")
+                    .scaledFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(Theme.Spacing.m)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Shows how this number was set"))
     }
 
     private func caption(_ text: String) -> LocalizedStringKey? {
@@ -383,11 +444,16 @@ private struct TodayScreen: View {
     }
 
     private var trendSection: some View {
-        StatTile(
-            label: "Trend weight",
-            value: viewModel.trendWeightText,
-            unit: viewModel.trendWeightUnit,
-            caption: LocalizedStringKey(viewModel.trendCaption)
+        explainableTile(
+            StatTile(
+                label: "Trend weight",
+                value: viewModel.trendWeightText,
+                unit: viewModel.trendWeightUnit,
+                caption: LocalizedStringKey(viewModel.trendCaption)
+            ),
+            explanation: TodayExplanation(
+                id: "trend", title: "Trend weight", text: viewModel.trendWeightExplanation
+            )
         )
     }
 
@@ -526,6 +592,9 @@ private struct TodayScreen: View {
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+                if viewModel.healthAccessDenied {
+                    openSettingsButton
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Theme.Spacing.l)
@@ -536,8 +605,34 @@ private struct TodayScreen: View {
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         case .connected:
-            EmptyView()
+            if model.healthReadEmpty {
+                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                    SectionLabel("Apple Health")
+                    Text("No weigh-ins from Apple Health have come through yet. If your scale writes there, check that NuMacro can read weight in iPhone Settings.")
+                        .scaledFont(size: 14, weight: .regular)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    openSettingsButton
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Theme.Spacing.l)
+                .cardSurface(elevated: false)
+            }
         }
+    }
+
+    private var openSettingsButton: some View {
+        Button {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                openURL(url)
+            }
+        } label: {
+            Text("Open Settings")
+                .scaledFont(size: 15, weight: .semibold)
+                .foregroundStyle(Theme.accentText)
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
     }
 }
 

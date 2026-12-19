@@ -93,4 +93,15 @@ struct WeeklyCheckInTextTests {
         )
         #expect(!WeeklyCheckInText.calorieChangeText(before: 2200, now: 2200).contains("—"))
     }
+
+    @Test func changeHeadlineNamesTheChange() {
+        #expect(WeeklyCheckInText.changeHeadline(before: 2200, now: 2300) == "Your calories went up by 100 kcal.")
+        #expect(WeeklyCheckInText.changeHeadline(before: 2200, now: 2100) == "Your calories came down by 100 kcal.")
+        #expect(WeeklyCheckInText.changeHeadline(before: 2200, now: 2200) == "Your calories stay the same.")
+        for (before, now) in [(2200, 2300), (2300, 2200), (2200, 2200)] {
+            let text = WeeklyCheckInText.changeHeadline(before: before, now: now)
+            #expect(!text.contains("—"))
+            #expect(text.hasSuffix("."))
+        }
+    }
 }

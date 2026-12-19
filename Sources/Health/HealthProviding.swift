@@ -48,6 +48,9 @@ protocol HealthProviding: Sendable {
     /// Shows Apple's permission sheet the first time. Returns normally even if the user declines,
     /// because Apple never tells apps which reads were declined.
     func requestAuthorization() async throws
+    /// True when NuMacro is allowed to save weight to Apple Health. HealthKit exposes write status,
+    /// unlike read status, so a denial here tells us the user turned the connection off.
+    func weightWriteAuthorized() async -> Bool
     func snapshot() async -> HealthSnapshot
     /// One entry per day that has data, oldest first, for the last `days` days including today.
     func dailyActivity(days: Int, today: Date, calendar: Calendar) async throws -> [DailyActivity]

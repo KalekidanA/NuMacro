@@ -196,3 +196,10 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P66: Finish a workout with a new personal record: the record card flashes orange briefly with a heavy haptic, and the checkmark bounces. With Reduce Motion on, the flash fades with no bounce.
 - [ ] P66: Watch numbers change on Today (calories/protein left, trend weight), Portion sheet calories/macros, rest timer and grocery progress: digits roll instead of swapping instantly.
 - [ ] P66: Double-tap Save/Log on the portion, quick add, custom food, plan log, swap, scan and settings edit screens: each saves once. Buttons dim while saving.
+
+- [ ] P67: On Today, the one main orange button follows the order: Log weight before today's weigh-in, then Start workout after weighing in, then Log food after finishing a workout, then "You're set for today" once your calorie target is met. The goal-reached card still owns the main slot when it shows.
+- [ ] P67: Tap Log weight: the sheet opens full height with your last weigh-in pre-filled and the number pad up. The Log weight button sits above the keyboard, Done closes the keyboard, and one tap on Log weight saves it (2 taps from Today).
+- [ ] P67: Tap the Calories, Protein and Trend weight tiles: each opens a short note with one sentence on how that number was set (the Calories note names the weekly check reason and offset once there is one). Done closes it.
+- [ ] P67: Tap the weekly check-in card on Today: one screen shows a headline of what changed, Before and Now, the reason, and one Continue button.
+- [ ] P67: Leave Today open across midnight (or change the phone's time zone while the app is open): the day number and weigh-in state refresh for the new day when the app comes back or the day rolls over.
+- [ ] P67: Turn off NuMacro's Health access for weight in iPhone Settings: connecting on Today shows the access-off line with Open Settings and does not say Connected. With Health connected and no weigh-ins read yet, Today shows a calm line that no weigh-ins came through with Open Settings; it goes away once a weigh-in arrives.

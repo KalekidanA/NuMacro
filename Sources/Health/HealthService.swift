@@ -30,6 +30,10 @@ actor HealthService: HealthProviding {
         try await store.requestAuthorization(toShare: [weightType, .workoutType()], read: read)
     }
 
+    func weightWriteAuthorized() async -> Bool {
+        store.authorizationStatus(for: weightType) == .sharingAuthorized
+    }
+
     // MARK: Reading
 
     func snapshot() async -> HealthSnapshot {
