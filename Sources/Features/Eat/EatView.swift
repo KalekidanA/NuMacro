@@ -38,7 +38,10 @@ private struct EatScreen: View {
     }
 
     private struct PendingUndo: Identifiable {
-        let entry: FoodEntry
+        let message: String
+        let entries: [FoodEntry]
+        /// True for a delete (Undo puts it back), false for a log (Undo removes it).
+        let restores: Bool
         let id: UUID
     }
 
@@ -113,6 +116,9 @@ private struct EatScreen: View {
         .task(id: prefetchKey) {
             await model.prefetchFoodDay(selectedDay)
         }
+        .task {
+            await watchForMidnight()
+        }
         .sheet(item: $sheet) { item in
             eatSheet(item)
         }
@@ -122,6 +128,8 @@ private struct EatScreen: View {
         }
         .onDisappear {
             undoTask?.cancel()
+            undoTask = nil
+            pendingUndo = nil
         }
         .onChange(of: mode) { _, _ in
             errorMessage = nil
@@ -219,13 +227,16 @@ private struct EatScreen: View {
     @ViewBuilder private func eatSheet(_ item: EatSheet) -> some View {
         switch item {
         case .addFood(let meal):
-            AddFoodView(day: selectedDay, meal: meal)
-                .environment(model)
+            AddFoodView(day: selectedDay, meal: meal, onLogged: { entries in
+                showLoggedUndo(entries)
+            })
+            .environment(model)
         case .editEntry(let entry):
             if let food = entry.food {
                 PortionSheet(
                     food: food, day: selectedDay, meal: entry.meal,
-                    initialAmount: entry.amount, editing: entry
+                    initialAmount: entry.amount, editing: entry,
+                    onDeleted: { deleted in showDeletedUndo(deleted) }
                 )
                 .environment(model)
             } else {
@@ -252,6 +263,22 @@ private struct EatScreen: View {
         guard now != lastToday else { return }
         selectedDay = FoodLogTime.dayToShow(selected: selectedDay, lastToday: lastToday, today: now)
         lastToday = now
+    }
+
+    /// Moves Eat along to the new day when midnight passes while the app stays open.
+    private func watchForMidnight() async {
+        while !Task.isCancelled {
+            let now = Date.now
+            guard let midnight = FoodLogTime.nextMidnight(after: now, calendar: model.calendar) else { return }
+            let delay = max(midnight.timeIntervalSince(now), 0.01)
+            do {
+                try await Task.sleep(for: .seconds(delay))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            followToday()
+        }
     }
 
     private func moveDay(_ offset: Int) {
@@ -316,7 +343,7 @@ private struct EatScreen: View {
 
     private func undoRow(_ undo: PendingUndo) -> some View {
         HStack(spacing: Theme.Spacing.s) {
-            Text("Deleted \(undo.entry.name)")
+            Text(verbatim: undo.message)
                 .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(2)
@@ -339,16 +366,34 @@ private struct EatScreen: View {
         errorMessage = nil
         do {
             try model.deleteEntry(entry)
-            showUndo(for: entry)
+            showDeletedUndo(entry)
         } catch {
             errorMessage = String(localized: "We couldn't delete that entry. Please try again.")
         }
     }
 
-    private func showUndo(for entry: FoodEntry) {
+    private func showDeletedUndo(_ entry: FoodEntry) {
+        showUndo(
+            message: String(localized: "Deleted \(entry.name)"), entries: [entry], restores: true
+        )
+    }
+
+    /// Shown on Eat after a portion, quick add or described meal sheet logs food.
+    private func showLoggedUndo(_ entries: [FoodEntry]) {
+        guard !entries.isEmpty else { return }
+        let message: String
+        if entries.count == 1 {
+            message = String(localized: "Logged \(entries[0].name)")
+        } else {
+            message = String(localized: "Logged \(entries.count) foods")
+        }
+        showUndo(message: message, entries: entries, restores: false)
+    }
+
+    private func showUndo(message: String, entries: [FoodEntry], restores: Bool) {
         undoTask?.cancel()
         let id = UUID()
-        pendingUndo = PendingUndo(entry: entry, id: id)
+        pendingUndo = PendingUndo(message: message, entries: entries, restores: restores, id: id)
         undoTask = Task {
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, pendingUndo?.id == id else { return }
@@ -360,9 +405,17 @@ private struct EatScreen: View {
         undoTask?.cancel()
         errorMessage = nil
         do {
-            try model.restoreEntry(undo.entry)
+            for entry in undo.entries {
+                if undo.restores {
+                    try model.restoreEntry(entry)
+                } else {
+                    try model.deleteEntry(entry)
+                }
+            }
         } catch {
-            errorMessage = String(localized: "We couldn't put that entry back. Please try again.")
+            errorMessage = undo.restores
+                ? String(localized: "We couldn't put that entry back. Please try again.")
+                : String(localized: "We couldn't undo that log. Please try again.")
         }
         pendingUndo = nil
     }

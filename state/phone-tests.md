@@ -203,3 +203,14 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P67: Tap the weekly check-in card on Today: one screen shows a headline of what changed, Before and Now, the reason, and one Continue button.
 - [ ] P67: Leave Today open across midnight (or change the phone's time zone while the app is open): the day number and weigh-in state refresh for the new day when the app comes back or the day rolls over.
 - [ ] P67: Turn off NuMacro's Health access for weight in iPhone Settings: connecting on Today shows the access-off line with Open Settings and does not say Connected. With Health connected and no weigh-ins read yet, Today shows a calm line that no weigh-ins came through with Open Settings; it goes away once a weigh-in arrives.
+
+- [ ] P68: On Today tap Log food: Add food opens straight away with favorites and recents visible before typing. Tap + on a recent food: it logs in 2 taps, a "Logged ... Undo" row shows (on Eat it shows after logging from Add food), and Undo removes it.
+- [ ] P68: On Add food search "egg": foods whose names start with "egg" come first, then foods you logged before, then common foods, then branded ones. After logging a food once, search for it again: it ranks above other common foods of the same match.
+- [ ] P68: Log a food with a cup or egg portion, then log it again: the portion sheet starts on the portion you used last time. A food you haven't logged (for example raw bacon) starts on a natural unit (slice, cup) before grams.
+- [ ] P68: Scan a known barcode: Add food goes straight to the portion sheet. Scan an unknown valid barcode: "Not in the database yet" offers Create a food and Quick add. Quick add it, then scan the same barcode again: it opens the portion sheet for the saved food.
+- [ ] P68: On Add food, tap Type the number on the scanner: the field is focused, the number pad has Done above it, and Look up and Cancel stay above the keyboard.
+- [ ] P68: Log food from the portion sheet, Quick add and Describe it: Eat shows "Logged ..." with Undo for 5 seconds, and Undo removes what was logged. Edit a logged food, tap Delete entry: it returns to Eat with "Deleted ..." and Undo.
+- [ ] P68: On Eat swipe a logged food left and delete it: Undo puts it back. Tap a logged food: the portion sheet opens to change the portion or meal.
+- [ ] P68: Search for something with no match: the no-match state has a Create a food button that opens the custom food form.
+- [ ] P68: On Add food tap + on a recent food twice quickly: it logs once. The Logged row has Undo and clears after 5 seconds.
+- [ ] P68: Leave Eat open across midnight (or change the phone time zone while the app is open): the food day moves to the new day and does not stay on yesterday.

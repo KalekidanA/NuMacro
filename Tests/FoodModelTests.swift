@@ -112,6 +112,28 @@ struct FoodModelTests {
         #expect(reopened.recentFoods(on: start).first?.food == corrected)
     }
 
+    @Test func loggingReturnsTheEntryAndBarcodeQuickAddSavesAFood() async throws {
+        let model = try makeModel()
+        let entry = try #require(try model.logFood(egg, amount: eggs(1), meal: .breakfast, on: start, now: start))
+        #expect(model.foodEntries(on: start) == [entry])
+
+        let nutrients = Nutrients(kcal: 200, protein: 5, carbs: 30, fat: 8)
+        let quick = try #require(
+            try model.quickAdd(name: "Mystery bar", nutrients: nutrients, meal: .snack, on: start, now: start)
+        )
+        #expect(quick.name == "Mystery bar")
+        #expect(model.foodEntries(on: start).count == 2)
+
+        // An unknown barcode's quick add is saved as the user's own food for the next scan.
+        let barcode = "0123456789012"
+        let saved = try model.saveQuickAddFood(barcode: barcode, name: "Mystery bar", nutrients: nutrients, now: start)
+        #expect(saved.id == "barcode:\(barcode)")
+        #expect(saved.displaySource == .yours)
+        #expect(abs(saved.nutrients(for: saved.defaultAmount).kcal - 200) < 0.0001)
+        #expect(try await model.food(barcode: barcode) == .found(saved))
+        #expect(try await model.food(barcode: "0123456789012") == .found(saved))
+    }
+
     @Test func lateEntryStaysOnItsDayAfterTravel() throws {
         let model = try makeModel()
         let late = start.addingTimeInterval(11.5 * 3_600) // 23:30 on January 1

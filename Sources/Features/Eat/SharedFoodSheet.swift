@@ -14,6 +14,7 @@ struct SharedFoodSheet: View {
     let food: Food
     let day: Date
     let meal: Meal
+    var onLogged: (([FoodEntry]) -> Void)? = nil
     @State private var sheet: Sheet?
     @State private var afterFix: Food?
     @State private var confirmed = false
@@ -271,14 +272,18 @@ struct SharedFoodSheet: View {
         case .portion(let target):
             PortionSheet(
                 food: target, day: day, meal: meal,
+                initialAmount: model.lastLoggedAmount(for: target),
                 sourceDetailOverride: sourceLine,
-                onSaved: { dismiss() }
+                onSaved: { dismiss() },
+                onLogged: { entry in onLogged?([entry]) }
             )
             .environment(model)
         case .fixed(let target):
             PortionSheet(
                 food: target, day: day, meal: meal,
-                onSaved: { dismiss() }
+                initialAmount: model.lastLoggedAmount(for: target),
+                onSaved: { dismiss() },
+                onLogged: { entry in onLogged?([entry]) }
             )
             .environment(model)
         case .fixNumbers:

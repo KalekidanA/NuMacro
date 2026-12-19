@@ -1,9 +1,11 @@
 // Sources/App/RootView.swift — shows onboarding until a profile exists, then the tab bar.
+import NuMacroKit
 import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var selectedTab: AppTab = .today
+    @State private var showingAddFood = false
 
     private enum AppTab: Hashable {
         case today, train, eat, progress
@@ -24,7 +26,7 @@ struct RootView: View {
                 Tab("Today", systemImage: "sun.max", value: AppTab.today) {
                     TodayView(
                         onStartWorkout: { selectedTab = .train },
-                        onLogFood: { selectedTab = .eat }
+                        onLogFood: { showingAddFood = true }
                     )
                 }
                 Tab("Train", systemImage: "dumbbell", value: AppTab.train) {
@@ -38,6 +40,10 @@ struct RootView: View {
                 }
             }
             .animation(Motion.snappy, value: selectedTab)
+            .sheet(isPresented: $showingAddFood) {
+                AddFoodView(day: .now, meal: Meal.suggested(at: .now, calendar: model.calendar))
+                    .environment(model)
+            }
         }
     }
 }

@@ -55,8 +55,9 @@ public struct BrandedSearch: Sendable {
     }
 
     /// Rows matching every query word, with the last word allowed as a prefix.
-    /// Every query word matched by name comes before a word matched only by brand.
-    public func results(for query: String, limit: Int = 50) -> [Food] {
+    /// Exact name starts come first, then foods the user logged before, then every query word matched by name
+    /// before words matched only by brand.
+    public func results(for query: String, limit: Int = 50, preferredIDs: Set<String> = []) -> [Food] {
         guard limit > 0 else { return [] }
         let queryWords = FoodSearch.words(in: query)
         guard !queryWords.isEmpty else { return [] }
@@ -78,9 +79,15 @@ public struct BrandedSearch: Sendable {
             hits.append(WordHits(inName: inName, inBrand: inBrand))
         }
 
+        struct Candidate {
+            let row: Int32
+            let brandOnly: Int
+            let exactNameStart: Bool
+            let preferred: Bool
+        }
         var candidates = hits[0].inName
         candidates.formUnion(hits[0].inBrand)
-        var matched: [(row: Int32, brandOnly: Int)] = []
+        var matched: [Candidate] = []
         for row in candidates {
             var brandOnly = hits[0].inName.contains(row) ? 0 : 1
             var found = true
@@ -94,10 +101,22 @@ public struct BrandedSearch: Sendable {
                 break
             }
             guard found else { continue }
-            matched.append((row: row, brandOnly: brandOnly))
+            let rowValue = rows[Int(row)]
+            let exact = FoodSearch.nameStartsWith(FoodSearch.words(in: rowValue.name), queryWords)
+            matched.append(Candidate(
+                row: row, brandOnly: brandOnly, exactNameStart: exact,
+                preferred: preferredIDs.contains("barcode:\(rowValue.barcode)")
+            ))
         }
 
+        func tier(_ candidate: Candidate) -> Int {
+            if candidate.exactNameStart { return 0 }
+            if candidate.preferred { return 1 }
+            return 2
+        }
         matched.sort { left, right in
+            let leftTier = tier(left), rightTier = tier(right)
+            if leftTier != rightTier { return leftTier < rightTier }
             if left.brandOnly != right.brandOnly { return left.brandOnly < right.brandOnly }
             let leftWords = nameWordCounts[Int(left.row)]
             let rightWords = nameWordCounts[Int(right.row)]

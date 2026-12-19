@@ -94,6 +94,9 @@ struct QuickAddSheet: View {
     @Environment(\.dismiss) private var dismiss
     let day: Date
     let editing: FoodEntry?
+    /// An unknown scanned barcode, saved with the quick add so the next scan finds it.
+    let barcode: String?
+    let onLogged: ((FoodEntry) -> Void)?
     @State private var draft: QuickAddDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
@@ -104,9 +107,14 @@ struct QuickAddSheet: View {
         case calories, protein, carbs, fat, name
     }
 
-    init(day: Date = .now, meal: Meal = .snack, editing: FoodEntry? = nil) {
+    init(
+        day: Date = .now, meal: Meal = .snack, editing: FoodEntry? = nil, barcode: String? = nil,
+        onLogged: ((FoodEntry) -> Void)? = nil
+    ) {
         self.day = day
         self.editing = editing
+        self.barcode = barcode
+        self.onLogged = onLogged
         if let editing {
             _draft = State(initialValue: QuickAddDraft(editing: editing))
         } else {
@@ -266,14 +274,22 @@ struct QuickAddSheet: View {
                     try model.updateQuickAdd(
                         editing, name: draft.displayName, nutrients: nutrients, meal: draft.meal
                     )
+                    saveSucceeded = true
+                    dismiss()
                 } else {
-                    try model.quickAdd(
+                    let entry = try model.quickAdd(
                         name: draft.displayName, nutrients: nutrients, meal: draft.meal,
                         on: logDate(for: draft.meal)
                     )
+                    if let barcode {
+                        _ = try? model.saveQuickAddFood(
+                            barcode: barcode, name: draft.displayName, nutrients: nutrients
+                        )
+                    }
+                    saveSucceeded = true
+                    if let entry { onLogged?(entry) }
+                    dismiss()
                 }
-                saveSucceeded = true
-                dismiss()
             } catch {
                 isSaving = false
                 errorMessage = String(localized: "We couldn't save this food. Please try again.")

@@ -233,7 +233,100 @@ struct AddFoodViewModelTests {
         #expect(entry.meal == .lunch)
         #expect(entry.nutrients == egg.nutrients(for: amount))
         #expect(vw.loggedFoodID == egg.id)
+        #expect(vw.loggedEntry == entry)
         #expect(vw.errorMessage == nil)
+    }
+
+    @Test func oneTapLogGuardsRepeatAndUndoRemovesIt() throws {
+        let model = try makeModel()
+        let fixed = start
+        let vw = AddFoodViewModel(model: model, day: start, meal: .lunch, now: { fixed })
+
+        #expect(vw.quickLog(egg, amount: eggs(1)))
+        // The same row doesn't log twice while it shows Logged.
+        #expect(!vw.quickLog(egg, amount: eggs(1)))
+        #expect(model.foodEntries(on: start).count == 1)
+
+        vw.clearLoggedUndo()
+        #expect(vw.loggedEntry == nil)
+        #expect(model.foodEntries(on: start).count == 1)
+        #expect(!vw.undoLastLog())
+
+        #expect(vw.quickLog(shake, amount: shake.defaultAmount))
+        #expect(model.foodEntries(on: start).count == 2)
+        #expect(vw.undoLastLog())
+        #expect(model.foodEntries(on: start).map(\.food) == [egg])
+        #expect(vw.loggedFoodID == nil)
+    }
+
+    @Test func portionSheetStartsWithNaturalUnitThenGrams() throws {
+        let raw = Food(
+            id: "usda:bacon", name: "Bacon, raw", per100g: Nutrients(kcal: 541, protein: 37, carbs: 1, fat: 42),
+            portions: [FoodPortion(label: "100 g", grams: 100), FoodPortion(label: "slice raw", grams: 28)]
+        )
+        let natural = PortionDraft(food: raw)
+        #expect(natural.portion.label == "slice raw")
+        #expect(natural.quantity == 1)
+
+        let gramsOnly = Food(
+            id: "usda:raw", name: "Pork, raw", per100g: Nutrients(kcal: 200, protein: 20, carbs: 0, fat: 13),
+            portions: [FoodPortion(label: "100 g", grams: 100)]
+        )
+        #expect(PortionDraft(food: gramsOnly).portion.label == "100 g")
+
+        // After logging a portion, that portion is used first next time.
+        let model = try makeModel()
+        #expect(model.lastLoggedAmount(for: raw, now: start) == nil)
+        let slice = FoodAmount(quantity: 2, portion: FoodPortion(label: "slice raw", grams: 28))
+        try model.logFood(raw, amount: slice, meal: .breakfast, on: start, now: start)
+        let last = try #require(model.lastLoggedAmount(for: raw, now: start))
+        #expect(last == slice)
+        let draft = PortionDraft(food: raw, amount: last)
+        #expect(draft.quantity == 2)
+        #expect(draft.portion.label == "slice raw")
+    }
+
+    @Test func eatMidnightMovesToTheNextDay() throws {
+        let noon = start
+        let next = try #require(FoodLogTime.nextMidnight(after: noon, calendar: calendar))
+        #expect(next == calendar.startOfDay(for: start).addingTimeInterval(86_400))
+    }
+
+    @Test func searchRanksExactStartThenLoggedThenCommonThenBranded() throws {
+        let model = try makeModel()
+        func food(_ id: String, _ name: String, common: Bool = false) -> Food {
+            Food(
+                id: id, name: name, per100g: Nutrients(kcal: 300, protein: 10, carbs: 50, fat: 10),
+                portions: [FoodPortion(label: "serving", grams: 50)], isCommon: common, source: .verified
+            )
+        }
+        let exact = food("usda:exact", "Oat")
+        let logged = food("usda:logged", "Crunchy oat bar")
+        let common = food("usda:common", "Oatmeal", common: true)
+        let branded = BrandedRow(
+            barcode: "0000000000001", name: "Crunchy oat", brand: "Brand",
+            per100g: Nutrients(kcal: 250, protein: 8, carbs: 40, fat: 8), servingGrams: 30
+        )
+        model.bundledSearch = FoodSearch(foods: [logged, common, exact])
+        model.brandedSearch = BrandedSearch(rows: [branded])
+
+        var expected = [exact.id, common.id, logged.id, "barcode:0000000000001"]
+        #expect(model.searchFoods("oat").map(\.id) == expected)
+
+        try model.logFood(logged, amount: logged.defaultAmount, meal: .breakfast, on: start, now: start)
+        expected = [exact.id, logged.id, common.id, "barcode:0000000000001"]
+        #expect(model.searchFoods("oat").map(\.id) == expected)
+    }
+
+    @Test func retryAfterAFoodLoadFailureLoadsFoodsAgain() async throws {
+        let model = try makeModel()
+        model.foodLoadFailed = true
+        model.bundledSearch = FoodSearch(foods: [])
+        model.brandedSearch = BrandedSearch(rows: [])
+        await model.retryLoadFoods()
+        #expect(!model.foodLoadFailed)
+        #expect(model.foodsAreReady)
+        #expect(model.searchFoods("egg").first?.isCommon == true)
     }
 
     @Test func loggingOnAPastDayUsesAMealTime() throws {

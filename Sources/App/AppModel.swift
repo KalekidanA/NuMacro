@@ -85,11 +85,14 @@ final class AppModel {
     var bundledSearch: FoodSearch?
     /// nil until the branded foods are loaded.
     var brandedSearch: BrandedSearch?
+    /// True when the bundled food list couldn't be read, so Add food can say so and offer Try again.
+    var foodLoadFailed = false
     @ObservationIgnored var ownFoodSearch = FoodSearch(foods: [])
     @ObservationIgnored var foodLoading: Task<FoodLoad, Never>?
     @ObservationIgnored var firstLoadedDay = 0
     /// The day each deleted entry was on, for undo.
     @ObservationIgnored var deletedEntryDays: [UUID: Int] = [:]
+    @ObservationIgnored var loggedFoodIDsCache: LoggedFoodIDsCache?
 
     // Meal plan. Screens use the calls in `AppModel+MealPlan`, never these values.
     /// nil until the recipes are loaded, and when they can't be read.
@@ -600,6 +603,11 @@ struct TipCache {
 struct RecentsCache {
     let key: CacheKey
     let value: [RecentFood]
+}
+
+struct LoggedFoodIDsCache {
+    let revision: Int
+    let ids: Set<String>
 }
 
 struct FavoritesCache {

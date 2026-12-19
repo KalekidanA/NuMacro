@@ -23,6 +23,8 @@ final class AddFoodViewModel {
     private(set) var recents: [RecentFood] = []
     /// The food just logged with one tap, for the short "Logged" feedback.
     var loggedFoodID: String?
+    /// The entry just logged with one tap, so the logged line can offer Undo.
+    private(set) var loggedEntry: FoodEntry?
     var errorMessage: String?
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let searchDelay: Duration
@@ -52,6 +54,16 @@ final class AddFoodViewModel {
     /// Waits for the current search to finish. For tests.
     func awaitSearch() async {
         await searchTask?.value
+    }
+
+    /// Runs the current query again, for example after foods finish loading.
+    func retrySearch() {
+        scheduleSearch()
+    }
+
+    /// Clears the brief logged line after its Undo window ends.
+    func clearLoggedUndo() {
+        loggedEntry = nil
     }
 
     /// Re-reads favorites and recents once per food revision.
@@ -89,17 +101,36 @@ final class AddFoodViewModel {
         FoodLogTime.date(on: day, meal: meal, calendar: model.calendar, now: now())
     }
 
-    /// Logs a known amount with one tap from a recent or favorite row.
+    /// Logs a known amount with one tap from a recent or favorite row. The same row logs once until it resets.
     @discardableResult
     func quickLog(_ food: Food, amount: FoodAmount) -> Bool {
+        guard loggedFoodID != food.id else { return false }
         errorMessage = nil
         do {
-            try model.logFood(food, amount: amount, meal: meal, on: logDate)
+            let entry = try model.logFood(food, amount: amount, meal: meal, on: logDate)
             loggedFoodID = food.id
+            loggedEntry = entry
             reloadListsIfNeeded()
             return true
         } catch {
             errorMessage = String(localized: "We couldn't save this food. Please try again.")
+            return false
+        }
+    }
+
+    /// Removes the entry from the last one-tap log. Returns true when it was removed.
+    @discardableResult
+    func undoLastLog() -> Bool {
+        guard let entry = loggedEntry else { return false }
+        errorMessage = nil
+        do {
+            try model.deleteEntry(entry)
+            loggedEntry = nil
+            loggedFoodID = nil
+            reloadListsIfNeeded()
+            return true
+        } catch {
+            errorMessage = String(localized: "We couldn't undo that log. Please try again.")
             return false
         }
     }
@@ -123,6 +154,12 @@ enum FoodLogTime {
     static func dayToShow(selected: Date, lastToday: Date, today: Date) -> Date {
         selected == lastToday ? today : selected
     }
+
+    /// The start of the next day after `date`, so Eat can move along when midnight passes.
+    static func nextMidnight(after date: Date, calendar: Calendar) -> Date? {
+        let start = calendar.startOfDay(for: date)
+        return calendar.date(byAdding: .day, value: 1, to: start)
+    }
 }
 
 /// The chosen portion and quantity for one food, with live calories and checks.
@@ -133,10 +170,22 @@ struct PortionDraft: Equatable {
     var portionIndex: Int
     var quantityText: String
 
+    /// Plain weight or volume labels that come after a natural unit like "cup" or "egg".
+    private static let weightLabels: Set<String> = ["g", "ml", "oz", "fl oz", "100 g", "100 ml"]
+
+    /// A natural unit first (1 egg, 1 cup), falling back to the food's default portion when it only has grams.
+    static func naturalAmount(for food: Food) -> FoodAmount {
+        if let natural = food.portions.first(where: { !weightLabels.contains($0.label.lowercased()) }) {
+            return FoodAmount(quantity: 1, portion: natural)
+        }
+        return food.defaultAmount
+    }
+
+    /// Uses the given amount, then the food's natural unit, before plain grams.
     init(food: Food, amount: FoodAmount? = nil) {
         self.food = food
         let choices = food.amountChoices
-        let start = amount ?? food.defaultAmount
+        let start = amount ?? Self.naturalAmount(for: food)
         if let index = choices.firstIndex(where: {
             $0.label == start.portion.label && abs($0.grams - start.portion.grams) < 0.001
         }) {

@@ -65,6 +65,7 @@ struct DescribeMealViewModelTests {
 
         let total = viewModel.totalCalories
         #expect(viewModel.log())
+        #expect(viewModel.lastLoggedEntries.count == 2)
         let entries = viewModel.model.foodEntries(on: start)
         #expect(entries.count == 2)
         #expect(entries.allSatisfy { $0.meal == .breakfast })

@@ -22,8 +22,7 @@ struct FoodSearchTests {
     @Test(arguments: [
         ("egg", "Egg"), ("eggs", "Egg"), ("chicken breast", "Chicken breast"), ("rice", "Rice"), ("oats", "Oat"),
         ("salmon", "Salmon"), ("tofu", "Tofu"), ("milk", "Milk"), ("banana", "Banana"), ("coke", "Cola"),
-        ("broc", "Broccoli"), ("cookies", "Oatmeal cookie"), ("cooki", "Oatmeal cookie"),
-        ("strawberry", "Strawberries"), ("potatoes", "Potato"), ("pb&j", "Peanut butter and jelly"),
+        ("broc", "Broccoli"), ("strawberry", "Strawberries"), ("potatoes", "Potato"), ("pb&j", "Peanut butter and jelly"),
         ("big mac", "Big Mac"), ("McDonald's cheeseburger", "Cheeseburger"), ("red bull", "Red Bull"),
         ("greek yogurt", "Greek yogurt"), ("raw egg", "Egg, raw")
     ])
@@ -72,7 +71,25 @@ struct FoodSearchTests {
             food("2", "Egg, fried"),
             food("1", "Breakfast", words: ["egg"], isCommon: true)
         ])
-        #expect(search.results(for: "egg").map(\.id) == ["1", "2", "3", "4", "6", "5"])
+        // Exact name starts first (2, 3), then the common food, then plain matches, then loose ones.
+        #expect(search.results(for: "egg").map(\.id) == ["2", "3", "1", "4", "6", "5"])
+        // A food logged before moves above other common foods, but after exact name starts.
+        #expect(search.results(for: "egg", preferredIDs: ["1"]).map(\.id) == ["2", "3", "1", "4", "6", "5"])
+        #expect(search.results(for: "egg", preferredIDs: ["4"]).map(\.id) == ["2", "3", "4", "1", "6", "5"])
+        // Exact start beats even a preferred food.
+        #expect(search.results(for: "egg", preferredIDs: ["6"]).map(\.id) == ["2", "3", "6", "1", "4", "5"])
+        #expect(!FoodSearch.nameStartsWithQuery(name: "Eggplant", query: "egg"))
+        #expect(FoodSearch.nameStartsWithQuery(name: "Chicken breast, roasted", query: "chicken breast"))
+        #expect(!FoodSearch.nameStartsWithQuery(name: "Chicken, grilled", query: "chicken breast"))
+        // Word order still doesn't matter for the exact start.
+        #expect(FoodSearch.nameStartsWithQuery(name: "Rice, white, cooked", query: "white rice"))
+    }
+
+    @Test func exactNameStartComesBeforeEverydayFoods() throws {
+        // "Cookie" starts with the word; the everyday "Oatmeal cookie" comes after it.
+        let first = try #require(try search("cookies").first)
+        #expect(first.name == "Cookie")
+        #expect(try search("oatmeal cookie").contains { $0.name == "Oatmeal cookie" && $0.isCommon })
     }
 
     @Test func accentsAndBrandsAreFound() {

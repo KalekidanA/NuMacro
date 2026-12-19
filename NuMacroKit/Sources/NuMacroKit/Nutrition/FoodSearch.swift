@@ -1,7 +1,8 @@
 // NuMacroKit/Sources/NuMacroKit/Nutrition/FoodSearch.swift — finds foods by name, everyday foods first.
 import Foundation
 
-/// Builds its index once, so keep it and search it on every keystroke. Rules are in plan 2.9 "Search".
+/// Builds its index once, so keep it and search it on every keystroke. Rules are in plan 2.9 "Search" and P68:
+/// an exact name start comes first, then foods the user logged before, then common whole foods, then the rest.
 public struct FoodSearch: Sendable {
     /// Also used by `DescribedMeal`.
     struct Word: Sendable {
@@ -13,6 +14,8 @@ public struct FoodSearch: Sendable {
     private struct Item: Sendable {
         let food: Food
         let firstNameWord: Word?
+        /// The name's own words, without brands or search words.
+        let nameOnlyWords: [Word]
         /// Words before the first comma: 1 for "Egg, boiled", 2 for "Egg Benedict".
         let mainNameWordCount: Int
         let nameWordCount: Int
@@ -25,6 +28,8 @@ public struct FoodSearch: Sendable {
         let item: Item
         let looseWords: Int
         let startsWithQuery: Bool
+        let exactNameStart: Bool
+        let isPreferred: Bool
     }
 
     private let items: [Item]
@@ -36,6 +41,7 @@ public struct FoodSearch: Sendable {
             return Item(
                 food: food,
                 firstNameWord: name.first,
+                nameOnlyWords: name,
                 mainNameWordCount: Self.words(in: String(food.name.prefix { $0 != "," })).count,
                 nameWordCount: name.count,
                 nameWords: food.isCommon ? name + brandAndOther : name,
@@ -47,18 +53,32 @@ public struct FoodSearch: Sendable {
     /// Everything it searches, in the order it was given.
     public var foods: [Food] { items.map(\.food) }
 
-    public func results(for query: String, limit: Int = 50) -> [Food] {
+    /// `preferredIDs` are foods the user logged before, so they come right after exact name starts.
+    public func results(for query: String, limit: Int = 50, preferredIDs: Set<String> = []) -> [Food] {
         let queryWords = Self.words(in: query)
         guard !queryWords.isEmpty, limit > 0 else { return [] }
         return items
-            .compactMap { Self.match($0, queryWords) }
+            .compactMap { Self.match($0, queryWords, isPreferred: preferredIDs.contains($0.food.id)) }
             .sorted(by: Self.isBetter)
             .prefix(limit)
             .map(\.item.food)
     }
 
+    /// True when a food's name starts with the query's words, in order (for example "Egg, boiled" for "egg").
+    /// Used to rank exact name starts first across own, bundled and branded foods.
+    public static func nameStartsWithQuery(name: String, query: String) -> Bool {
+        nameStartsWith(words(in: name), words(in: query))
+    }
+
+    /// Every query word appears in the first words of the name, in any order, so word order still doesn't matter.
+    static func nameStartsWith(_ nameWords: [Word], _ queryWords: [Word]) -> Bool {
+        guard !queryWords.isEmpty, nameWords.count >= queryWords.count else { return false }
+        return nameWords.prefix(queryWords.count).map(\.stem).sorted()
+            == queryWords.map(\.stem).sorted()
+    }
+
     /// Nil when a query word isn't found. A word is loose when only a search word or the start of a name word fits it.
-    private static func match(_ item: Item, _ queryWords: [Word]) -> Match? {
+    private static func match(_ item: Item, _ queryWords: [Word], isPreferred: Bool) -> Match? {
         var looseWords = 0
         for word in queryWords {
             if item.nameWords.contains(where: { $0.stem == word.stem }) { continue }
@@ -70,10 +90,25 @@ public struct FoodSearch: Sendable {
         let startsWithQuery = item.firstNameWord.map { first in
             queryWords.contains { first.stem == $0.stem || first.text.hasPrefix($0.text) }
         } ?? false
-        return Match(item: item, looseWords: looseWords, startsWithQuery: startsWithQuery)
+        return Match(
+            item: item,
+            looseWords: looseWords,
+            startsWithQuery: startsWithQuery,
+            exactNameStart: nameStartsWith(item.nameOnlyWords, queryWords),
+            isPreferred: isPreferred
+        )
+    }
+
+    private static func tier(_ match: Match) -> Int {
+        if match.exactNameStart { return 0 }
+        if match.isPreferred { return 1 }
+        if match.item.food.isCommon { return 2 }
+        return 3
     }
 
     private static func isBetter(_ left: Match, _ right: Match) -> Bool {
+        let leftTier = tier(left), rightTier = tier(right)
+        if leftTier != rightTier { return leftTier < rightTier }
         if left.looseWords != right.looseWords { return left.looseWords < right.looseWords }
         if left.item.food.isCommon != right.item.food.isCommon { return left.item.food.isCommon }
         if left.startsWithQuery != right.startsWithQuery { return left.startsWithQuery }

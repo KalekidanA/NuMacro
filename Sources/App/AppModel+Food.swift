@@ -18,6 +18,7 @@ struct RecentFood: Equatable, Sendable, Identifiable {
 struct FoodLoad: Sendable {
     let bundled: FoodSearch
     let branded: BrandedSearch
+    let bundledFailed: Bool
 }
 
 /// A copy of the loaded food searches that can be searched off the main actor.
@@ -25,21 +26,80 @@ struct FoodSearchBundle: Sendable {
     let own: FoodSearch
     let bundled: FoodSearch?
     let branded: BrandedSearch?
+    /// Foods the user logged before, so they rank right after exact name starts.
+    let preferredIDs: Set<String>
 
-    /// Up to 50 foods in the 2.11 order: the user's own first, then bundled up to 30, then branded up to 15.
+    init(
+        own: FoodSearch, bundled: FoodSearch?, branded: BrandedSearch?, preferredIDs: Set<String> = []
+    ) {
+        self.own = own
+        self.bundled = bundled
+        self.branded = branded
+        self.preferredIDs = preferredIDs
+    }
+
+    /// Up to 50 foods in the P68 order: exact name starts first, then foods logged before, then common
+    /// whole foods, then the rest; own foods come before bundled, which come before branded.
     func search(_ query: String, limit: Int = 50) -> [Food] {
-        let own = own.results(for: query, limit: limit)
-        var remaining = limit - own.count
+        let ownResults = own.results(for: query, limit: limit, preferredIDs: preferredIDs)
+        var remaining = limit - ownResults.count
         let bundledLimit = min(remaining, 30)
-        let bundledResults = bundledLimit > 0 ? (bundled?.results(for: query, limit: bundledLimit) ?? []) : []
+        let bundledResults = bundledLimit > 0
+            ? (bundled?.results(for: query, limit: bundledLimit, preferredIDs: preferredIDs) ?? [])
+            : []
         remaining -= bundledResults.count
         let brandedLimit = min(remaining, 15)
         var brandedResults: [Food] = []
         if brandedLimit > 0, let branded {
-            let known = Set(own.map(\.id)).union(bundledResults.map(\.id))
-            brandedResults = branded.results(for: query, limit: brandedLimit).filter { !known.contains($0.id) }
+            let known = Set(ownResults.map(\.id)).union(bundledResults.map(\.id))
+            brandedResults = branded.results(for: query, limit: brandedLimit, preferredIDs: preferredIDs)
+                .filter { !known.contains($0.id) }
         }
-        return own + bundledResults + brandedResults
+        return Self.merge(
+            own: ownResults, bundled: bundledResults, branded: brandedResults,
+            query: query, preferredIDs: preferredIDs, limit: limit
+        )
+    }
+
+    /// Sorts the three lists together by tier, keeping each list's own order inside a tier.
+    private static func merge(
+        own: [Food], bundled: [Food], branded: [Food], query: String,
+        preferredIDs: Set<String>, limit: Int
+    ) -> [Food] {
+        struct Hit {
+            let food: Food
+            let tier: Int
+            let source: Int
+            let order: Int
+        }
+        var hits: [Hit] = []
+        func add(_ foods: [Food], source: Int) {
+            for (order, food) in foods.enumerated() {
+                let exact = FoodSearch.nameStartsWithQuery(name: food.name, query: query)
+                let tier: Int
+                if exact {
+                    tier = 0
+                } else if preferredIDs.contains(food.id) || source == 0 {
+                    tier = 1
+                } else if food.isCommon {
+                    tier = 2
+                } else {
+                    tier = 3
+                }
+                hits.append(Hit(food: food, tier: tier, source: source, order: order))
+            }
+        }
+        add(own, source: 0)
+        add(bundled, source: 1)
+        add(branded, source: 2)
+        return hits
+            .sorted { left, right in
+                if left.tier != right.tier { return left.tier < right.tier }
+                if left.source != right.source { return left.source < right.source }
+                return left.order < right.order
+            }
+            .prefix(limit)
+            .map(\.food)
     }
 }
 
@@ -57,12 +117,14 @@ extension AppModel {
         let needsBranded = brandedSearch == nil
         let task = foodLoading ?? Task.detached(priority: .userInitiated) {
             let bundled: FoodSearch
+            var bundledFailed = false
             do {
                 bundled = FoodSearch(foods: try FoodCatalog.load())
             } catch {
                 // Own foods and quick add still work without the bundled file.
                 foodLogger.fault("Could not load foods: \(error.localizedDescription)")
                 bundled = FoodSearch(foods: [])
+                bundledFailed = true
             }
             let branded: BrandedSearch
             if needsBranded {
@@ -76,18 +138,51 @@ extension AppModel {
             } else {
                 branded = BrandedSearch(rows: [])
             }
-            return FoodLoad(bundled: bundled, branded: branded)
+            return FoodLoad(bundled: bundled, branded: branded, bundledFailed: bundledFailed)
         }
         foodLoading = task
         let loaded = await task.value
-        if bundledSearch == nil { bundledSearch = loaded.bundled }
+        if bundledSearch == nil {
+            bundledSearch = loaded.bundled
+            foodLoadFailed = loaded.bundledFailed
+        }
         if brandedSearch == nil { brandedSearch = loaded.branded }
         foodLoading = nil
     }
 
+    /// Tries the bundled file again after a load failed.
+    func retryLoadFoods() async {
+        guard foodLoadFailed else { return }
+        foodLoadFailed = false
+        bundledSearch = nil
+        brandedSearch = nil
+        await loadFoods()
+    }
+
+    /// Foods the user logged before (last 60 days), cached until the food log changes.
+    func loggedFoodIDs() -> Set<String> {
+        if let cached = loggedFoodIDsCache, cached.revision == foodRevision { return cached.ids }
+        var ids: Set<String> = []
+        for entries in foodLog.values {
+            for entry in entries {
+                if let id = entry.food?.id { ids.insert(id) }
+            }
+        }
+        loggedFoodIDsCache = LoggedFoodIDsCache(revision: foodRevision, ids: ids)
+        return ids
+    }
+
+    /// The most recent portion logged for a food, when it was logged in the last 60 days.
+    func lastLoggedAmount(for food: Food, now: Date = .now) -> FoodAmount? {
+        recentFoods(on: now).first { $0.food.id == food.id }?.amount
+    }
+
     /// A snapshot of the loaded searches that can be used off the main actor.
     var foodSearchBundle: FoodSearchBundle {
-        FoodSearchBundle(own: ownFoodSearch, bundled: bundledSearch, branded: brandedSearch)
+        FoodSearchBundle(
+            own: ownFoodSearch, bundled: bundledSearch, branded: brandedSearch,
+            preferredIDs: loggedFoodIDs()
+        )
     }
 
     /// Up to 50 foods in the 2.11 order: the user's own first, then bundled up to 30, then branded up to 15.
@@ -218,28 +313,45 @@ extension AppModel {
 
     // MARK: Logging
 
-    /// `date` is when it was eaten: now, or a time on the past day being filled in.
-    func logFood(_ food: Food, amount: FoodAmount, meal: Meal, on date: Date = .now, now: Date = .now) throws {
+    /// `date` is when it was eaten: now, or a time on the past day being filled in. Returns the saved entry.
+    @discardableResult
+    func logFood(_ food: Food, amount: FoodAmount, meal: Meal, on date: Date = .now, now: Date = .now) throws -> FoodEntry? {
         // A branded or shared food isn't saved at lookup, so logging it once saves it like a scanned food.
         if food.id.hasPrefix("barcode:"), dayTarget(on: date, now: now) != nil,
            !savedFoods.contains(where: { $0.food.id == food.id }) {
             try saveFood(food)
         }
-        try addEntry(
+        return try addEntry(
             name: food.name, food: food, amount: amount, nutrients: food.nutrients(for: amount),
             meal: meal, on: date, now: now
         )
     }
 
-    /// Logs calories without a food.
-    func quickAdd(name: String, nutrients: Nutrients, meal: Meal, on date: Date = .now, now: Date = .now) throws {
+    /// Logs calories without a food. Returns the saved entry.
+    @discardableResult
+    func quickAdd(name: String, nutrients: Nutrients, meal: Meal, on date: Date = .now, now: Date = .now) throws -> FoodEntry? {
         try addEntry(name: name, food: nil, amount: nil, nutrients: nutrients, meal: meal, on: date, now: now)
     }
 
+    /// Saves an unknown scanned barcode as the user's own food from quick-add numbers (one 100 g serving),
+    /// so scanning it again opens its portion sheet instead of asking again.
+    @discardableResult
+    func saveQuickAddFood(barcode: String, name: String, nutrients: Nutrients, now: Date = .now) throws -> Food {
+        let code = Barcode.normalized(barcode) ?? barcode
+        let food = Food(
+            id: "barcode:\(code)", name: name, per100g: nutrients,
+            portions: [FoodPortion(label: "serving", grams: 100)],
+            source: .yours
+        )
+        try saveFood(food, now: now)
+        return food
+    }
+
+    @discardableResult
     private func addEntry(
         name: String, food: Food?, amount: FoodAmount?, nutrients: Nutrients, meal: Meal, on date: Date, now: Date
-    ) throws {
-        guard let target = dayTarget(on: date, now: now) else { return }
+    ) throws -> FoodEntry? {
+        guard let target = dayTarget(on: date, now: now) else { return nil }
         // Two entries never share a time, so their order and the last amount are always clear.
         var loggedAt = date
         let taken = Set(foodEntries(on: date).map(\.loggedAt))
@@ -249,6 +361,7 @@ extension AppModel {
             nutrients: nutrients, target: target
         )
         try insert(entry, dayKey: dayKey(date))
+        return entry
     }
 
     /// Changes the amount or meal. A quick add has no amount, so use `updateQuickAdd` for its numbers.

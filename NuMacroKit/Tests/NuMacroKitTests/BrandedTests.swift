@@ -144,6 +144,26 @@ struct BrandedTests {
         #expect(search.results(for: "cheerios cereal").map(\.id).map { $0.dropFirst("barcode:".count) } == ["002", "005"])
     }
 
+    @Test func exactNameStartAndLoggedFoodsComeFirst() {
+        let search = BrandedSearch(rows: [
+            fakeRow("001", "Oat bar", brand: "Other"),
+            fakeRow("002", "Barley oat bar"),
+            fakeRow("003", "Oat bar"),
+            fakeRow("004", "Oat cereal bar")
+        ])
+        // "Oat bar" starts with the query; then the longer name matches, then the brand-only match.
+        #expect(search.results(for: "oat bar").map(\.id) == [
+            "barcode:001", "barcode:003", "barcode:002", "barcode:004"
+        ])
+        // A food logged before comes next, after exact name starts.
+        #expect(search.results(for: "oat bar", preferredIDs: ["barcode:002"]).map(\.id) == [
+            "barcode:001", "barcode:003", "barcode:002", "barcode:004"
+        ])
+        #expect(search.results(for: "oat bar", preferredIDs: ["barcode:004"]).map(\.id) == [
+            "barcode:001", "barcode:003", "barcode:004", "barcode:002"
+        ])
+    }
+
     @Test func prefixMatchIsOnlyOnTheLastWord() {
         let search = BrandedSearch(rows: [
             fakeRow("001", "Chocolate Bar"),

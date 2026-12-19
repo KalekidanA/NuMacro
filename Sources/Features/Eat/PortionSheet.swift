@@ -17,24 +17,30 @@ struct PortionSheet: View {
     let editing: FoodEntry?
     let sourceDetailOverride: String?
     let onSaved: (() -> Void)?
+    let onLogged: ((FoodEntry) -> Void)?
+    let onDeleted: ((FoodEntry) -> Void)?
     @State private var meal: Meal
     @State private var draft: PortionDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
     @State private var isSaving = false
+    @State private var isDeleting = false
     @State private var stepCount = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var quantityFocused: Bool
 
     init(
         food: Food, day: Date, meal: Meal, initialAmount: FoodAmount? = nil, editing: FoodEntry? = nil,
-        sourceDetailOverride: String? = nil, onSaved: (() -> Void)? = nil
+        sourceDetailOverride: String? = nil, onSaved: (() -> Void)? = nil,
+        onLogged: ((FoodEntry) -> Void)? = nil, onDeleted: ((FoodEntry) -> Void)? = nil
     ) {
         self.food = food
         self.day = day
         self.editing = editing
         self.sourceDetailOverride = sourceDetailOverride
         self.onSaved = onSaved
+        self.onLogged = onLogged
+        self.onDeleted = onDeleted
         _meal = State(initialValue: editing?.meal ?? meal)
         _draft = State(initialValue: PortionDraft(food: food, amount: editing?.amount ?? initialAmount))
     }
@@ -107,8 +113,24 @@ struct PortionSheet: View {
                     systemImage: "checkmark",
                     action: save
                 )
-                .disabled(isSaving)
-                .opacity(isSaving ? 0.6 : 1)
+                .disabled(isSaving || isDeleting)
+                .opacity(isSaving || isDeleting ? 0.6 : 1)
+                if editing != nil {
+                    Button(action: deleteEntry) {
+                        HStack(spacing: Theme.Spacing.s) {
+                            Image(systemName: "trash")
+                                .scaledFont(size: 15, weight: .semibold)
+                                .accessibilityHidden(true)
+                            Text("Delete entry")
+                                .scaledFont(size: 15, weight: .semibold)
+                        }
+                        .foregroundStyle(Theme.accentText)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isSaving || isDeleting)
+                }
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.s)
@@ -296,20 +318,24 @@ struct PortionSheet: View {
     }
 
     private func save() {
-        guard !isSaving else { return }
+        guard !isSaving, !isDeleting else { return }
         guard let problem = draft.problem else {
             guard let amount = draft.amount else { return }
             isSaving = true
             do {
                 if let editing {
                     try model.updateEntry(editing, amount: amount, meal: meal)
+                    saveSucceeded = true
+                    dismiss()
+                    onSaved?()
                 } else {
                     let date = FoodLogTime.date(on: day, meal: meal, calendar: model.calendar, now: .now)
-                    try model.logFood(food, amount: amount, meal: meal, on: date)
+                    let entry = try model.logFood(food, amount: amount, meal: meal, on: date)
+                    saveSucceeded = true
+                    if let entry { onLogged?(entry) }
+                    dismiss()
+                    onSaved?()
                 }
-                saveSucceeded = true
-                dismiss()
-                onSaved?()
             } catch {
                 isSaving = false
                 errorMessage = String(localized: "We couldn't save this food. Please try again.")
@@ -317,6 +343,20 @@ struct PortionSheet: View {
             return
         }
         errorMessage = problem
+    }
+
+    private func deleteEntry() {
+        guard let editing, !isDeleting, !isSaving else { return }
+        isDeleting = true
+        do {
+            try model.deleteEntry(editing)
+            saveSucceeded = true
+            onDeleted?(editing)
+            dismiss()
+        } catch {
+            isDeleting = false
+            errorMessage = String(localized: "We couldn't delete that entry. Please try again.")
+        }
     }
 }
 

@@ -336,7 +336,7 @@ private struct TodayScreen: View {
         QuietRow(
             title: "Log food",
             systemImage: "fork.knife",
-            hint: "Opens the Eat tab",
+            hint: "Opens Add food",
             action: onLogFood
         )
     }

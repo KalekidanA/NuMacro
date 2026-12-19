@@ -23,6 +23,8 @@ final class DescribeMealViewModel {
     private(set) var rows: [Row] = []
     private(set) var isReading = false
     private(set) var errorMessage: String?
+    /// The entries saved by the last successful log, so the screen can offer Undo.
+    private(set) var lastLoggedEntries: [FoodEntry] = []
     /// The text the rows came from.
     private var readText = ""
     private var nextRowID = 0
@@ -95,6 +97,7 @@ final class DescribeMealViewModel {
 
     /// Logs every row with a food. Returns false, with a message, when an amount needs fixing or saving fails.
     func log() -> Bool {
+        lastLoggedEntries = []
         guard isReadyToLog else { return false }
         errorMessage = nil
         if let row = rows.first(where: { $0.draft?.problem != nil }), let draft = row.draft, let problem = draft.problem {
@@ -105,7 +108,8 @@ final class DescribeMealViewModel {
         for row in rows {
             guard let draft = row.draft, let amount = draft.amount else { continue }
             do {
-                try model.logFood(draft.food, amount: amount, meal: meal, on: date, now: now())
+                let entry = try model.logFood(draft.food, amount: amount, meal: meal, on: date, now: now())
+                if let entry { lastLoggedEntries.append(entry) }
                 // Gone from the list, so trying again never logs it twice.
                 rows.removeAll { $0.id == row.id }
             } catch {

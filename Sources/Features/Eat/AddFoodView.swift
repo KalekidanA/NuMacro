@@ -13,9 +13,11 @@ struct AddFoodView: View {
     @Environment(AppModel.self) private var model
     let day: Date
     let meal: Meal
+    /// Called with the new entries when a portion, quick add or described sheet logs food.
+    var onLogged: (([FoodEntry]) -> Void)? = nil
 
     var body: some View {
-        AddFoodScreen(model: model, day: day, meal: meal)
+        AddFoodScreen(model: model, day: day, meal: meal, onLogged: onLogged)
     }
 }
 
@@ -23,10 +25,12 @@ private struct AddFoodScreen: View {
     @Environment(\.dismiss) private var dismiss
     let model: AppModel
     let day: Date
+    let onLogged: (([FoodEntry]) -> Void)?
     @State private var viewModel: AddFoodViewModel
     @State private var sheet: AddFoodSheet?
     @State private var afterCustomFood: Food?
     @State private var loggedTask: Task<Void, Never>?
+    @State private var loggedUndoTask: Task<Void, Never>?
     @State private var logCount = 0
     @State private var showingScanner = false
     @State private var pendingCode: String?
@@ -37,7 +41,7 @@ private struct AddFoodScreen: View {
     private enum AddFoodSheet: Identifiable {
         case portion(Food, FoodAmount?)
         case communityFood(Food)
-        case quickAdd
+        case quickAdd(barcode: String?)
         case describe
         case customFood(prefill: FoodDraft?, foodID: String?, notice: String?)
 
@@ -45,7 +49,7 @@ private struct AddFoodScreen: View {
             switch self {
             case .portion(let food, _): "portion-\(food.id)"
             case .communityFood(let food): "communityFood-\(food.id)"
-            case .quickAdd: "quickAdd"
+            case .quickAdd(let barcode): "quickAdd-\(barcode ?? "none")"
             case .describe: "describe"
             case .customFood(_, let foodID, _): "customFood-\(foodID ?? "new")"
             }
@@ -58,9 +62,10 @@ private struct AddFoodScreen: View {
         case offline(String)
     }
 
-    init(model: AppModel, day: Date, meal: Meal) {
+    init(model: AppModel, day: Date, meal: Meal, onLogged: (([FoodEntry]) -> Void)? = nil) {
         self.model = model
         self.day = day
+        self.onLogged = onLogged
         _viewModel = State(initialValue: AddFoodViewModel(model: model, day: day, meal: meal))
     }
 
@@ -72,6 +77,9 @@ private struct AddFoodScreen: View {
                 MealChipPicker(meal: $vm.meal)
                 searchField
                 quietActions
+                if let entry = viewModel.loggedEntry {
+                    loggedUndoRow(entry)
+                }
                 if let message = viewModel.errorMessage {
                     errorText(message)
                 }
@@ -93,14 +101,17 @@ private struct AddFoodScreen: View {
             viewModel.reloadListsIfNeeded()
         }
         .onAppear {
-            searchFocused = true
             viewModel.reloadListsIfNeeded()
         }
         .onChange(of: model.foodCacheRevision) { _, _ in
             viewModel.reloadListsIfNeeded()
         }
+        .onChange(of: viewModel.query) { _, _ in
+            clearLookup()
+        }
         .onDisappear {
             loggedTask?.cancel()
+            loggedUndoTask?.cancel()
             lookupTask?.cancel()
         }
         .sheet(item: $sheet, onDismiss: handleSheetDismiss) { item in
@@ -174,22 +185,47 @@ private struct AddFoodScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Theme.Spacing.s) {
                 quietButton("Scan barcode", systemImage: "barcode.viewfinder") {
+                    clearLookup()
                     showingScanner = true
                 }
                 if model.canDescribeMeals {
                     quietButton("Describe it", systemImage: "text.bubble") {
+                        clearLookup()
                         sheet = .describe
                     }
                 }
                 quietButton("Quick add", systemImage: "plus.circle") {
-                    sheet = .quickAdd
+                    clearLookup()
+                    sheet = .quickAdd(barcode: nil)
                 }
                 quietButton("Create a food", systemImage: "square.and.pencil") {
+                    clearLookup()
                     sheet = .customFood(prefill: nil, foodID: nil, notice: nil)
                 }
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    private func loggedUndoRow(_ entry: FoodEntry) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Text("Logged \(entry.name)")
+                .scaledFont(size: 14, weight: .medium)
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Theme.Spacing.s)
+            Button("Undo") {
+                undoLogged()
+            }
+            .scaledFont(size: 15, weight: .semibold)
+            .foregroundStyle(Theme.accentText)
+            .frame(minHeight: 44)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.vertical, Theme.Spacing.xs)
+        .cardSurface(elevated: false)
     }
 
     private func quietButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
@@ -233,11 +269,15 @@ private struct AddFoodScreen: View {
         case .notFound(let code):
             statusCard(
                 title: "Not in the database yet",
-                message: "You can add it yourself from the label."
+                message: "Add it from the label, or quick add it now."
             ) {
                 cardButton("Create a food") {
                     lookupState = nil
                     sheet = .customFood(prefill: nil, foodID: "barcode:\(code)", notice: nil)
+                }
+                cardButton("Quick add") {
+                    lookupState = nil
+                    sheet = .quickAdd(barcode: code)
                 }
             }
         case .offline(let code):
@@ -250,7 +290,7 @@ private struct AddFoodScreen: View {
                 }
                 cardButton("Quick add") {
                     lookupState = nil
-                    sheet = .quickAdd
+                    sheet = .quickAdd(barcode: nil)
                 }
             }
         }
@@ -296,7 +336,9 @@ private struct AddFoodScreen: View {
 
     @ViewBuilder private var content: some View {
         if !viewModel.trimmedQuery.isEmpty {
-            if !model.foodsAreReady {
+            if model.foodLoadFailed && viewModel.results.isEmpty {
+                loadFailedState
+            } else if !model.foodsAreReady {
                 loadingState
             } else if viewModel.results.isEmpty {
                 noMatchState
@@ -317,7 +359,7 @@ private struct AddFoodScreen: View {
                         food,
                         amount: food.defaultAmount,
                         showsPlus: true,
-                        onTap: { sheet = .portion(food, food.defaultAmount) },
+                        onTap: { choose(food) },
                         onPlus: { quickLog(food, amount: food.defaultAmount) }
                     )
                 }
@@ -331,14 +373,16 @@ private struct AddFoodScreen: View {
                         recent.food,
                         amount: recent.amount,
                         showsPlus: true,
-                        onTap: { sheet = .portion(recent.food, recent.amount) },
+                        onTap: { choose(recent.food, amount: recent.amount) },
                         onPlus: { quickLog(recent.food, amount: recent.amount) }
                     )
                 }
             }
         }
         if viewModel.favorites.isEmpty && viewModel.recents.isEmpty {
-            if model.foodsAreReady {
+            if model.foodLoadFailed {
+                loadFailedState
+            } else if model.foodsAreReady {
                 Text("Search for a food to log it. Favorites and recents show up here.")
                     .scaledFont(size: 15, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
@@ -357,7 +401,7 @@ private struct AddFoodScreen: View {
                     food,
                     amount: food.defaultAmount,
                     showsPlus: false,
-                    onTap: { sheet = .portion(food, nil) },
+                    onTap: { choose(food) },
                     onPlus: {}
                 )
             }
@@ -377,7 +421,7 @@ private struct AddFoodScreen: View {
     }
 
     private var noMatchState: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text("No match for “\(viewModel.trimmedQuery)”")
                 .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
@@ -386,6 +430,41 @@ private struct AddFoodScreen: View {
                 .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Button {
+                clearLookup()
+                sheet = .customFood(prefill: nil, foodID: nil, notice: nil)
+            } label: {
+                Text("Create a food")
+                    .scaledFont(size: 15, weight: .semibold)
+                    .foregroundStyle(Theme.accentText)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.top, Theme.Spacing.xs)
+    }
+
+    private var loadFailedState: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text("Foods didn't load")
+                .scaledFont(size: 16, weight: .semibold)
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("The food list isn't available right now. Try again.")
+                .scaledFont(size: 14, weight: .regular)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                retryFoods()
+            } label: {
+                Text("Try again")
+                    .scaledFont(size: 15, weight: .semibold)
+                    .foregroundStyle(Theme.accentText)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .padding(.top, Theme.Spacing.xs)
     }
@@ -493,7 +572,21 @@ private struct AddFoodScreen: View {
 
     // MARK: Actions
 
+    private func clearLookup() {
+        lookupTask?.cancel()
+        lookupTask = nil
+        lookupState = nil
+        pendingCode = nil
+    }
+
+    /// Opens the portion sheet for a food, starting at its last portion or natural unit.
+    private func choose(_ food: Food, amount: FoodAmount? = nil) {
+        clearLookup()
+        sheet = .portion(food, amount)
+    }
+
     private func quickLog(_ food: Food, amount: FoodAmount) {
+        clearLookup()
         guard viewModel.loggedFoodID != food.id else { return }
         guard viewModel.quickLog(food, amount: amount) else { return }
         logCount += 1
@@ -504,6 +597,35 @@ private struct AddFoodScreen: View {
             guard !Task.isCancelled, viewModel.loggedFoodID == id else { return }
             viewModel.loggedFoodID = nil
         }
+        guard let entryID = viewModel.loggedEntry?.id else { return }
+        loggedUndoTask?.cancel()
+        loggedUndoTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, viewModel.loggedEntry?.id == entryID else { return }
+            viewModel.clearLoggedUndo()
+        }
+    }
+
+    private func undoLogged() {
+        loggedUndoTask?.cancel()
+        if viewModel.undoLastLog() {
+            loggedTask?.cancel()
+        }
+    }
+
+    private func retryFoods() {
+        viewModel.errorMessage = nil
+        Task {
+            await model.retryLoadFoods()
+            viewModel.reloadListsIfNeeded()
+            viewModel.retrySearch()
+        }
+    }
+
+    private func handleLogged(_ entries: [FoodEntry]) {
+        guard !entries.isEmpty else { return }
+        onLogged?(entries)
+        dismiss()
     }
 
     private func handleSheetDismiss() {
@@ -560,16 +682,29 @@ private struct AddFoodScreen: View {
     @ViewBuilder private func sheetContent(_ item: AddFoodSheet) -> some View {
         switch item {
         case .portion(let food, let amount):
-            PortionSheet(food: food, day: day, meal: viewModel.meal, initialAmount: amount)
-                .environment(model)
+            PortionSheet(
+                food: food, day: day, meal: viewModel.meal,
+                initialAmount: amount ?? model.lastLoggedAmount(for: food),
+                onLogged: { handleLogged([$0]) }
+            )
+            .environment(model)
         case .communityFood(let food):
-            SharedFoodSheet(food: food, day: day, meal: viewModel.meal)
-                .environment(model)
-        case .quickAdd:
-            QuickAddSheet(day: day, meal: viewModel.meal)
-                .environment(model)
+            SharedFoodSheet(
+                food: food, day: day, meal: viewModel.meal,
+                onLogged: { handleLogged($0) }
+            )
+            .environment(model)
+        case .quickAdd(let barcode):
+            QuickAddSheet(
+                day: day, meal: viewModel.meal, barcode: barcode,
+                onLogged: { handleLogged([$0]) }
+            )
+            .environment(model)
         case .describe:
-            DescribeMealSheet(model: model, day: day, meal: viewModel.meal)
+            DescribeMealSheet(
+                model: model, day: day, meal: viewModel.meal,
+                onLogged: { handleLogged($0) }
+            )
         case .customFood(let prefill, let foodID, let notice):
             CustomFoodSheet(
                 day: day, meal: viewModel.meal, prefill: prefill, foodID: foodID, notice: notice

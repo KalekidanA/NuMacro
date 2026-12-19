@@ -11,6 +11,7 @@ import SwiftUI
 
 struct DescribeMealSheet: View {
     @Environment(\.dismiss) private var dismiss
+    let onLogged: (([FoodEntry]) -> Void)?
     @State private var viewModel: DescribeMealViewModel
     @State private var replacing: DescribeMealViewModel.Row?
     @State private var readTask: Task<Void, Never>?
@@ -19,7 +20,8 @@ struct DescribeMealSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var textFocused: Bool
 
-    init(model: AppModel, day: Date, meal: Meal) {
+    init(model: AppModel, day: Date, meal: Meal, onLogged: (([FoodEntry]) -> Void)? = nil) {
+        self.onLogged = onLogged
         _viewModel = State(initialValue: DescribeMealViewModel(model: model, day: day, meal: meal))
     }
 
@@ -145,6 +147,8 @@ struct DescribeMealSheet: View {
                 guard !isSaving, viewModel.log() else { return }
                 isSaving = true
                 logged = true
+                let entries = viewModel.lastLoggedEntries
+                if !entries.isEmpty { onLogged?(entries) }
                 dismiss()
             }
             .disabled(isSaving)

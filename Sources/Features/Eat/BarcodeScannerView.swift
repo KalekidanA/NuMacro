@@ -18,6 +18,7 @@ struct BarcodeScannerView: View {
     @State private var showsManualEntry = false
     @State private var manualCode = ""
     @State private var manualError: String?
+    @FocusState private var manualFocused: Bool
 
     private enum CameraState: Equatable {
         case checking, ready, unavailable
@@ -32,6 +33,16 @@ struct BarcodeScannerView: View {
             } else {
                 controls
             }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { manualFocused = false }
+                    .scaledFont(size: 15, weight: .semibold)
+            }
+        }
+        .onChange(of: showsManualEntry) { _, shown in
+            manualFocused = shown
         }
         .task {
             await prepareCamera()
@@ -107,6 +118,7 @@ struct BarcodeScannerView: View {
             Button {
                 manualError = nil
                 showsManualEntry = true
+                manualFocused = true
             } label: {
                 HStack(spacing: Theme.Spacing.s) {
                     Image(systemName: "keyboard")
@@ -132,79 +144,94 @@ struct BarcodeScannerView: View {
     private var manualOverlay: some View {
         ZStack {
             Theme.scannerScrim.ignoresSafeArea()
-            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                    Text("Type the number")
-                        .font(Fonts.display(size: 28, relativeTo: .title))
-                        .textCase(.uppercase)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("The digits under the barcode.")
-                        .scaledFont(size: 14, weight: .regular)
-                        .foregroundStyle(Theme.textSecondary)
+            GeometryReader { proxy in
+                ScrollView {
+                    manualCard
+                        .padding(.horizontal, Theme.Spacing.xl)
+                        .padding(.vertical, Theme.Spacing.xl)
+                        .frame(minHeight: proxy.size.height, alignment: .center)
                 }
-                TextField("For example 012000161155", text: $manualCode)
-                    .keyboardType(.numberPad)
-                    .scaledFont(size: 18, weight: .semibold)
-                    .foregroundStyle(Theme.textPrimary)
-                    .padding(.horizontal, Theme.Spacing.l)
-                    .frame(minHeight: 52)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                            .fill(Theme.background)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                            .stroke(Theme.surfaceBorder, lineWidth: 1)
-                    )
-                    .accessibilityLabel(Text("Barcode number"))
-                if let manualError {
-                    Text(verbatim: manualError)
-                        .scaledFont(size: 14, weight: .medium)
-                        .foregroundStyle(Theme.accentText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                HStack(spacing: Theme.Spacing.m) {
-                    Button("Cancel") {
-                        showsManualEntry = false
-                        manualCode = ""
-                        manualError = nil
-                    }
-                    .scaledFont(size: 15, weight: .semibold)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                            .fill(Theme.background)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                            .stroke(Theme.surfaceBorder, lineWidth: 1)
-                    )
-                    .buttonStyle(.plain)
-                    Button("Look up") {
-                        submitManual()
-                    }
-                    .scaledFont(size: 15, weight: .bold)
-                    .foregroundStyle(Theme.onAccent)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                            .fill(Theme.accent)
-                    )
-                    .buttonStyle(.plain)
-                }
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(Theme.Spacing.xl)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
-            .padding(.horizontal, Theme.Spacing.xl)
         }
+    }
+
+    private var manualCard: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text("Type the number")
+                    .font(Fonts.display(size: 28, relativeTo: .title))
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.textPrimary)
+                Text("The digits under the barcode.")
+                    .scaledFont(size: 14, weight: .regular)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            TextField("For example 012000161155", text: $manualCode)
+                .keyboardType(.numberPad)
+                .scaledFont(size: 18, weight: .semibold)
+                .foregroundStyle(Theme.textPrimary)
+                .focused($manualFocused)
+                .onAppear { manualFocused = true }
+                .padding(.horizontal, Theme.Spacing.l)
+                .frame(minHeight: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .fill(Theme.background)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                )
+                .accessibilityLabel(Text("Barcode number"))
+            if let manualError {
+                Text(verbatim: manualError)
+                    .scaledFont(size: 14, weight: .medium)
+                    .foregroundStyle(Theme.accentText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: Theme.Spacing.m) {
+                Button("Cancel") {
+                    manualFocused = false
+                    showsManualEntry = false
+                    manualCode = ""
+                    manualError = nil
+                }
+                .scaledFont(size: 15, weight: .semibold)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .fill(Theme.background)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                )
+                .buttonStyle(.plain)
+                Button("Look up") {
+                    submitManual()
+                }
+                .scaledFont(size: 15, weight: .bold)
+                .foregroundStyle(Theme.onAccent)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .fill(Theme.accent)
+                )
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(Theme.Spacing.xl)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
+                .fill(Theme.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.sheet, style: .continuous)
+                .stroke(Theme.surfaceBorder, lineWidth: 1)
+        )
     }
 
     // MARK: Actions
@@ -231,6 +258,7 @@ struct BarcodeScannerView: View {
             manualError = String(localized: "That number doesn't look right. Check the digits.")
             return
         }
+        manualFocused = false
         accept(code)
     }
 
