@@ -118,6 +118,42 @@ BACK = [
 BACK_LINES = [("M300 190 L300 560", "#a9a9a9", 2.0), ("M300 560 L300 660", "#a0a0a0", 2.4)]
 
 
+FEMALE = False
+_SX = [(0, .95), (200, .95), (250, .88), (300, .86), (400, .88), (470, .86), (540, 1.0), (620, 1.10),
+       (700, 1.06), (820, 1.0), (900, .95), (1200, .95)]
+
+
+def _sx(y):
+    for (y0, a), (y1, b) in zip(_SX, _SX[1:]):
+        if y <= y1:
+            return a + (b - a) * (y - y0) / (y1 - y0)
+    return _SX[-1][1]
+
+
+def wp(pts):
+    """Female reshaping: narrower shoulders and waist, wider hips and thighs, slimmer arms."""
+    if not FEMALE:
+        return pts
+    out = []
+    for x, y in pts:
+        dx = x - 300
+        s = _sx(y)
+        if y > 470:
+            t = min(1, max(0, (abs(dx) - 110) / 20))
+            s = s + (0.92 - s) * t
+        out.append((300 + dx * s, y))
+    return out
+
+
+def shrink(pts, f=0.94):
+    """Smaller muscle bulk: scale a muscle about its centre (shapes on the centre line stay put)."""
+    if not FEMALE or max(x for x, _ in pts) >= 296:
+        return pts
+    cx = sum(x for x, _ in pts) / len(pts)
+    cy = sum(y for _, y in pts) / len(pts)
+    return [(cx + (x - cx) * f, cy + (y - cy) * f) for x, y in pts]
+
+
 def hatch_defs(angles):
     out = []
     for a in sorted(angles):
@@ -131,7 +167,9 @@ def hid(a):
     return f"h{'m' if a < 0 else 'p'}{abs(a)}"
 
 
-def build(view):
+def build(view, female=False):
+    global FEMALE
+    FEMALE = female
     muscles = FRONT if view == "front" else BACK
     lines = FRONT_LINES if view == "front" else BACK_LINES
     hair = HAIR_FRONT if view == "front" else HAIR_BACK
@@ -141,14 +179,16 @@ def build(view):
     for e in muscles:
         grp, name, ang, pts = e[:4]
         smooth = e[4] if len(e) > 4 else True
+        pts = shrink(wp(pts))
         for suf, p, a in ((left_suffix, pts, ang), (right_suffix, mir(pts), None if ang is None else -ang)):
             items.append((f"{grp}--{name}-{suf}", grp, path(p, smooth), a))
             if a is not None:
                 angles.add(a)
-    sil = [path(s) for s in (NECK, TRUNK)]
+    sil = [path(wp(s)) for s in (NECK, TRUNK)]
     for s in SIDE:
-        sil += [path(s), path(mir(s))]
-    hsil = [path(HEAD), path(EAR), path(mir(EAR))]
+        sil += [path(wp(s)), path(mir(wp(s)))]
+    hsil = [path(wp(HEAD)), path(wp(EAR)), path(mir(wp(EAR)))]
+    hair = wp(hair)
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">']
     o.append('<defs><radialGradient id="mg" cx="0.5" cy="0.45" r="0.62"><stop offset="0" stop-color="#f0f0f0"/>'
              '<stop offset="1" stop-color="#bcbcbc"/></radialGradient>'
@@ -170,11 +210,13 @@ def build(view):
     # knuckle/finger lines
     for sx in (False, True):
         for (x1, y1, x2, y2) in ((108, 716, 104, 754), (116, 716, 114, 758), (124, 712, 124, 750)):
+            (x1, y1), (x2, y2) = wp([(x1, y1), (x2, y2)])
             if sx:
                 x1, x2 = W - x1, W - x2
             o.append(f'<path d="M{x1} {y1} L{x2} {y2}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/>')
         for tx in (222, 232, 242):  # toe divisions
-            x = W - tx if sx else tx
+            x = wp([(tx, 1140)])[0][0]
+            x = W - x if sx else x
             o.append(f'<path d="M{x} 1140 L{x} 1154" stroke="#fff" stroke-width="1.5" fill="none"/>')
     o.append("</g></g>")
     o.append(SC)
@@ -191,18 +233,23 @@ def build(view):
         for cx, cy, rx, ry in FRONT_DOTS:
             o.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="#9a9a9a" stroke="none"/>')
         for tx, ty in ((296, 258),):  # collar bones
-            o.append('<path d="M294 254 C270 252 236 256 204 266" stroke="#f4f4f4" stroke-width="2"/>'
-                     '<path d="M306 254 C330 252 364 256 396 266" stroke="#f4f4f4" stroke-width="2"/>')
+            ex = wp([(204, 266), (236, 256), (270, 252)])
+            o.append(f'<path d="M294 254 C{ex[2][0]:.0f} 252 {ex[1][0]:.0f} 256 {ex[0][0]:.0f} 266" stroke="#f4f4f4" stroke-width="2"/>'
+                     f'<path d="M306 254 C{W-ex[2][0]:.0f} 252 {W-ex[1][0]:.0f} 256 {W-ex[0][0]:.0f} 266" stroke="#f4f4f4" stroke-width="2"/>')
     o.append("</g></g>")
     o.append('<g id="head-hair">')
     hp = path(hair)
     o.append(f'<path class="none" d="{hp}" fill="url(#hg)"/><path d="{hp}" fill="url(#hair)"/>')
+    if female:  # hair in a bun on top of the head
+        bun = path(full([(300, 14), (282, 18), (274, 32), (282, 50), (300, 54)]))
+        o.append(f'<path class="none" d="{bun}" fill="url(#hg)"/><path d="{bun}" fill="url(#hair)"/>')
     o.append("</g></svg>")
     return "\n".join(o)
 
 
 if __name__ == "__main__":
-    for v in ("front", "back"):
-        with open(os.path.join(HERE, f"male-{v}.svg"), "w") as f:
-            f.write(build(v))
-        print("wrote", f"male-{v}.svg")
+    for sex in ("male", "female"):
+        for v in ("front", "back"):
+            with open(os.path.join(HERE, f"{sex}-{v}.svg"), "w") as f:
+                f.write(build(v, sex == "female"))
+            print("wrote", f"{sex}-{v}.svg")

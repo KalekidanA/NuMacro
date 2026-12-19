@@ -78,10 +78,17 @@ def tint(base, masks, colours):
     return out
 
 
-def sheet(index, sex):
+def sheet(allidx):
+    sexes = [s for s in ("male", "female") if s in allidx]
+    img = Image.new("RGB", (600 * 4, 1200 * len(sexes)), "white")
+    for row, sex in enumerate(sexes):
+        sheet_row(img, allidx[sex], sex, row * 1200)
+    img.save(os.path.join(ROOT, "review", "bodymaps.jpg"), quality=88)
+
+
+def sheet_row(img, index, sex, y0):
     colours = {"chest": "#FF5A1F", "shoulders": "#FFBB95", "triceps": "#FFBB95"}
     W = 600
-    img = Image.new("RGB", (W * 4, 1200), "white")
     for i, view in enumerate(("front", "back")):
         base = Image.open(os.path.join(OUT, index[view]["base"])).convert("RGBA")
         flat = Image.new("RGB", base.size, "white")
@@ -91,9 +98,8 @@ def sheet(index, sex):
         # keep the background white: only paint where the body is
         bg = Image.new("RGB", base.size, "white")
         bg.paste(t, mask=base.split()[3])
-        img.paste(flat, (i * W, 0))
-        img.paste(bg, ((i + 2) * W, 0))
-    img.save(os.path.join(ROOT, "review", "bodymaps.jpg"), quality=88)
+        img.paste(flat, (i * W, y0))
+        img.paste(bg, ((i + 2) * W, y0))
 
 
 def main():
@@ -108,8 +114,7 @@ def main():
         idx = build(s)
         if idx:
             allidx[s] = idx
-            if s == "male":
-                sheet(idx, s)
+    sheet(allidx)
     json.dump(allidx, open(idx_path, "w"), indent=1)
     print("maps:", {s: {v: len(d["masks"]) for v, d in i.items()} for s, i in allidx.items()})
 
