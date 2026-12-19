@@ -29,11 +29,12 @@ struct SwapExerciseSheet: View {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundStyle(Theme.accentText)
+                    .scaledFont(size: 15, weight: .semibold)
+                    .foregroundStyle(Theme.textSecondary)
                 }
             }
         }
-        .presentationDetents([.large])
+        .sheetStyle()
     }
 
     // MARK: Current exercise
@@ -53,16 +54,7 @@ struct SwapExerciseSheet: View {
             }
             .padding(Theme.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-                    .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                    .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface()
             .accessibilityElement(children: .combine)
         }
     }
@@ -125,16 +117,7 @@ struct SwapExerciseSheet: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface()
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Swaps to this exercise."))

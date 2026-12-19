@@ -55,8 +55,7 @@ struct PrepPlanView: View {
         .task {
             await model.loadMealPlanner()
         }
-        .presentationDetents([.large])
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
     }
 
     // MARK: Batch
@@ -85,8 +84,7 @@ struct PrepPlanView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(cardSurface)
-        .overlay(cardBorder)
+        .cardSurface()
     }
 
     private func ingredientRow(_ item: PlannedItem) -> some View {
@@ -120,28 +118,12 @@ struct PrepPlanView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .background(cardSurface)
-        .overlay(cardBorder)
+        .cardSurface()
         .accessibilityElement(children: .combine)
     }
 
     private var divider: some View {
-        Rectangle()
-            .fill(Theme.track)
-            .frame(height: 1)
-            .accessibilityHidden(true)
-    }
-
-    private var cardSurface: some View {
-        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .fill(Theme.surface)
-            .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-            .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-    }
-
-    private var cardBorder: some View {
-        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .stroke(Theme.surfaceBorder, lineWidth: 1)
+        HairlineDivider()
     }
 }
 

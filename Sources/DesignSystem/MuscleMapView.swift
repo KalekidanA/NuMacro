@@ -15,9 +15,9 @@ struct MuscleMapView: View {
     }
 
     /// Primary muscle highlight #FF5A1F (plan 2.15).
-    nonisolated static let primaryColor = Color(red: 1.0, green: 90.0 / 255.0, blue: 31.0 / 255.0)
+    nonisolated static let primaryColor = Theme.musclePrimary
     /// Secondary muscle highlight #FFBB95 (plan 2.15).
-    nonisolated static let secondaryColor = Color(red: 1.0, green: 187.0 / 255.0, blue: 149.0 / 255.0)
+    nonisolated static let secondaryColor = Theme.muscleSecondary
 
     /// Muscle groups that have a mask on each view, in `MuscleGroup.allCases` order.
     nonisolated static let groupsBySide: [Side: [MuscleGroup]] = [

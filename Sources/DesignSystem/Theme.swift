@@ -34,6 +34,25 @@ enum Theme {
         traits.userInterfaceStyle == .dark ? .clear : UIColor.black.withAlphaComponent(0.06)
     })
 
+    // Fixed colors for the body maps and their highlight masks (plan 2.15).
+    /// Primary muscle highlight #FF5A1F.
+    static let musclePrimary = Color(uiColor: UIColor(hex: 0xFF5A1F))
+    /// Secondary muscle highlight #FFBB95.
+    static let muscleSecondary = Color(uiColor: UIColor(hex: 0xFFBB95))
+    /// Weekly muscle map levels: light, building, on target, above.
+    static let muscleLight = Color(uiColor: UIColor(hex: 0xFFD9C7))
+    static let muscleBuilding = Color(uiColor: UIColor(hex: 0xFFA67E))
+    static let muscleOnTarget = Color(uiColor: UIColor(hex: 0xFF5A1F))
+    static let muscleAbove = Color(uiColor: UIColor(hex: 0xC2410C))
+
+    // Fixed colors used on the barcode scanner camera screen in both themes.
+    static let scannerBackground = Color.black
+    static let scannerScrim = Color.black.opacity(0.55)
+    static let scannerChrome = Color.black.opacity(0.45)
+    static let scannerChromeStrong = Color.black.opacity(0.6)
+    static let scannerTextMuted = Color.white.opacity(0.7)
+    static let scannerTextSecondary = Color.white.opacity(0.85)
+
     /// Dark scrim over every hero photo: 50% top, clear at 30%, 85% to the bottom.
     static let heroOverlay = LinearGradient(
         stops: [

@@ -1176,7 +1176,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
   - **D, reliability:** what happens with Apple Health denied, no network, no data yet, a unit switch mid-plan, the app closed mid-workout or mid-onboarding, a time-zone change, very large or very small inputs (weight 35 kg or 250 kg, 0 calories), double taps on save buttons.
 - Done when: `state/audit.md` has groups A to D and a summary at the top with the 10 biggest wins.
 
-#### [ ] P64 [DeepSeek] Look: fix group A
+#### [x] P64 [DeepSeek] Look: fix group A
 - Files: only the files named in A rows, plus `Sources/DesignSystem/*` if a token is missing (add it with light and dark values from `context/06-visual-style.md`).
 - Done when: every A row is marked Fixed in `state/audit.md` (or has a one-line reason).
 

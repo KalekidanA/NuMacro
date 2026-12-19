@@ -120,24 +120,13 @@ struct PlanView: View {
             toolRow(title: PlanText.groceryListTitle, systemImage: "cart", hint: "Opens the grocery list.") {
                 sheet = .grocery
             }
-            Rectangle()
-                .fill(Theme.track)
-                .frame(height: 1)
+            HairlineDivider()
                 .padding(.leading, 52)
             toolRow(title: PlanText.cookAheadTitle, systemImage: "calendar", hint: "Opens the cook-ahead plan.") {
                 sheet = .prep
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface()
     }
 
     private func toolRow(
@@ -169,41 +158,13 @@ struct PlanView: View {
     }
 
     private var daySwitcher: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Button {
-                moveDay(-1)
-            } label: {
-                circle("chevron.left")
-            }
-            .buttonStyle(.plain)
-            .disabled(!canGoBackward)
-            .opacity(canGoBackward ? 1 : 0.35)
-            .accessibilityLabel(Text("Previous day"))
-            Spacer(minLength: 0)
-            Text(verbatim: dayLabel)
-                .scaledFont(size: 15, weight: .semibold)
-                .foregroundStyle(Theme.textPrimary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            Button {
-                moveDay(1)
-            } label: {
-                circle("chevron.right")
-            }
-            .buttonStyle(.plain)
-            .disabled(!canGoForward)
-            .opacity(canGoForward ? 1 : 0.35)
-            .accessibilityLabel(Text("Next day"))
-        }
-    }
-
-    private func circle(_ systemImage: String) -> some View {
-        Image(systemName: systemImage)
-            .scaledFont(size: 15, weight: .bold)
-            .foregroundStyle(Theme.textPrimary)
-            .frame(width: 44, height: 44)
-            .background(Circle().fill(Theme.surface))
-            .overlay(Circle().stroke(Theme.surfaceBorder, lineWidth: 1))
+        DaySwitcher(
+            label: dayLabel,
+            canGoBackward: canGoBackward,
+            canGoForward: canGoForward,
+            onBackward: { moveDay(-1) },
+            onForward: { moveDay(1) }
+        )
     }
 
     private var loadingCard: some View {
@@ -218,16 +179,7 @@ struct PlanView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface()
         .accessibilityElement(children: .combine)
     }
 

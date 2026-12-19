@@ -65,8 +65,7 @@ struct GroceryView: View {
             await model.loadMealPlanner()
         }
         .sensoryFeedback(.impact(weight: .light), trigger: tickCount)
-        .presentationDetents([.large])
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
     }
 
     // MARK: Header
@@ -122,8 +121,7 @@ struct GroceryView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-        .background(cardSurface)
-        .overlay(cardBorder)
+        .cardSurface()
         .accessibilityElement(children: .combine)
     }
 
@@ -143,8 +141,7 @@ struct GroceryView: View {
             .padding(.horizontal, Theme.Spacing.l)
             .padding(.vertical, Theme.Spacing.xs)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardSurface)
-            .overlay(cardBorder)
+            .cardSurface()
         }
     }
 
@@ -185,22 +182,7 @@ struct GroceryView: View {
     }
 
     private var divider: some View {
-        Rectangle()
-            .fill(Theme.track)
-            .frame(height: 1)
-            .accessibilityHidden(true)
-    }
-
-    private var cardSurface: some View {
-        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .fill(Theme.surface)
-            .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-            .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-    }
-
-    private var cardBorder: some View {
-        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .stroke(Theme.surfaceBorder, lineWidth: 1)
+        HairlineDivider()
     }
 
     // MARK: Actions

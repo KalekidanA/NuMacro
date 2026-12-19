@@ -226,40 +226,12 @@ private struct EatScreen: View {
     // MARK: Day switcher
 
     private var daySwitcher: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Button {
-                moveDay(-1)
-            } label: {
-                Image(systemName: "chevron.left")
-                    .scaledFont(size: 15, weight: .bold)
-                    .foregroundStyle(Theme.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Theme.surface))
-                    .overlay(Circle().stroke(Theme.surfaceBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Previous day"))
-            Spacer(minLength: 0)
-            Text(verbatim: dayLabel)
-                .scaledFont(size: 15, weight: .semibold)
-                .foregroundStyle(Theme.textPrimary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            Button {
-                moveDay(1)
-            } label: {
-                Image(systemName: "chevron.right")
-                    .scaledFont(size: 15, weight: .bold)
-                    .foregroundStyle(Theme.textPrimary)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Theme.surface))
-                    .overlay(Circle().stroke(Theme.surfaceBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .disabled(!canGoForward)
-            .opacity(canGoForward ? 1 : 0.35)
-            .accessibilityLabel(Text("Next day"))
-        }
+        DaySwitcher(
+            label: dayLabel,
+            canGoForward: canGoForward,
+            onBackward: { moveDay(-1) },
+            onForward: { moveDay(1) }
+        )
     }
 
     /// Without this, an app left open overnight would log breakfast to yesterday.
@@ -295,16 +267,7 @@ private struct EatScreen: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface()
     }
 
     /// Independent mode keeps the targets behind a quiet tap.
@@ -328,14 +291,7 @@ private struct EatScreen: View {
             }
             .padding(.horizontal, Theme.Spacing.l)
             .frame(minHeight: 52)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface(elevated: false)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -351,7 +307,8 @@ private struct EatScreen: View {
             Text("Deleted \(undo.entry.name)")
                 .scaledFont(size: 14, weight: .medium)
                 .foregroundStyle(Theme.textPrimary)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Theme.Spacing.s)
             Button("Undo") {
                 restore(undo)
@@ -363,14 +320,7 @@ private struct EatScreen: View {
         }
         .padding(.horizontal, Theme.Spacing.l)
         .padding(.vertical, Theme.Spacing.xs)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
     }
 
     private func delete(_ entry: FoodEntry) {

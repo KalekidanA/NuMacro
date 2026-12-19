@@ -117,7 +117,7 @@ struct QuickAddSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                 header
-                mealPicker
+                MealChipPicker(meal: $draft.meal)
                 calorieField
                 macroFields
                 nameField
@@ -140,9 +140,7 @@ struct QuickAddSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background.ignoresSafeArea())
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
         .onChange(of: draft) { _, _ in
             errorMessage = nil
         }
@@ -174,33 +172,6 @@ struct QuickAddSheet: View {
         }
     }
 
-    private var mealPicker: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            SectionLabel("Meal")
-            HStack(spacing: Theme.Spacing.xs) {
-                ForEach(Meal.allCases, id: \.self) { meal in
-                    let selected = draft.meal == meal
-                    Button {
-                        draft.meal = meal
-                    } label: {
-                        Text(LocalizedStringKey(meal.title))
-                            .scaledFont(size: 14, weight: .semibold)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .foregroundStyle(selected ? Theme.onAccent : Theme.textPrimary)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Capsule().fill(selected ? Theme.accent : Theme.surface))
-                            .overlay(
-                                Capsule().stroke(selected ? Color.clear : Theme.surfaceBorder, lineWidth: 1)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-        }
-    }
-
     private var calorieField: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             SectionLabel("Calories")
@@ -217,14 +188,7 @@ struct QuickAddSheet: View {
             }
             .padding(.horizontal, Theme.Spacing.l)
             .frame(minHeight: 64)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface(elevated: false)
             Text("Enter the calories from the label or your best guess.")
                 .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
@@ -243,22 +207,12 @@ struct QuickAddSheet: View {
                 macroRow("Fat", text: $draft.fat, field: .fat)
             }
             .padding(.horizontal, Theme.Spacing.l)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface(elevated: false)
         }
     }
 
     private var rowDivider: some View {
-        Rectangle()
-            .fill(Theme.track)
-            .frame(height: 1)
-            .accessibilityHidden(true)
+        HairlineDivider()
     }
 
     private func macroRow(_ title: LocalizedStringKey, text: Binding<String>, field: Field) -> some View {
@@ -292,14 +246,7 @@ struct QuickAddSheet: View {
                 .submitLabel(.done)
                 .padding(.horizontal, Theme.Spacing.l)
                 .frame(minHeight: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .fill(Theme.surface)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .stroke(Theme.surfaceBorder, lineWidth: 1)
-                )
+                .cardSurface(elevated: false)
                 .accessibilityLabel(Text("Name"))
         }
     }

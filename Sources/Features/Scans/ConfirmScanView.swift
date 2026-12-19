@@ -136,7 +136,7 @@ struct ConfirmScanView: View {
                 .datePickerStyle(.compact)
                 .accessibilityLabel(Text(verbatim: ScanText.dateTitle))
             }
-            Divider().background(Theme.surfaceBorder)
+            HairlineDivider()
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Text(verbatim: ScanText.reportTypeTitle)
                     .scaledFont(size: 15, weight: .semibold)
@@ -152,7 +152,7 @@ struct ConfirmScanView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .scanConfirmCard()
+        .cardSurface()
     }
 
     // MARK: Fields
@@ -161,16 +161,15 @@ struct ConfirmScanView: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(ScanText.fieldOrder.enumerated()), id: \.element) { index, field in
                 if index > 0 {
-                    Divider()
-                        .background(Theme.surfaceBorder)
-                        .padding(.vertical, Theme.Spacing.m)
+                    HairlineDivider()
                 }
                 fieldRow(field, checked: checked)
             }
         }
-        .padding(Theme.Spacing.l)
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.vertical, Theme.Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .scanConfirmCard()
+        .cardSurface()
     }
 
     private func fieldRow(_ field: ScanField, checked: ScanDraft) -> some View {
@@ -236,6 +235,7 @@ struct ConfirmScanView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(.vertical, Theme.Spacing.m)
     }
 
     private var weightToggle: some View {
@@ -253,7 +253,7 @@ struct ConfirmScanView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .scanConfirmCard()
+        .cardSurface()
     }
 
     // MARK: Values and validation
@@ -358,21 +358,6 @@ struct ConfirmScanView: View {
             }
             saving = false
         }
-    }
-}
-
-private extension View {
-    func scanConfirmCard() -> some View {
-        background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
     }
 }
 

@@ -191,14 +191,7 @@ private struct TodayScreen: View {
         }
         .padding(.horizontal, Theme.Spacing.l)
         .frame(minHeight: 48)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
         .accessibilityElement(children: .combine)
     }
 
@@ -221,16 +214,7 @@ private struct TodayScreen: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(radius: Theme.Radius.cardLarge)
     }
 
     @ViewBuilder private var eventChoiceButtons: some View {
@@ -269,16 +253,7 @@ private struct TodayScreen: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(radius: Theme.Radius.cardLarge)
     }
 
     @ViewBuilder private var eventEndQuietButtons: some View {
@@ -303,79 +278,24 @@ private struct TodayScreen: View {
 
     /// A quiet card for the week's check-in. It never takes the primary slot.
     private func checkInCard(_ checkIn: WeeklyCheckIn) -> some View {
-        Button {
+        QuietRow(
+            title: "Your week is ready",
+            subtitle: LocalizedStringKey(WeeklyCheckInText.title(weekNumber: checkIn.weekNumber)),
+            systemImage: "calendar.badge.checkmark",
+            hint: "Opens your weekly check-in"
+        ) {
             activeCheckIn = checkIn
             showingCheckIn = true
-        } label: {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "calendar.badge.checkmark")
-                    .scaledFont(size: 18, weight: .semibold)
-                    .foregroundStyle(Theme.accentText)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Your week is ready")
-                        .scaledFont(size: 16, weight: .semibold)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(WeeklyCheckInText.title(weekNumber: checkIn.weekNumber))
-                        .scaledFont(size: 13, weight: .regular)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, Theme.Spacing.l)
-            .frame(minHeight: 52)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text("Opens your weekly check-in"))
     }
 
     private var logFoodRow: some View {
-        Button(action: onLogFood) {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "fork.knife")
-                    .scaledFont(size: 18, weight: .semibold)
-                    .foregroundStyle(Theme.accentText)
-                    .accessibilityHidden(true)
-                Text("Log food")
-                    .scaledFont(size: 16, weight: .semibold)
-                    .foregroundStyle(Theme.textPrimary)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, Theme.Spacing.l)
-            .frame(minHeight: 52)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text("Opens the Eat tab"))
+        QuietRow(
+            title: "Log food",
+            systemImage: "fork.knife",
+            hint: "Opens the Eat tab",
+            action: onLogFood
+        )
     }
 
     private func completionRow(_ title: LocalizedStringKey) -> some View {
@@ -391,14 +311,7 @@ private struct TodayScreen: View {
         }
         .padding(.horizontal, Theme.Spacing.l)
         .padding(.vertical, Theme.Spacing.m)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
         .accessibilityElement(children: .combine)
     }
 
@@ -427,14 +340,7 @@ private struct TodayScreen: View {
         }
         .padding(.horizontal, Theme.Spacing.l)
         .padding(.vertical, Theme.Spacing.xs)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
         .accessibilityElement(children: .contain)
     }
 
@@ -483,16 +389,7 @@ private struct TodayScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.l)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface()
         .accessibilityElement(children: .combine)
     }
 
@@ -507,14 +404,7 @@ private struct TodayScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.l)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
         .accessibilityElement(children: .combine)
     }
 
@@ -545,14 +435,7 @@ private struct TodayScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Theme.Spacing.l)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface(elevated: false)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -562,91 +445,29 @@ private struct TodayScreen: View {
     }
 
     private var learnRow: some View {
-        Button {
+        QuietRow(
+            title: LocalizedStringKey(LearnText.rowTitle),
+            subtitle: LocalizedStringKey(LearnText.rowSubtitle),
+            systemImage: "book",
+            hint: "Opens the lessons"
+        ) {
             learnLessonID = nil
             showingLearn = true
-        } label: {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "book")
-                    .scaledFont(size: 18, weight: .semibold)
-                    .foregroundStyle(Theme.accentText)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: LearnText.rowTitle)
-                        .scaledFont(size: 16, weight: .semibold)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(verbatim: LearnText.rowSubtitle)
-                        .scaledFont(size: 13, weight: .regular)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, Theme.Spacing.l)
-            .frame(minHeight: 52)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text("Opens the lessons"))
     }
 
     // MARK: Muscles this week
 
     /// A quiet row that opens the weekly muscle map, recomputed when the sheet opens.
     private var muscleRow: some View {
-        Button {
+        QuietRow(
+            title: "This week's muscles",
+            subtitle: "See what you've trained this week",
+            systemImage: "figure.strengthtraining.traditional",
+            hint: "Opens this week's muscles"
+        ) {
             showingMuscles = true
-        } label: {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "figure.strengthtraining.traditional")
-                    .scaledFont(size: 18, weight: .semibold)
-                    .foregroundStyle(Theme.accentText)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("This week's muscles")
-                        .scaledFont(size: 16, weight: .semibold)
-                        .foregroundStyle(Theme.textPrimary)
-                    Text("See what you've trained this week")
-                        .scaledFont(size: 13, weight: .regular)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .scaledFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Theme.textSecondary)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, Theme.Spacing.l)
-            .frame(minHeight: 52)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text("Opens this week's muscles"))
     }
 
     private var muscleSheet: some View {
@@ -664,7 +485,7 @@ private struct TodayScreen: View {
                 }
             }
         }
-        .presentationDetents([.large])
+        .sheetStyle()
     }
 
     // MARK: Apple Health
@@ -696,14 +517,7 @@ private struct TodayScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Theme.Spacing.l)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface(elevated: false)
         case .unavailable:
             Text("Apple Health isn't available on this device.")
                 .scaledFont(size: 13, weight: .regular)

@@ -25,7 +25,7 @@ struct BarcodeScannerView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Theme.scannerBackground.ignoresSafeArea()
             cameraLayer
             if showsManualEntry {
                 manualOverlay
@@ -45,10 +45,10 @@ struct BarcodeScannerView: View {
         case .checking:
             VStack(spacing: Theme.Spacing.m) {
                 ProgressView()
-                    .tint(.white)
+                    .tint(Theme.heroText)
                 Text("Opening the camera...")
                     .scaledFont(size: 15, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Theme.scannerTextSecondary)
             }
             .accessibilityElement(children: .combine)
         case .ready:
@@ -60,11 +60,11 @@ struct BarcodeScannerView: View {
             VStack(spacing: Theme.Spacing.s) {
                 Image(systemName: "camera")
                     .scaledFont(size: 28, weight: .semibold)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Theme.scannerTextMuted)
                     .accessibilityHidden(true)
                 Text("The camera isn't available. Type the number instead.")
                     .scaledFont(size: 15, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Theme.scannerTextSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -80,9 +80,9 @@ struct BarcodeScannerView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .scaledFont(size: 16, weight: .bold)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.heroText)
                         .frame(width: 44, height: 44)
-                        .background(Circle().fill(Color.black.opacity(0.45)))
+                        .background(Circle().fill(Theme.scannerChrome))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Close scanner"))
@@ -90,12 +90,12 @@ struct BarcodeScannerView: View {
                 if camera == .ready {
                     Text("Point the camera at a barcode")
                         .scaledFont(size: 15, weight: .semibold)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.heroText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .padding(.horizontal, Theme.Spacing.l)
                         .frame(minHeight: 40)
-                        .background(Capsule().fill(Color.black.opacity(0.45)))
+                        .background(Capsule().fill(Theme.scannerChrome))
                 }
                 Spacer(minLength: Theme.Spacing.s)
                 Color.clear
@@ -114,10 +114,10 @@ struct BarcodeScannerView: View {
                     Text("Type the number")
                 }
                 .scaledFont(size: 16, weight: .semibold)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.heroText)
                 .padding(.horizontal, Theme.Spacing.xl)
                 .frame(minHeight: 52)
-                .background(Capsule().fill(Color.black.opacity(0.6)))
+                .background(Capsule().fill(Theme.scannerChromeStrong))
                 .overlay(Capsule().stroke(Theme.glassBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
@@ -131,7 +131,7 @@ struct BarcodeScannerView: View {
 
     private var manualOverlay: some View {
         ZStack {
-            Color.black.opacity(0.55).ignoresSafeArea()
+            Theme.scannerScrim.ignoresSafeArea()
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                     Text("Type the number")

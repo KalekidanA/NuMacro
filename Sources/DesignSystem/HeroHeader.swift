@@ -33,42 +33,44 @@ struct HeroHeader: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            background
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-            Theme.heroOverlay
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                if let badge {
-                    Text(badge)
-                        .scaledFont(size: 12, weight: .bold)
-                        .tracking(1.0)
-                        .textCase(.uppercase)
-                        .foregroundStyle(Theme.heroText)
-                        .padding(.horizontal, Theme.Spacing.m)
-                        .padding(.vertical, Theme.Spacing.xs + 2)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .background(Theme.glassFill, in: Capsule())
-                        .overlay(Capsule().stroke(Theme.glassBorder, lineWidth: 1))
-                }
-                Text(title)
-                    .font(Fonts.display(size: 42, relativeTo: .largeTitle))
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            if let badge {
+                Text(badge)
+                    .scaledFont(size: 12, weight: .bold)
+                    .tracking(1.0)
                     .textCase(.uppercase)
                     .foregroundStyle(Theme.heroText)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.6)
-                if let subtitle {
-                    Text(subtitle)
-                        .scaledFont(size: 15, weight: .medium)
-                        .foregroundStyle(Theme.heroText.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .padding(.vertical, Theme.Spacing.xs + 2)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .background(Theme.glassFill, in: Capsule())
+                    .overlay(Capsule().stroke(Theme.glassBorder, lineWidth: 1))
             }
-            .padding(.horizontal, Theme.Spacing.xl)
-            .padding(.bottom, Theme.Spacing.xl + overlap)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(title)
+                .font(Fonts.display(size: 42, relativeTo: .largeTitle))
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.heroText)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            if let subtitle {
+                Text(subtitle)
+                    .scaledFont(size: 15, weight: .medium)
+                    .foregroundStyle(Theme.heroText.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .frame(height: height)
+        .padding(.horizontal, Theme.Spacing.xl)
+        .padding(.bottom, Theme.Spacing.xl + overlap)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Grow past the design height when large text needs the room.
+        .frame(minHeight: height, alignment: .bottom)
+        .background {
+            ZStack {
+                background
+                Theme.heroOverlay
+            }
+        }
+        .clipped()
         .accessibilityElement(children: .combine)
     }
 

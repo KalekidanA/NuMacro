@@ -27,8 +27,7 @@ struct AboutView: View {
                     .buttonStyle(.plain)
                     .accessibilityHint(Text("Opens the full terms as a sheet."))
 
-                    Divider()
-                        .background(Theme.surfaceBorder)
+                    HairlineDivider()
 
                     NavigationLink {
                         HowItWorksView()
@@ -39,16 +38,7 @@ struct AboutView: View {
                     .accessibilityHint(Text("Opens the formulas and sources."))
                 }
                 .padding(.horizontal, Theme.Spacing.l)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .fill(Theme.surface)
-                        .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                        .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .stroke(Theme.surfaceBorder, lineWidth: 1)
-                )
+                .cardSurface()
 
                 VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                     Text("Food and branded food data: USDA FoodData Central.")

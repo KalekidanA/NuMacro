@@ -18,14 +18,10 @@ struct WeeklyMuscleCard: View {
     }
 
     /// Level colours from plan 2.15. None means no overlay on the grey body map.
-    // #FFD9C7
-    nonisolated static let lightColor = Color(red: 1.0, green: 217.0 / 255.0, blue: 199.0 / 255.0)
-    // #FFA67E
-    nonisolated static let buildingColor = Color(red: 1.0, green: 166.0 / 255.0, blue: 126.0 / 255.0)
-    // #FF5A1F
-    nonisolated static let onTargetColor = Color(red: 1.0, green: 90.0 / 255.0, blue: 31.0 / 255.0)
-    // #C2410C
-    nonisolated static let aboveColor = Color(red: 194.0 / 255.0, green: 65.0 / 255.0, blue: 12.0 / 255.0)
+    nonisolated static let lightColor = Theme.muscleLight
+    nonisolated static let buildingColor = Theme.muscleBuilding
+    nonisolated static let onTargetColor = Theme.muscleOnTarget
+    nonisolated static let aboveColor = Theme.muscleAbove
 
     static let emptyLine = String(localized: "Your first workout this week will show up here.")
 
@@ -87,16 +83,7 @@ struct WeeklyMuscleCard: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(radius: Theme.Radius.cardLarge)
     }
 
     private var legendView: some View {

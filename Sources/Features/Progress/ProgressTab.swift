@@ -19,17 +19,22 @@ struct ProgressTab: View {
     @State private var showingAddScan = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: -Theme.Radius.sheet) {
-                hero
-                sheetContent
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: -Theme.Radius.sheet) {
+                    hero
+                        .overlay(alignment: .topTrailing) {
+                            settingsButton
+                                .padding(.trailing, Theme.Spacing.xl)
+                                .padding(.top, proxy.safeAreaInsets.top + Theme.Spacing.s)
+                        }
+                    sheetContent
+                }
             }
+            .ignoresSafeArea(edges: .top)
         }
         .ignoresSafeArea(edges: .top)
         .background(Theme.background.ignoresSafeArea())
-        .overlay(alignment: .topTrailing) {
-            settingsButton
-        }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
                 .environment(model)
@@ -77,8 +82,6 @@ struct ProgressTab: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Settings"))
-        .padding(.trailing, Theme.Spacing.xl)
-        .padding(.top, Theme.Spacing.xs)
     }
 
     // MARK: Content
@@ -430,16 +433,7 @@ private extension View {
     func chartCard() -> some View {
         padding(Theme.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                    .fill(Theme.surface)
-                    .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                    .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface(radius: Theme.Radius.cardLarge)
     }
 }
 

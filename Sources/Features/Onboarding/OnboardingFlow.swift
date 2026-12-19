@@ -215,14 +215,7 @@ struct WhyWeAsk: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Spacing.l)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
     }
 }
 
@@ -255,7 +248,7 @@ struct OnboardingChoice: View {
                 .layoutPriority(1)
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .scaledFont(size: 22, weight: .semibold)
-                    .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary.opacity(0.5))
+                    .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary)
                     .accessibilityHidden(true)
             }
             .padding(Theme.Spacing.l)

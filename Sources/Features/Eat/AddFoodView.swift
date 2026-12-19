@@ -87,9 +87,7 @@ private struct AddFoodScreen: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background.ignoresSafeArea())
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
         .task {
             await model.loadFoods()
         }
@@ -163,14 +161,7 @@ private struct AddFoodScreen: View {
         }
         .padding(.horizontal, Theme.Spacing.l)
         .frame(minHeight: 52)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
     }
 
     private var quietActions: some View {
@@ -279,14 +270,7 @@ private struct AddFoodScreen: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface(elevated: false)
     }
 
     private func cardButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -415,11 +399,8 @@ private struct AddFoodScreen: View {
     }
 
     private var divider: some View {
-        Rectangle()
-            .fill(Theme.track)
-            .frame(height: 1)
+        HairlineDivider()
             .padding(.leading, Theme.Spacing.l)
-            .accessibilityHidden(true)
     }
 
     private func foodRow(
@@ -437,10 +418,12 @@ private struct AddFoodScreen: View {
                             .scaledFont(size: 15, weight: .semibold)
                             .foregroundStyle(Theme.textPrimary)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(verbatim: FoodText.brandAndSource(brand: food.brand, source: food.displaySource))
                             .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(verbatim: FoodText.amountText(amount))
                             .scaledFont(size: 13, weight: .regular)
                             .foregroundStyle(Theme.textSecondary)
@@ -497,16 +480,7 @@ private struct AddFoodScreen: View {
         VStack(spacing: 0) {
             content()
         }
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface()
     }
 
     // MARK: Actions

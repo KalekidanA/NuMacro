@@ -63,7 +63,7 @@ struct HowToCard: View {
             .navigationTitle(Text("How to do it"))
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.large])
+        .sheetStyle()
     }
 
     private func content(_ exercise: Exercise) -> some View {
@@ -114,7 +114,7 @@ struct HowToCard: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(Theme.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(CardSurface())
+            .cardSurface()
     }
 
     private func musclesWorked(_ exercise: Exercise) -> some View {
@@ -131,7 +131,7 @@ struct HowToCard: View {
             }
             .padding(Theme.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(CardSurface())
+            .cardSurface()
         }
     }
 
@@ -149,22 +149,6 @@ struct HowToCard: View {
                 .foregroundStyle(Theme.textSecondary)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct CardSurface: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-                    .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                    .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
     }
 }
 

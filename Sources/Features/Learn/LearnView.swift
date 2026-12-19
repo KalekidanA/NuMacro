@@ -68,8 +68,7 @@ struct LearnView: View {
                 }
             }
         }
-        .presentationDetents([.large])
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
     }
 
     // MARK: Progress
@@ -85,7 +84,7 @@ struct LearnView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .learnCard()
+        .cardSurface()
         .accessibilityElement(children: .combine)
     }
 
@@ -124,7 +123,7 @@ struct LearnView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .learnCard()
+        .cardSurface()
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens this lesson"))
@@ -154,7 +153,7 @@ struct LearnView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .learnCard()
+        .cardSurface()
         .accessibilityElement(children: .contain)
     }
 
@@ -181,22 +180,6 @@ struct LearnView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-private extension View {
-    func learnCard() -> some View {
-        self
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-                    .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                    .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
     }
 }
 

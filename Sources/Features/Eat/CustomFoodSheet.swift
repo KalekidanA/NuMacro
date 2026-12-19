@@ -99,9 +99,7 @@ struct CustomFoodSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.background.ignoresSafeArea())
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
         .onChange(of: draft) { _, _ in
             errorMessage = nil
         }
@@ -150,7 +148,7 @@ struct CustomFoodSheet: View {
                 .onSubmit { focusedField = .serving }
                 .padding(.horizontal, Theme.Spacing.l)
                 .frame(minHeight: 52)
-                .background(cardBackground)
+                .cardSurface(elevated: false)
                 .accessibilityLabel(Text("Name"))
         }
     }
@@ -171,7 +169,7 @@ struct CustomFoodSheet: View {
             }
             .padding(.horizontal, Theme.Spacing.l)
             .frame(minHeight: 52)
-            .background(cardBackground)
+            .cardSurface(elevated: false)
             Text("The weight of one serving. We save it per 100 g so any amount works.")
                 .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
@@ -195,7 +193,7 @@ struct CustomFoodSheet: View {
             }
             .padding(.horizontal, Theme.Spacing.l)
             .frame(minHeight: 60)
-            .background(cardBackground)
+            .cardSurface(elevated: false)
         }
     }
 
@@ -210,7 +208,7 @@ struct CustomFoodSheet: View {
                 macroRow("Fat", text: $draft.fat, field: .fat)
             }
             .padding(.horizontal, Theme.Spacing.l)
-            .background(cardBackground)
+            .cardSurface(elevated: false)
         }
     }
 
@@ -232,7 +230,7 @@ struct CustomFoodSheet: View {
             }
             .padding(Theme.Spacing.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(cardBackground)
+            .cardSurface(elevated: false)
         }
     }
 
@@ -244,20 +242,8 @@ struct CustomFoodSheet: View {
         )
     }
 
-    private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .fill(Theme.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
-    }
-
     private var divider: some View {
-        Rectangle()
-            .fill(Theme.track)
-            .frame(height: 1)
-            .accessibilityHidden(true)
+        HairlineDivider()
     }
 
     private func macroRow(_ title: LocalizedStringKey, text: Binding<String>, field: Field) -> some View {

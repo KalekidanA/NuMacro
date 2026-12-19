@@ -51,9 +51,7 @@ struct DescribeMealSheet: View {
                 .background(Theme.background)
         }
         .background(Theme.background.ignoresSafeArea())
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
         .onAppear { textFocused = true }
         .onDisappear { readTask?.cancel() }
         .sheet(item: $replacing) { row in
@@ -93,7 +91,7 @@ struct DescribeMealSheet: View {
                 .focused($textFocused)
                 .padding(Theme.Spacing.l)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .modifier(DescribeCard())
+                .cardSurface(elevated: false)
                 .accessibilityLabel(Text("What did you eat?"))
             Text("Type it, or tap the microphone on the keyboard. NuMacro reads it on your phone.")
                 .scaledFont(size: 13, weight: .regular)
@@ -130,7 +128,7 @@ struct DescribeMealSheet: View {
                     onReplace: { replacing = row },
                     onRemove: { viewModel.remove(row.id) }
                 )
-                .modifier(DescribeCard())
+                .cardSurface(elevated: false)
             }
         }
     }
@@ -152,21 +150,6 @@ struct DescribeMealSheet: View {
             .disabled(!viewModel.canRead)
             .opacity(viewModel.canRead ? 1 : 0.5)
         }
-    }
-}
-
-/// The card look shared by the text field and the food rows.
-private struct DescribeCard: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
     }
 }
 

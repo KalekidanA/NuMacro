@@ -76,9 +76,7 @@ struct SharedFoodSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Theme.background.ignoresSafeArea())
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetStyle()
         .onAppear {
             confirmed = model.hasVotedSharedFood(food, kind: .confirm)
             reported = model.hasVotedSharedFood(food, kind: .report)
@@ -155,16 +153,7 @@ struct SharedFoodSheet: View {
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .fill(Theme.surface)
-                .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
-        )
+        .cardSurface()
     }
 
     private func macroItem(_ title: LocalizedStringKey, value: Double) -> some View {
@@ -227,23 +216,13 @@ struct SharedFoodSheet: View {
             .padding(.horizontal, Theme.Spacing.l)
             .frame(minHeight: 48)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            .cardSurface(elevated: false)
         }
         .buttonStyle(.plain)
     }
 
     private var divider: some View {
-        Rectangle()
-            .fill(Theme.track)
-            .frame(height: 1)
-            .accessibilityHidden(true)
+        HairlineDivider()
     }
 
     // MARK: Actions

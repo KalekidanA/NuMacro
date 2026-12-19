@@ -33,7 +33,7 @@ struct ExerciseCard: View {
             .navigationTitle(Text("Exercise"))
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.large])
+        .sheetStyle()
     }
 
     private func content(_ exercise: Exercise) -> some View {
@@ -79,7 +79,7 @@ struct ExerciseCard: View {
                         .foregroundStyle(Theme.accentText)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .scaledFont(size: 12, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
                 }
             }
@@ -115,16 +115,7 @@ struct ExerciseCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(Theme.Spacing.l)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .fill(Theme.surface)
-                        .shadow(color: Theme.cardShadow, radius: 2, x: 0, y: 1)
-                        .shadow(color: Theme.cardShadow, radius: 20, x: 0, y: 8)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .stroke(Theme.surfaceBorder, lineWidth: 1)
-                )
+                .cardSurface()
         }
     }
 
