@@ -23,15 +23,24 @@ public struct PrepPlan: Sendable, Equatable {
         public var days: [Date]
         /// Total grams of each ingredient over the whole batch, in recipe order.
         public var items: [PlannedItem]
+        /// The recipe's steps, in cooking order.
+        public var steps: [String]
+        /// Total time to cook the batch, in minutes.
+        public var minutes: Int
 
         public var id: String { "\(recipeID)-\(Int(cookDay.timeIntervalSince1970))" }
 
-        public init(recipeID: String, name: String, cookDay: Date, days: [Date], items: [PlannedItem]) {
+        public init(
+            recipeID: String, name: String, cookDay: Date, days: [Date], items: [PlannedItem],
+            steps: [String] = [], minutes: Int = 0
+        ) {
             self.recipeID = recipeID
             self.name = name
             self.cookDay = cookDay
             self.days = days
             self.items = items
+            self.steps = steps
+            self.minutes = minutes
         }
     }
 
@@ -110,7 +119,8 @@ public struct PrepPlan: Sendable, Equatable {
         }
         return Batch(
             recipeID: recipe.id, name: recipe.name,
-            cookDay: days.first ?? occurrences[0].day, days: days, items: items
+            cookDay: days.first ?? occurrences[0].day, days: days, items: items,
+            steps: recipe.steps, minutes: recipe.minutes
         )
     }
 }

@@ -61,6 +61,8 @@ struct PrepPlanTests {
             PlannedItem(ingredient: "chicken", grams: 220),
             PlannedItem(ingredient: "rice", grams: 230)
         ])
+        #expect(batch.steps == ["Cook it."])
+        #expect(batch.minutes == 10)
     }
 
     @Test func aDayPastKeepsDaysStartsANewBatch() {

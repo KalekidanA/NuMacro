@@ -1,10 +1,10 @@
-// Sources/Features/Eat/MealSwapSheet.swift — sheet with up to five fitting meals to swap in for a planned one.
+// Sources/Features/Eat/MealSwapSheet.swift — sheet with three to five fitting meals to swap in for a planned one.
 //
 // 1. Objective: pick a different meal for this day that still fits the plan.
-// 2. Most important: each choice's name, calories and protein.
+// 2. Most important: each choice's name, calories, protein and how it differs from the meal it replaces.
 // 3. Primary action: tapping a choice swaps it in and closes the sheet.
 // 4. Removed: portion editing, ingredients and nutrition tables; those live on the recipe.
-// 5. Feedback: a haptic on swap; saving errors show in plain text and the sheet stays open.
+// 5. Feedback: a haptic on swap, rows dim while saving; saving errors show in plain text and the sheet stays open.
 import NuMacroKit
 import SwiftUI
 
@@ -78,6 +78,8 @@ struct MealSwapSheet: View {
 
     private func choiceRow(_ choice: PlannedMeal) -> some View {
         let name = model.recipe(choice.recipeID)?.name ?? choice.recipeID
+        let detail = PlanText.swapDetailText(planned: choice)
+        let difference = PlanText.swapDifferenceText(choice: choice, current: planned)
         return Button {
             swap(to: choice)
         } label: {
@@ -87,9 +89,13 @@ struct MealSwapSheet: View {
                     .foregroundStyle(Theme.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(verbatim: PlanText.swapDetailText(planned: choice))
+                Text(verbatim: detail)
                     .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)
+                    .multilineTextAlignment(.leading)
+                Text(verbatim: difference)
+                    .scaledFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Theme.accentText)
                     .multilineTextAlignment(.leading)
             }
             .padding(Theme.Spacing.l)
@@ -98,8 +104,10 @@ struct MealSwapSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(isSaving)
+        .opacity(isSaving ? 0.6 : 1)
         .accessibilityLabel(Text(verbatim: name))
-        .accessibilityValue(Text(verbatim: PlanText.swapDetailText(planned: choice)))
+        .accessibilityValue(Text(verbatim: "\(detail), \(difference)"))
         .accessibilityHint(Text("Swaps this meal and closes."))
     }
 

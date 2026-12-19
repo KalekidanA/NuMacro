@@ -115,4 +115,29 @@ struct GroceryListTests {
         #expect(GroceryList(days: days, planner: planner, bought: ["egg", "apple"]).isComplete)
         #expect(!GroceryList.empty.isComplete)
     }
+
+    @Test func tickedItemsMoveToTheBottomOfTheirSection() throws {
+        let planner = try planner()
+        let days = [[planned([("apple", 200), ("banana", 126), ("egg", 50), ("olive-oil", 14), ("soy-sauce", 16)])]]
+        let list = GroceryList(days: days, planner: planner, bought: ["apple", "olive-oil"])
+        let produce = try #require(list.sections.first { $0.aisle == .produce })
+        #expect(produce.items.map(\.name) == ["Bananas", "Apples"])
+        #expect(produce.boughtCount == 1)
+        #expect(produce.totalCount == 2)
+        let staples = try #require(list.sections.last)
+        #expect(staples.aisle == nil)
+        #expect(staples.items.map(\.ingredientID) == ["soy-sauce", "olive-oil"])
+        #expect(staples.boughtCount == 1)
+        #expect(staples.totalCount == 2)
+
+        // Ticking and unticking in place keeps the same order rules.
+        let ticked = list.settingBought(true, for: "banana")
+        let produceTicked = try #require(ticked.sections.first { $0.aisle == .produce })
+        #expect(produceTicked.items.map(\.name) == ["Apples", "Bananas"])
+        #expect(produceTicked.boughtCount == 2)
+        let unticked = ticked.settingBought(false, for: "apple")
+        let produceUnticked = try #require(unticked.sections.first { $0.aisle == .produce })
+        #expect(produceUnticked.items.map(\.name) == ["Apples", "Bananas"])
+        #expect(produceUnticked.boughtCount == 1)
+    }
 }

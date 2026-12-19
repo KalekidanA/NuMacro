@@ -277,6 +277,7 @@ struct SpeedLogicTests {
             startWeightKg: 80, startDate: wednesday
         )
         try model.completeOnboarding(user, termsVersion: "1.0", now: wednesday)
+        model.prepareMealPlan(on: wednesday, now: wednesday)
 
         let before = model.groceryList(from: wednesday, now: wednesday)
         #expect(!before.items.isEmpty)
@@ -288,7 +289,10 @@ struct SpeedLogicTests {
         #expect(ticked.boughtCount == 1)
         #expect(ticked.items.first { $0.ingredientID == item.ingredientID }?.isBought == true)
         #expect(ticked.items.count == before.items.count)
-        #expect(ticked.items.map(\.ingredientID) == before.items.map(\.ingredientID))
+        #expect(Set(ticked.items.map(\.ingredientID)) == Set(before.items.map(\.ingredientID)))
+        // Ticking updates the cached list in place and moves the item to the bottom of its section.
+        let section = try #require(ticked.sections.first { $0.items.contains { $0.ingredientID == item.ingredientID } })
+        #expect(section.items.last?.ingredientID == item.ingredientID)
 
         // Logging a meal changes the list even within the same week.
         let lunch = try #require(model.plannedMeals(on: wednesday, now: wednesday).first { $0.meal == .lunch })

@@ -42,11 +42,14 @@ struct MealPlanModelTests {
     private func makeModel() async throws -> AppModel {
         let model = try await launch()
         try model.completeOnboarding(profile, termsVersion: "1.0", now: wednesday)
+        model.prepareMealPlan(on: wednesday, now: wednesday)
         return model
     }
 
-    private func meals(_ model: AppModel, _ offset: Int) -> [PlannedMeal] {
-        model.plannedMeals(on: day(offset), now: wednesday)
+    /// Preparing is the write; reading the day is then side-effect free.
+    private func meals(_ model: AppModel, _ offset: Int, now: Date? = nil) -> [PlannedMeal] {
+        model.prepareMealPlan(on: day(offset), now: now ?? wednesday)
+        return model.plannedMeals(on: day(offset), now: now ?? wednesday)
     }
 
     private func week(_ model: AppModel) -> [[PlannedMeal]] { (-3...3).map { meals(model, $0) } }
@@ -176,12 +179,32 @@ struct MealPlanModelTests {
         func keys() throws -> [Int] {
             try context.fetch(FetchDescriptor<MealPlanRecord>(sortBy: [SortDescriptor(\.weekKey)])).map(\.weekKey)
         }
-        _ = model.plannedMeals(on: day(7), now: day(7))
+        model.prepareMealPlan(on: day(7), now: day(7))
         #expect(try keys() == [20_260_111, 20_260_118])
         #expect(try context.fetchCount(FetchDescriptor<GroceryCheckRecord>()) == 1)
-        _ = model.plannedMeals(on: day(14), now: day(14))
+        model.prepareMealPlan(on: day(14), now: day(14))
         #expect(try keys() == [20_260_118, 20_260_125])
         #expect(try context.fetchCount(FetchDescriptor<GroceryCheckRecord>()) == 0)
+    }
+
+    @Test func readingThePlanDoesNotCreateOrSaveAWeek() async throws {
+        let model = try AppModel(
+            container: container, health: FakeHealth(), defaults: defaults, calendar: calendar, now: wednesday
+        )
+        await model.loadMealPlanner()
+        try model.completeOnboarding(profile, termsVersion: "1.0", now: wednesday)
+        // Reading is side-effect free: no week is built or saved until prepare runs.
+        #expect(model.plannedMeals(on: wednesday, now: wednesday).isEmpty)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<MealPlanRecord>()) == 0)
+        model.prepareMealPlan(on: wednesday, now: wednesday)
+        #expect(model.plannedMeals(on: wednesday, now: wednesday).count == 4)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<MealPlanRecord>()) == 1)
+        // A prepared week is then read without another save.
+        let revision = model.mealPlanRevision
+        #expect(model.plannedMeals(on: day(1), now: wednesday).count == 4)
+        #expect(model.mealPlanRevision == revision)
+        model.prepareMealPlan(on: day(1), now: wednesday)
+        #expect(model.mealPlanRevision == revision)
     }
 
     @Test func deleteAllDataClearsThePlan() async throws {
@@ -230,6 +253,7 @@ struct MealPlanModelTests {
         let start = PlanText.groceryStartDay(today: saturday, calendar: calendar)
         #expect(start == calendar.startOfDay(for: day(4)))
 
+        model.prepareMealPlan(on: start, now: saturday)
         let list = model.groceryList(from: start, now: saturday)
         var totals: [String: Double] = [:]
         for offset in 4...10 {
@@ -257,9 +281,30 @@ struct MealPlanModelTests {
         #expect(after.boughtCount == 1)
 
         try relaunched.setBought(false, ingredient: item.ingredientID, from: wednesday)
-        let cleared = try await launch().groceryList(from: wednesday, now: wednesday)
+        let clearedModel = try await launch()
+        clearedModel.prepareMealPlan(on: wednesday, now: wednesday)
+        let cleared = clearedModel.groceryList(from: wednesday, now: wednesday)
         #expect(cleared.items.first { $0.ingredientID == item.ingredientID }?.isBought == false)
         #expect(cleared.boughtCount == 0)
+    }
+
+    @Test func aGroceryTickSurvivesAPlanChange() async throws {
+        let model = try await makeModel()
+        let before = model.groceryList(from: wednesday, now: wednesday)
+        let item = try #require(before.items.first)
+        try model.setBought(true, ingredient: item.ingredientID, from: wednesday)
+
+        // A new calorie target changes portions and updates the saved week; the tick stays.
+        try setOffset(100)
+        let changed = try await launch()
+        changed.prepareMealPlan(on: wednesday, now: wednesday)
+        let after = changed.groceryList(from: wednesday, now: wednesday)
+        let ticked = try #require(after.items.first { $0.ingredientID == item.ingredientID })
+        #expect(ticked.isBought)
+        #expect(after.boughtCount == 1)
+        let section = try #require(after.sections.first { $0.items.contains { $0.ingredientID == item.ingredientID } })
+        #expect(section.items.last?.ingredientID == item.ingredientID)
+        #expect(section.boughtCount == 1)
     }
 
     @Test func prepPlanListsBatchesForTheWeek() async throws {

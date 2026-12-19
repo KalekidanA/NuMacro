@@ -1200,7 +1200,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Steps: 1) Search ranking: exact name start first, then foods the user logged before, then common whole foods, then branded; tests with fixed inputs. 2) Recents and favorites show before any typing. 3) Portion sheet defaults to the user's last portion of that food, then a natural unit (1 egg, 1 cup) before grams. 4) Barcode: scanning a known barcode skips straight to the portion sheet; unknown barcodes offer quick add with the barcode saved. 5) Logged foods: swipe to delete with Undo, tap to change the portion. 6) Describe your meal: show what it understood as editable rows before saving, never save silently.
 - Done when: all Food rows are Fixed; phone tests added: log a common food in 2 taps from recents, scan a barcode, undo a delete.
 
-#### [ ] P69 [DeepSeek] Meal plan, groceries and prep: clearer and easier to follow
+#### [x] P69 [DeepSeek] Meal plan, groceries and prep: clearer and easier to follow
 - Files: C and D rows for MealPlan, `Sources/Features/Eat/PlanView.swift`, `PlannedMealCard.swift`, `MealSwapSheet.swift`, `GroceryView.swift`, `PrepPlanView.swift`, `RecipeSheet.swift`, `Sources/App/AppModel+MealPlan.swift`.
 - Steps: 1) Marking a planned meal as eaten logs it to the food log in one tap (with Undo). 2) Swap shows 3 to 5 options with their macro difference, one tap to pick. 3) Grocery list: checked items move to the bottom, totals per aisle, survives plan changes. 4) Prep plan: steps in cooking order with times. 5) Recipes: ingredients scale to the planned portion.
 - Done when: all MealPlan rows are Fixed; phone tests added for eat-from-plan, swap and grocery checks.

@@ -27,6 +27,8 @@ public struct GroceryList: Sendable, Equatable {
         public var aisle: Aisle?
         public var items: [Item]
         public var id: String { aisle?.rawValue ?? "checkYouHave" }
+        public var boughtCount: Int { items.filter(\.isBought).count }
+        public var totalCount: Int { items.count }
 
         public init(aisle: Aisle?, items: [Item]) {
             self.aisle = aisle
@@ -69,10 +71,10 @@ public struct GroceryList: Sendable, Equatable {
         }
         var grouped: [Section] = Aisle.allCases.compactMap { aisle in
             guard let items = byAisle[aisle], !items.isEmpty else { return nil }
-            return Section(aisle: aisle, items: items.sorted(by: Self.byName))
+            return Section(aisle: aisle, items: items.sorted(by: Self.itemOrder))
         }
         if !staples.isEmpty {
-            grouped.append(Section(aisle: nil, items: staples.sorted(by: Self.byName)))
+            grouped.append(Section(aisle: nil, items: staples.sorted(by: Self.itemOrder)))
         }
         sections = grouped
     }
@@ -82,6 +84,19 @@ public struct GroceryList: Sendable, Equatable {
     }
 
     public static let empty = GroceryList(sections: [])
+
+    /// Updates one tick and keeps ticked items at the bottom of their section.
+    public func settingBought(_ bought: Bool, for ingredientID: String) -> GroceryList {
+        var updated = self
+        for section in updated.sections.indices {
+            for index in updated.sections[section].items.indices
+            where updated.sections[section].items[index].ingredientID == ingredientID {
+                updated.sections[section].items[index].isBought = bought
+            }
+            updated.sections[section].items.sort(by: Self.itemOrder)
+        }
+        return updated
+    }
 
     // MARK: Amounts
 
@@ -147,6 +162,12 @@ public struct GroceryList: Sendable, Equatable {
             return label + "es"
         }
         return label + "s"
+    }
+
+    /// Unticked items first, then by name.
+    private static func itemOrder(_ left: Item, _ right: Item) -> Bool {
+        if left.isBought != right.isBought { return !left.isBought }
+        return byName(left, right)
     }
 
     private static func byName(_ left: Item, _ right: Item) -> Bool {

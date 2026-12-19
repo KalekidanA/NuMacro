@@ -59,10 +59,18 @@ extension AppModel {
     // MARK: The plan
 
     /// A day's meals in meal order. Empty until the planner is ready, before onboarding, and for past weeks without a plan.
+    /// Read only: the week is made and saved by `prepareMealPlan(on:now:)` from a task or an action.
     func plannedMeals(on day: Date = .now, now: Date = .now) -> [PlannedMeal] {
-        guard let position = weekPosition(of: day), let week = mealWeek(at: position, now: now),
+        guard let position = weekPosition(of: day), let week = storedWeek(at: position, now: now),
               week.days.indices.contains(position.dayIndex) else { return [] }
         return week.days[position.dayIndex]
+    }
+
+    /// Makes the week for `day` when it doesn't exist yet, follows new targets, diets and allergies, and saves it.
+    /// Call from a task or an action, never while drawing a view.
+    func prepareMealPlan(on day: Date = .now, now: Date = .now) {
+        guard let position = weekPosition(of: day) else { return }
+        _ = preparedWeek(at: position, now: now)
     }
 
     /// Up to 5 other meals with about the same calories and macros, best first.
@@ -73,7 +81,7 @@ extension AppModel {
 
     /// Changes this meal on this day only.
     func swapMeal(_ planned: PlannedMeal, with other: PlannedMeal, on day: Date = .now, now: Date = .now) throws {
-        guard let position = weekPosition(of: day), var week = mealWeek(at: position, now: now),
+        guard let position = weekPosition(of: day), var week = preparedWeek(at: position, now: now),
               week.swap(planned, with: other, on: position.dayIndex) else { return }
         try saveMealWeek(week, key: position.weekKey, now: now)
         mealWeeks[position.weekKey] = week
@@ -83,9 +91,11 @@ extension AppModel {
     // MARK: Logging
 
     /// Logs the whole meal as one entry. Does nothing when it is already logged, so a double tap can't count twice.
-    func logPlannedMeal(_ planned: PlannedMeal, on date: Date = .now, now: Date = .now) throws {
-        guard let food = mealPlanner?.food(for: planned), !isLogged(planned, on: date) else { return }
-        try logFood(food, amount: food.defaultAmount, meal: planned.meal, on: date, now: now)
+    /// Returns the saved entry so the screen can offer Undo.
+    @discardableResult
+    func logPlannedMeal(_ planned: PlannedMeal, on date: Date = .now, now: Date = .now) throws -> FoodEntry? {
+        guard let food = mealPlanner?.food(for: planned), !isLogged(planned, on: date) else { return nil }
+        return try logFood(food, amount: food.defaultAmount, meal: planned.meal, on: date, now: now)
     }
 
     func isLogged(_ planned: PlannedMeal, on day: Date = .now) -> Bool {
@@ -138,19 +148,12 @@ extension AppModel {
         }
         mealPlanRevision += 1
         // A tick only changes one item, so update the cached list instead of rebuilding it.
-        if var cached = groceryCache, cached.key.dayKey == dayCacheKey(for: day) {
-            var updated = cached.value
-            for section in updated.sections.indices {
-                for index in updated.sections[section].items.indices
-                where updated.sections[section].items[index].ingredientID == ingredient {
-                    updated.sections[section].items[index].isBought = bought
-                }
-            }
+        if let cached = groceryCache, cached.key.dayKey == dayCacheKey(for: day) {
+            let updated = cached.value.settingBought(bought, for: ingredient)
             let refreshedKey = CacheKey(
                 revision: cacheRevision, dayKey: cached.key.dayKey, extra: cached.key.extra
             )
-            cached = GroceryCache(key: refreshedKey, value: updated)
-            groceryCache = cached
+            groceryCache = GroceryCache(key: refreshedKey, value: updated)
         }
     }
 
@@ -296,19 +299,39 @@ extension AppModel {
         tipCache = nil
     }
 
-    /// The saved week, made on first read and kept in line with the targets, diets and allergies of `now`.
-    /// Screens call this while drawing, so it must not change any observed value.
-    private func mealWeek(at position: WeekPosition, now: Date) -> MealWeek? {
+    /// The saved week as it stands for `now`, following changes in memory only. Never writes or saves.
+    private func storedWeek(at position: WeekPosition, now: Date) -> MealWeek? {
         _ = mealPlanRevision
+        guard let mealPlanner, let profile, let targets = targets(on: now),
+              let today = weekPosition(of: now) else { return nil }
+        let key = position.weekKey
+        guard let known = mealWeeks[key] ?? savedMealWeek(key) else { return nil }
+        guard key >= today.weekKey else { return known }
+        var week = known
+        let index = MealWeek.rotationIndex(firstDay: position.firstDay, calendar: calendar)
+        let changed = week.follow(
+            profile: profile, targets: targets, from: key == today.weekKey ? today.dayIndex : 0,
+            index: index, planner: mealPlanner
+        ) { planned, dayIndex in
+            guard let day = calendar.date(byAdding: .day, value: dayIndex, to: position.firstDay) else { return false }
+            return isLogged(planned, on: day)
+        }
+        return changed ? week : known
+    }
+
+    /// The week for `position`, made or updated and saved when needed. Past weeks are only read.
+    private func preparedWeek(at position: WeekPosition, now: Date) -> MealWeek? {
         guard let mealPlanner, let profile, let targets = targets(on: now),
               let today = weekPosition(of: now) else { return nil }
         let key = position.weekKey
         let index = MealWeek.rotationIndex(firstDay: position.firstDay, calendar: calendar)
         var week: MealWeek
+        var needsSave = false
+        var needsRevision = false
         if let known = mealWeeks[key] ?? savedMealWeek(key) {
-            week = known
-            mealWeeks[key] = known
             guard key >= today.weekKey else { return known }
+            if mealWeeks[key] == nil { needsRevision = true }
+            week = known
             let changed = week.follow(
                 profile: profile, targets: targets, from: key == today.weekKey ? today.dayIndex : 0,
                 index: index, planner: mealPlanner
@@ -316,18 +339,26 @@ extension AppModel {
                 guard let day = calendar.date(byAdding: .day, value: dayIndex, to: position.firstDay) else { return false }
                 return isLogged(planned, on: day)
             }
-            guard changed else { return known }
+            if changed {
+                needsSave = true
+                needsRevision = true
+            }
         } else {
             guard key >= today.weekKey else { return nil }
             week = MealWeek(index: index, planner: mealPlanner, profile: profile, targets: targets)
+            needsSave = true
+            needsRevision = true
         }
-        mealWeeks[key] = week
-        do {
-            try saveMealWeek(week, key: key, now: now)
-        } catch {
-            // The same inputs give the same week again at the next launch.
-            mealPlanLogger.error("Could not save the meal plan of week \(key): \(error.localizedDescription)")
+        if needsSave || needsRevision { mealWeeks[key] = week }
+        if needsSave {
+            do {
+                try saveMealWeek(week, key: key, now: now)
+            } catch {
+                // The same inputs give the same week again at the next launch.
+                mealPlanLogger.error("Could not save the meal plan of week \(key): \(error.localizedDescription)")
+            }
         }
+        if needsRevision { mealPlanRevision += 1 }
         return week
     }
 

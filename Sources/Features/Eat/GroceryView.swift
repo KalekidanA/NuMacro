@@ -4,8 +4,8 @@
 // 2. Most important: the progress line, then each aisle's items with buyable amounts.
 // 3. Primary action: tapping an item ticks it off, with a light haptic.
 // 4. Removed: recipes and macro math; the list is only what to buy and how much.
-// 5. Feedback: "8 of 21" and a bar fill as items are ticked, ticked items dim in place, and
-//    "Everything is ticked." shows when the list is done.
+// 5. Feedback: "8 of 21" and a bar fill as items are ticked, each aisle shows its own count,
+//    ticked items dim and move to the bottom of their aisle, and "Everything is ticked." shows when the list is done.
 import NuMacroKit
 import SwiftUI
 
@@ -16,9 +16,13 @@ struct GroceryView: View {
 
     @State private var errorMessage: String?
     @State private var tickCount = 0
+    @State private var prepared = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var list: GroceryList { model.groceryList(from: startDay) }
+    private var prepareKey: String {
+        "\(model.cacheRevision)-\(startDay.timeIntervalSince1970)-\(model.mealPlannerIsReady)"
+    }
 
     var body: some View {
         let list = list
@@ -31,7 +35,7 @@ struct GroceryView: View {
                             .foregroundStyle(Theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if !model.mealPlannerIsReady {
+                    if !model.mealPlannerIsReady || !prepared {
                         loadingRow
                     } else if list.items.isEmpty {
                         Text(verbatim: PlanText.groceryEmpty)
@@ -62,8 +66,10 @@ struct GroceryView: View {
                 }
             }
         }
-        .task {
+        .task(id: prepareKey) {
             await model.loadMealPlanner()
+            model.prepareMealPlan(on: startDay)
+            prepared = true
         }
         .sensoryFeedback(.impact(weight: .light), trigger: tickCount)
         .motion(tickCount)
@@ -133,7 +139,18 @@ struct GroceryView: View {
 
     private func sectionView(_ section: GroceryList.Section) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            SectionLabel(LocalizedStringKey(PlanText.sectionTitle(section)))
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+                SectionLabel(LocalizedStringKey(PlanText.sectionTitle(section)))
+                Spacer(minLength: Theme.Spacing.s)
+                Text(verbatim: PlanText.groceryProgress(bought: section.boughtCount, total: section.totalCount))
+                    .scaledFont(size: 12, weight: .bold)
+                    .foregroundStyle(Theme.textSecondary)
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .motion(section.boughtCount)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
                     row(item)

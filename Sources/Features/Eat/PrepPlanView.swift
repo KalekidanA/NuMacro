@@ -1,10 +1,10 @@
-// Sources/Features/Eat/PrepPlanView.swift — batches to cook ahead for the rest of the week, with days and total amounts.
+// Sources/Features/Eat/PrepPlanView.swift — batches to cook ahead for the rest of the week, with days, amounts and steps.
 //
-// 1. Objective: see which recipes to cook ahead and what to cook for each batch.
-// 2. Most important: each batch's recipe, cook day and the days it covers, then its ingredient amounts.
+// 1. Objective: see which recipes to cook ahead and how to cook each batch in order.
+// 2. Most important: each batch's recipe, cook day and days it covers, then its amounts, time and steps.
 // 3. Primary action: Done, which closes the sheet; the list is for reading while cooking.
-// 4. Removed: steps and per-day portions; the recipe sheet has those.
-// 5. Feedback: an empty week says so plainly, and each batch groups its days under one card.
+// 4. Removed: per-day portions and nutrition numbers; the recipe sheet and plan have those.
+// 5. Feedback: an empty week says so plainly, and each batch groups its days, time, amounts and steps in order under one card.
 import NuMacroKit
 import SwiftUI
 
@@ -13,17 +13,22 @@ struct PrepPlanView: View {
     @Environment(\.dismiss) private var dismiss
     let startDay: Date
 
+    @State private var prepared = false
+
     private var calendar: Calendar { model.calendar }
     private var today: Date { calendar.startOfDay(for: .now) }
     private var plan: PrepPlan { model.prepPlan(from: startDay) }
     private var units: UnitSystem { model.profile?.unitSystem ?? .metric }
+    private var prepareKey: String {
+        "\(model.cacheRevision)-\(startDay.timeIntervalSince1970)-\(model.mealPlannerIsReady)"
+    }
 
     var body: some View {
         let plan = plan
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                    if !model.mealPlannerIsReady {
+                    if !model.mealPlannerIsReady || !prepared {
                         loadingRow
                     } else if plan.batches.isEmpty {
                         Text(verbatim: PlanText.prepEmpty)
@@ -52,8 +57,10 @@ struct PrepPlanView: View {
                 }
             }
         }
-        .task {
+        .task(id: prepareKey) {
             await model.loadMealPlanner()
+            model.prepareMealPlan(on: startDay)
+            prepared = true
         }
         .sheetStyle()
     }
@@ -74,6 +81,12 @@ struct PrepPlanView: View {
                 .scaledFont(size: 14, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if batch.minutes > 0 {
+                Text(verbatim: PlanText.prepTimeText(minutes: batch.minutes))
+                    .scaledFont(size: 14, weight: .regular)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             divider.padding(.vertical, Theme.Spacing.xs)
             ForEach(Array(batch.items.enumerated()), id: \.offset) { index, item in
                 ingredientRow(item)
@@ -81,10 +94,36 @@ struct PrepPlanView: View {
                     divider
                 }
             }
+            if !batch.steps.isEmpty {
+                divider.padding(.vertical, Theme.Spacing.xs)
+                stepsSection(batch.steps)
+            }
         }
         .padding(Theme.Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
+    }
+
+    private func stepsSection(_ steps: [String]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            SectionLabel(LocalizedStringKey(PlanText.stepsTitle))
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                    Text(verbatim: "\(index + 1)")
+                        .font(Fonts.display(size: 18, relativeTo: .headline))
+                        .foregroundStyle(Theme.accentText)
+                        .frame(minWidth: 22, alignment: .leading)
+                        .accessibilityHidden(true)
+                    Text(verbatim: step)
+                        .scaledFont(size: 16, weight: .regular)
+                        .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(verbatim: "Step \(index + 1): \(step)"))
+            }
+        }
+        .padding(.top, Theme.Spacing.xs)
     }
 
     private func ingredientRow(_ item: PlannedItem) -> some View {

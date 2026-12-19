@@ -104,12 +104,13 @@ struct MealPlannerTests {
     @Test func swapsKeepCaloriesAndAreNew() throws {
         let planner = try planner()
         let day = try #require(planner.week(0, profile: profile(), targets: targets(2_200, protein: 150)).first)
-        let dinner = try #require(day.first { $0.meal == .dinner })
-        let swaps = planner.swaps(for: dinner, on: day, profile: profile())
-        #expect(!swaps.isEmpty && swaps.count <= MealPlanner.swapCount)
-        #expect(Set(swaps.map(\.recipeID)).isDisjoint(with: day.map(\.recipeID)))
-        let best = try #require(swaps.first)
-        #expect(best.meal == .dinner && best.target == dinner.nutrients && best.isGoodFit)
+        for planned in day {
+            let swaps = planner.swaps(for: planned, on: day, profile: profile())
+            #expect((3...MealPlanner.swapCount).contains(swaps.count))
+            #expect(Set(swaps.map(\.recipeID)).isDisjoint(with: day.map(\.recipeID)))
+            let best = try #require(swaps.first)
+            #expect(best.meal == planned.meal && best.target == planned.nutrients && best.isGoodFit)
+        }
     }
 
     @Test func newTargetsKeepTheRecipes() throws {

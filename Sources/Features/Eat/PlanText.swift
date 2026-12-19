@@ -16,6 +16,11 @@ enum PlanText {
     static let stepsTitle = String(localized: "Steps")
     static let done = String(localized: "Done")
     static let cancel = String(localized: "Cancel")
+    static let undoLogFailure = String(localized: "We couldn't undo that log. Please try again.")
+    static let portionsTitle = String(localized: "Portions")
+    static let fewerPortions = String(localized: "Fewer portions")
+    static let morePortions = String(localized: "More portions")
+    static let plannedPortionNote = String(localized: "Ingredients are shown for your planned portion.")
     static let allergyLine = String(localized: "Check labels for your allergies.")
     static let halalMeatLine = String(localized: "Choose halal-certified meat.")
     static let kosherMeatLine = String(localized: "Choose kosher-certified meat.")
@@ -49,16 +54,59 @@ enum PlanText {
 
     // MARK: Lines
 
-    /// "620 kcal · 38 g protein · 25 min".
-    static func detailText(planned: PlannedMeal, minutes: Int) -> String {
-        String(
-            localized: "\(FoodText.kcal(planned.nutrients.kcal)) kcal · \(FoodText.grams(planned.nutrients.protein)) g protein · \(minutes) min"
+    /// "620 kcal · 38 g protein · 25 min", scaled for the recipe's portions (1 = the planned portion).
+    static func detailText(planned: PlannedMeal, minutes: Int, portions: Double = 1) -> String {
+        let nutrients = planned.nutrients.scaled(by: portions)
+        return String(
+            localized: "\(FoodText.kcal(nutrients.kcal)) kcal · \(FoodText.grams(nutrients.protein)) g protein · \(minutes) min"
         )
     }
 
     /// "620 kcal · 38 g protein".
     static func swapDetailText(planned: PlannedMeal) -> String {
         String(localized: "\(FoodText.kcal(planned.nutrients.kcal)) kcal · \(FoodText.grams(planned.nutrients.protein)) g protein")
+    }
+
+    /// How a swap differs from the planned meal, like "150 kcal more · 4 g protein more" or "Same calories".
+    static func swapDifferenceText(choice: PlannedMeal, current: PlannedMeal) -> String {
+        let kcal = Int((choice.nutrients.kcal - current.nutrients.kcal).rounded())
+        let protein = Int((choice.nutrients.protein - current.nutrients.protein).rounded())
+        let calories: String
+        if abs(kcal) <= 25 {
+            calories = String(localized: "Same calories")
+        } else if kcal > 0 {
+            calories = String(localized: "\(kcal.formatted()) kcal more")
+        } else {
+            calories = String(localized: "\((-kcal).formatted()) kcal fewer")
+        }
+        guard abs(protein) > 2 else { return calories }
+        let proteinPart = protein > 0
+            ? String(localized: "\(protein) g protein more")
+            : String(localized: "\(-protein) g protein less")
+        return String(localized: "\(calories) · \(proteinPart)")
+    }
+
+    // MARK: Recipe
+
+    /// "Today · Lunch" or "Wed, Jan 14 · Dinner".
+    static func recipeHeading(meal: Meal, day: Date, today: Date, calendar: Calendar) -> String {
+        let dayLabel = FoodText.dayLabel(for: day, today: today, calendar: calendar)
+        return String(localized: "\(dayLabel) · \(meal.title)")
+    }
+
+    static let minimumPortions = 0.5
+    static let maximumPortions = 4.0
+
+    /// Ingredient grams scaled from the planned portion.
+    static func scaledGrams(_ grams: Double, portions: Double) -> Double {
+        max(0, grams * portions)
+    }
+
+    /// "1 portion", "1.5 portions".
+    static func portionCountText(_ portions: Double) -> String {
+        let number = portions.formatted(.number.precision(.fractionLength(0...1)))
+        let label = portions == 1 ? String(localized: "portion") : String(localized: "portions")
+        return String(localized: "\(number) \(label)")
     }
 
     /// The first meal in meal order that has a plan and isn't logged yet.
@@ -73,6 +121,15 @@ enum PlanText {
         case .lunch: String(localized: "Log lunch")
         case .dinner: String(localized: "Log dinner")
         case .snack: String(localized: "Log snack")
+        }
+    }
+
+    static func loggedMealMessage(meal: Meal) -> String {
+        switch meal {
+        case .breakfast: String(localized: "Logged breakfast")
+        case .lunch: String(localized: "Logged lunch")
+        case .dinner: String(localized: "Logged dinner")
+        case .snack: String(localized: "Logged snack")
         }
     }
 
@@ -185,6 +242,11 @@ enum PlanText {
         guard calendar.isDate(start, inSameDayAs: last),
               let tomorrow = calendar.date(byAdding: .day, value: 1, to: start) else { return start }
         return calendar.startOfDay(for: tomorrow)
+    }
+
+    /// "About 25 min".
+    static func prepTimeText(minutes: Int) -> String {
+        String(localized: "About \(minutes) min")
     }
 
     /// "Cook today" or "Cook Mon, Jan 12".

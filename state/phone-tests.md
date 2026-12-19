@@ -214,3 +214,10 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P68: Search for something with no match: the no-match state has a Create a food button that opens the custom food form.
 - [ ] P68: On Add food tap + on a recent food twice quickly: it logs once. The Logged row has Undo and clears after 5 seconds.
 - [ ] P68: Leave Eat open across midnight (or change the phone time zone while the app is open): the food day moves to the new day and does not stay on yesterday.
+
+- [ ] P69: On Eat > Plan tap the main Log lunch button: the meal gets its checkmark and "Logged" and a "Logged lunch · Undo" row shows for 5 seconds. Tap Undo: the meal is unlogged again on Plan and gone from Log.
+- [ ] P69: On Plan tap Swap on a meal: three to five options show, each with its calories, protein and how it differs from the meal it replaces (for example "150 kcal more · 4 g protein more" or "Same calories"). Tap one: it swaps in one tap and closes.
+- [ ] P69: Open Grocery list and tick an item: it dims and moves to the bottom of its aisle, and the aisle header shows its own count (for example "1 of 5"). Change your calories or swap a meal, then reopen the list: ticks that are still on the list stay ticked.
+- [ ] P69: Open Cook ahead: each batch shows its cook day, days covered, about how many minutes it takes, the amounts, then the numbered steps in cooking order.
+- [ ] P69: Open a meal's recipe from Plan: the header shows the day and meal (for example "Today · Lunch"). Use minus and plus on Portions: the ingredient amounts and the calories and protein scale live from the planned portion, back to 1 portion by default.
+- [ ] P69: Open Plan, Grocery list, Cook ahead and a recipe in light and dark and at the largest text size: no cut-off text, and the plan week is only saved by the screen's task (no swipe or flicker on open).
