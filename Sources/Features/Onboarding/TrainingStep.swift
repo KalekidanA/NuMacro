@@ -93,11 +93,14 @@ struct TrainingStep: View {
                     Text("\(draft.trainingDaysPerWeek) \(draft.trainingDaysPerWeek == 1 ? "day" : "days")")
                         .font(Fonts.display(size: 28, relativeTo: .title))
                         .foregroundStyle(Theme.textPrimary)
+                        .contentTransition(.numericText())
+                        .motion(draft.trainingDaysPerWeek)
                     Spacer(minLength: Theme.Spacing.m)
                     Stepper("Training days per week", value: $draft.trainingDaysPerWeek, in: 1...7)
                         .labelsHidden()
                         .tint(Theme.accent)
                         .accessibilityLabel(Text("Training days per week"))
+                        .sensoryFeedback(.selection, trigger: draft.trainingDaysPerWeek)
                 }
                 .padding(Theme.Spacing.l)
                 .frame(maxWidth: .infinity, minHeight: 56)
@@ -123,6 +126,7 @@ struct TrainingStep: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityLabel(Text("Session length"))
+                .sensoryFeedback(.selection, trigger: draft.sessionMinutes)
                 Text("Minutes per session, including warm-up.")
                     .scaledFont(size: 13, weight: .regular)
                     .foregroundStyle(Theme.textSecondary)

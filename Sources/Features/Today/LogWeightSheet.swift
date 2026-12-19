@@ -5,6 +5,7 @@ struct LogWeightSheet: View {
     @Bindable var viewModel: TodayViewModel
     @Environment(\.dismiss) private var dismiss
     @FocusState private var isWeightFocused: Bool
+    @State private var savedCount = 0
 
     var body: some View {
         ScrollView {
@@ -14,6 +15,7 @@ struct LogWeightSheet: View {
                 PrimaryButton("Log weight", systemImage: "checkmark") {
                     Task {
                         if await viewModel.logWeight() {
+                            savedCount += 1
                             dismiss()
                         }
                     }
@@ -31,6 +33,8 @@ struct LogWeightSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetAppearMotion()
+        .sensoryFeedback(.success, trigger: savedCount)
         .onAppear {
             isWeightFocused = true
         }

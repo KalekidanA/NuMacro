@@ -97,6 +97,7 @@ struct QuickAddSheet: View {
     @State private var draft: QuickAddDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
+    @State private var isSaving = false
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
@@ -132,6 +133,8 @@ struct QuickAddSheet: View {
                     systemImage: "checkmark",
                     action: save
                 )
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.6 : 1)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.s)
@@ -254,8 +257,10 @@ struct QuickAddSheet: View {
     // MARK: Saving
 
     private func save() {
+        guard !isSaving else { return }
         guard let problem = draft.problem else {
             guard let nutrients = draft.nutrients else { return }
+            isSaving = true
             do {
                 if let editing {
                     try model.updateQuickAdd(
@@ -270,6 +275,7 @@ struct QuickAddSheet: View {
                 saveSucceeded = true
                 dismiss()
             } catch {
+                isSaving = false
                 errorMessage = String(localized: "We couldn't save this food. Please try again.")
             }
             return

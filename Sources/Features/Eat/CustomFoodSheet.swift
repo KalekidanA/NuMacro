@@ -20,6 +20,7 @@ struct CustomFoodSheet: View {
     @State private var draft: CustomFoodDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
+    @State private var isSaving = false
     @State private var shareChoice: Bool?
     @State private var pendingFood: Food?
     @State private var showingOptInQuestion = false
@@ -91,6 +92,8 @@ struct CustomFoodSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 PrimaryButton("Save food", systemImage: "checkmark", action: save)
+                    .disabled(isSaving)
+                    .opacity(isSaving ? 0.6 : 1)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.s)
@@ -270,6 +273,7 @@ struct CustomFoodSheet: View {
     // MARK: Saving
 
     private func save() {
+        guard !isSaving else { return }
         guard let problem = draft.problem else {
             guard var food = draft.makeFood(id: foodID ?? "custom:\(UUID().uuidString)") else { return }
             if let prefill {
@@ -300,6 +304,8 @@ struct CustomFoodSheet: View {
     }
 
     private func commit(_ food: Food) {
+        guard !isSaving else { return }
+        isSaving = true
         do {
             try model.saveFood(food)
             saveSucceeded = true
@@ -309,6 +315,7 @@ struct CustomFoodSheet: View {
             }
             onSaved(food)
         } catch {
+            isSaving = false
             errorMessage = String(localized: "We couldn't save this food. Please try again.")
         }
     }

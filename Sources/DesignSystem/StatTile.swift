@@ -7,6 +7,7 @@ struct StatTile: View {
     var unit: String?
     var caption: LocalizedStringKey?
     var valueColor: Color = Theme.textPrimary
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         label: LocalizedStringKey,
@@ -31,6 +32,8 @@ struct StatTile: View {
                     .foregroundStyle(valueColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(Motion.resolved(Motion.snappy, reduceMotion: reduceMotion), value: value)
                 if let unit {
                     Text(unit)
                         .scaledFont(size: 13, weight: .semibold)

@@ -32,8 +32,9 @@ struct PlannedMealCard: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.cardLarge, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
+                .stroke(isLogged ? Theme.positive.opacity(0.6) : Theme.surfaceBorder, lineWidth: isLogged ? 1.5 : 1)
         )
+        .motion(isLogged)
     }
 
     private var header: some View {
@@ -43,12 +44,14 @@ struct PlannedMealCard: View {
             if isLogged {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark")
+                        .bounceSymbol(value: isLogged)
                         .accessibilityHidden(true)
                     Text(verbatim: PlanText.logged)
                 }
                 .scaledFont(size: 13, weight: .semibold)
                 .foregroundStyle(Theme.positive)
                 .accessibilityElement(children: .combine)
+                .transition(.opacity)
             }
         }
     }

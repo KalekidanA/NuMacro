@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var errorMessage: String?
     @State private var unitsErrorMessage: String?
     @State private var calorieNote: String?
+    @State private var savedCount = 0
 
     var body: some View {
         NavigationStack {
@@ -59,6 +60,7 @@ struct SettingsView: View {
                 Text("This removes your profile, weigh-ins, workouts and plan from NuMacro. Data already saved in Apple Health stays there.")
             }
         }
+        .sensoryFeedback(.success, trigger: savedCount)
     }
 
     // MARK: Appearance
@@ -74,6 +76,7 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .tint(Theme.accent)
             .accessibilityLabel(Text("Appearance"))
+            .sensoryFeedback(.selection, trigger: appearance)
             Text("System follows your iPhone's Light or Dark setting.")
                 .scaledFont(size: 13, weight: .regular)
                 .foregroundStyle(Theme.textSecondary)
@@ -113,6 +116,7 @@ struct SettingsView: View {
         edited.unitSystem = units
         do {
             try model.updateProfile(edited)
+            savedCount += 1
         } catch {
             unitsErrorMessage = String(localized: "We couldn't save your units. Please try again.")
         }
@@ -310,6 +314,7 @@ struct SettingsView: View {
     private func coachModeRow(_ mode: CoachMode) -> some View {
         let isSelected = model.coachMode == mode
         return Button {
+            guard model.coachMode != mode else { return }
             model.setCoachMode(mode)
         } label: {
             HStack(alignment: .top, spacing: Theme.Spacing.m) {
@@ -327,12 +332,14 @@ struct SettingsView: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .scaledFont(size: 18, weight: .semibold)
                     .foregroundStyle(isSelected ? Theme.accentText : Theme.textSecondary)
+                    .bounceSymbol(value: isSelected)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isSelected)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }

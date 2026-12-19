@@ -18,6 +18,7 @@ struct ProgressTab: View {
     @State private var showingScanList = false
     @State private var showingAddScan = false
     @State private var cachedSnapshot: (key: String, value: ProgressSnapshot)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let snapshot = resolvedSnapshot
@@ -121,6 +122,7 @@ struct ProgressTab: View {
             )
             .fill(Theme.background)
         )
+        .motion(snapshotKey, Motion.smooth)
     }
 
     private func chartSection(_ data: ProgressChartData?) -> some View {
@@ -155,6 +157,8 @@ struct ProgressTab: View {
                     .scaledFont(size: 17, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .motion(change.now)
                 Text(WeeklyCheckInText.reasonSentence(for: change.reason))
                     .scaledFont(size: 15, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
@@ -226,6 +230,7 @@ struct ProgressTab: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
+            .sensoryFeedback(.selection, trigger: selectedPattern)
             .accessibilityHint(Text("Choose another lift."))
         } else {
             Text(liftName(lift))

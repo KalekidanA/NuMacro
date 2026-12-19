@@ -106,7 +106,6 @@ private struct TodayScreen: View {
             guard phase == .active else { return }
             viewModel.runWeeklyCheck()
         }
-        .sensoryFeedback(.success, trigger: viewModel.hasWeighedInToday)
         .sensoryFeedback(.success, trigger: model.profile?.goal)
     }
 
@@ -158,6 +157,7 @@ private struct TodayScreen: View {
             )
             .fill(Theme.background)
         )
+        .motion(snapshotKey, Motion.smooth)
     }
 
     // MARK: Primary action
@@ -313,6 +313,7 @@ private struct TodayScreen: View {
             Image(systemName: "checkmark.circle.fill")
                 .scaledFont(size: 20, weight: .semibold)
                 .foregroundStyle(Theme.positive)
+                .bounceSymbol(value: title)
                 .accessibilityHidden(true)
             Text(title)
                 .scaledFont(size: 16, weight: .semibold)
@@ -337,6 +338,7 @@ private struct TodayScreen: View {
             Image(systemName: systemImage)
                 .scaledFont(size: 20, weight: .semibold)
                 .foregroundStyle(tint)
+                .bounceSymbol(value: title)
                 .accessibilityHidden(true)
             Text(title)
                 .scaledFont(size: 16, weight: .semibold)

@@ -20,6 +20,8 @@ struct PlanView: View {
     @State private var sheet: PlanSheet?
     @State private var errorMessage: String?
     @State private var saveCount = 0
+    @State private var isSaving = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum PlanSheet: Identifiable {
         case recipe(PlannedMeal)
@@ -65,6 +67,8 @@ struct PlanView: View {
                 PrimaryButton(LocalizedStringKey(PlanText.logTitle(for: primary.meal)), systemImage: "fork.knife") {
                     log(primary)
                 }
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.6 : 1)
             }
             if let errorMessage {
                 Text(verbatim: errorMessage)
@@ -95,6 +99,7 @@ struct PlanView: View {
             sheetContent(item)
         }
         .sensoryFeedback(.success, trigger: saveCount)
+        .motion(saveCount, Motion.smooth)
     }
 
     // MARK: Pieces
@@ -211,6 +216,8 @@ struct PlanView: View {
     }
 
     private func log(_ planned: PlannedMeal) {
+        guard !isSaving else { return }
+        isSaving = true
         errorMessage = nil
         do {
             let date = FoodLogTime.date(on: selectedDay, meal: planned.meal, calendar: calendar, now: .now)
@@ -219,6 +226,7 @@ struct PlanView: View {
         } catch {
             errorMessage = PlanText.logFailure
         }
+        isSaving = false
     }
 
     private func moveDay(_ offset: Int) {

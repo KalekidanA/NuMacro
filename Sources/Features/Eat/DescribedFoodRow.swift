@@ -7,6 +7,8 @@ struct DescribedFoodRow: View {
     let onChange: (PortionDraft) -> Void
     let onReplace: () -> Void
     let onRemove: () -> Void
+    @State private var stepCount = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
@@ -28,6 +30,9 @@ struct DescribedFoodRow: View {
                         .scaledFont(size: 15, weight: .semibold)
                         .foregroundStyle(Theme.textPrimary)
                         .monospacedDigit()
+                        .contentTransition(reduceMotion ? .identity : .numericText())
+                        .motion(draft.quantityText)
+                        .motion(draft.portionIndex)
                 } else {
                     Button("Search", action: onReplace)
                         .scaledFont(size: 14, weight: .semibold)
@@ -43,6 +48,8 @@ struct DescribedFoodRow: View {
         .padding(.trailing, Theme.Spacing.s)
         .padding(.vertical, Theme.Spacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sensoryFeedback(.selection, trigger: stepCount)
+        .sensoryFeedback(.selection, trigger: row.draft?.portionIndex ?? 0)
     }
 
     private var moreMenu: some View {
@@ -122,6 +129,7 @@ struct DescribedFoodRow: View {
             var edited = draft
             edited.adjust(by: direction)
             onChange(edited)
+            stepCount += 1
         } label: {
             Image(systemName: systemImage)
                 .scaledFont(size: 14, weight: .bold)

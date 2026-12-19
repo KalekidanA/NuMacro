@@ -12,6 +12,8 @@ struct WeeklyCheckInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let checkIn: WeeklyCheckIn
+    @State private var savedCount = 0
+    @State private var isSaving = false
 
     private var units: UnitSystem {
         model.profile?.unitSystem ?? .regionDefault()
@@ -34,9 +36,10 @@ struct WeeklyCheckInView: View {
         }
         .safeAreaInset(edge: .bottom) {
             PrimaryButton("Continue", systemImage: "checkmark") {
-                model.markCheckInSeen()
-                dismiss()
+                continueToDone()
             }
+            .disabled(isSaving)
+            .opacity(isSaving ? 0.6 : 1)
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.vertical, Theme.Spacing.s)
             .background(Theme.background)
@@ -45,6 +48,16 @@ struct WeeklyCheckInView: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.Radius.sheet)
+        .sheetAppearMotion()
+        .sensoryFeedback(.success, trigger: savedCount)
+    }
+
+    private func continueToDone() {
+        guard !isSaving else { return }
+        isSaving = true
+        model.markCheckInSeen()
+        savedCount += 1
+        dismiss()
     }
 
     // MARK: Pieces

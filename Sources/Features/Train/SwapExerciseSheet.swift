@@ -8,6 +8,8 @@ struct SwapExerciseSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var errorMessage: String?
+    @State private var swapCount = 0
+    @State private var isSaving = false
 
     var body: some View {
         NavigationStack {
@@ -35,6 +37,7 @@ struct SwapExerciseSheet: View {
             }
         }
         .sheetStyle()
+        .sensoryFeedback(.success, trigger: swapCount)
     }
 
     // MARK: Current exercise
@@ -124,11 +127,15 @@ struct SwapExerciseSheet: View {
     }
 
     private func swap(to choice: Exercise) {
+        guard !isSaving else { return }
+        isSaving = true
         errorMessage = nil
         do {
             try model.swapExercise(exerciseID, with: choice.id)
+            swapCount += 1
             dismiss()
         } catch {
+            isSaving = false
             errorMessage = String(localized: "We couldn't save that swap. Please try again.")
         }
     }

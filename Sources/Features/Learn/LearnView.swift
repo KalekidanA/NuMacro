@@ -15,6 +15,7 @@ struct LearnView: View {
     @State private var path: [String] = []
     @State private var seeded = false
     @State private var suggestionDismissed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .footnote) private var badgeSize: CGFloat = 28
 
     var body: some View {
@@ -79,6 +80,8 @@ struct LearnView: View {
             Text(verbatim: LearnText.progressText(read: model.readLessonCount, total: model.lessons.count))
                 .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .motion(model.readLessonCount)
             let total = model.lessons.count
             ProgressBar(progress: total > 0 ? Double(model.readLessonCount) / Double(total) : 0)
         }
@@ -96,6 +99,8 @@ struct LearnView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .scaledFont(size: 22, weight: .semibold)
                         .foregroundStyle(Theme.positive)
+                        .bounceSymbol(value: read)
+                        .transition(Motion.transition(reduceMotion: reduceMotion))
                 } else {
                     Text(verbatim: "\(number)")
                         .scaledFont(size: 14, weight: .bold)
@@ -125,6 +130,7 @@ struct LearnView: View {
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .cardSurface()
         .contentShape(Rectangle())
+        .motion(read)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens this lesson"))
     }

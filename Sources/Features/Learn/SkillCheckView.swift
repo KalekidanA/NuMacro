@@ -28,9 +28,11 @@ struct SkillCheckView: View {
             }
             if let selected, options.indices.contains(selected) {
                 reasonRow
+                    .transition(.opacity)
             }
         }
         .sensoryFeedback(.selection, trigger: selected)
+        .motion(selected)
     }
 
     private func optionButton(_ option: String, index: Int) -> some View {
@@ -50,6 +52,8 @@ struct SkillCheckView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .scaledFont(size: 17, weight: .semibold)
                         .foregroundStyle(Theme.accentText)
+                        .bounceSymbol(value: isSelected)
+                        .transition(.opacity)
                         .accessibilityHidden(true)
                 }
             }

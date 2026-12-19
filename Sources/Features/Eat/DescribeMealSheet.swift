@@ -15,6 +15,8 @@ struct DescribeMealSheet: View {
     @State private var replacing: DescribeMealViewModel.Row?
     @State private var readTask: Task<Void, Never>?
     @State private var logged = false
+    @State private var isSaving = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var textFocused: Bool
 
     init(model: AppModel, day: Date, meal: Meal) {
@@ -120,6 +122,8 @@ struct DescribeMealSheet: View {
                     .scaledFont(size: 15, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .motion(viewModel.totalCalories)
             }
             ForEach(viewModel.rows) { row in
                 DescribedFoodRow(
@@ -138,10 +142,13 @@ struct DescribeMealSheet: View {
             PrimaryButton(
                 viewModel.foodCount == 1 ? "Log 1 food" : "Log \(viewModel.foodCount) foods", systemImage: "checkmark"
             ) {
-                guard viewModel.log() else { return }
+                guard !isSaving, viewModel.log() else { return }
+                isSaving = true
                 logged = true
                 dismiss()
             }
+            .disabled(isSaving)
+            .opacity(isSaving ? 0.6 : 1)
         } else {
             PrimaryButton("Find foods", systemImage: "magnifyingglass") {
                 textFocused = false

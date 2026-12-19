@@ -37,6 +37,7 @@ struct RootView: View {
                     ProgressTab()
                 }
             }
+            .animation(Motion.snappy, value: selectedTab)
         }
     }
 }

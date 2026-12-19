@@ -50,6 +50,7 @@ final class RestTimer {
 
 struct RestTimerBar: View {
     let timer: RestTimer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { context in
@@ -61,7 +62,8 @@ struct RestTimerBar: View {
                         Text(verbatim: RestTimer.timeText(seconds: remaining))
                             .font(Fonts.display(size: 28, relativeTo: .title3))
                             .foregroundStyle(Theme.textPrimary)
-                            .contentTransition(.numericText())
+                            .contentTransition(reduceMotion ? .identity : .numericText())
+                            .animation(Motion.resolved(Motion.snappy, reduceMotion: reduceMotion), value: remaining)
                             .accessibilityLabel(Text("\(remaining) seconds left"))
                     } else {
                         Text("Rest done")

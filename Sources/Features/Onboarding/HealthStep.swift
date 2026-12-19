@@ -77,6 +77,7 @@ struct HealthStep: View {
                         Image(systemName: "checkmark.circle.fill")
                             .scaledFont(size: 20, weight: .semibold)
                             .foregroundStyle(Theme.positive)
+                            .bounceSymbol(value: true)
                             .accessibilityHidden(true)
                         Text("Apple Health is connected")
                             .scaledFont(size: 16, weight: .semibold)

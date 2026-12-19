@@ -8,6 +8,9 @@ struct WorkoutSummaryView: View {
     let onDone: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var recordFlash = false
+    @State private var recordHapticCount = 0
 
     private var units: UnitSystem {
         model.profile?.unitSystem ?? .regionDefault()
@@ -27,8 +30,10 @@ struct WorkoutSummaryView: View {
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.xxl)
             .padding(.bottom, Theme.Spacing.xxl)
+            .motion(summary.records.count, Motion.smooth)
         }
         .background(Theme.background.ignoresSafeArea())
+        .sensoryFeedback(.impact(weight: .heavy), trigger: recordHapticCount)
         .task {
             await playRecordHaptics()
         }
@@ -115,6 +120,7 @@ struct WorkoutSummaryView: View {
             Image(systemName: "checkmark.seal.fill")
                 .scaledFont(size: 18, weight: .semibold)
                 .foregroundStyle(Theme.accent)
+                .bounceSymbol(value: recordFlash)
                 .accessibilityHidden(true)
             Text(recordLine(record))
                 .scaledFont(size: 15, weight: .semibold)
@@ -132,8 +138,13 @@ struct WorkoutSummaryView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                .stroke(Theme.surfaceBorder, lineWidth: 1)
+                .fill(Theme.accent.opacity(recordFlash ? 0.2 : 0))
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .stroke(recordFlash ? Theme.accent : Theme.surfaceBorder, lineWidth: recordFlash ? 2 : 1)
+        )
+        .animation(Motion.resolved(Motion.snappy, reduceMotion: reduceMotion), value: recordFlash)
         .accessibilityElement(children: .combine)
     }
 
@@ -152,9 +163,18 @@ struct WorkoutSummaryView: View {
         }
     }
 
+    /// A short orange flash and a heavy haptic for each new personal record.
     private func playRecordHaptics() async {
+        guard !summary.records.isEmpty else { return }
+        Motion.run(Motion.snappy, reduceMotion: reduceMotion) {
+            recordFlash = true
+        }
+        try? await Task.sleep(for: .milliseconds(600))
+        Motion.run(Motion.smooth, reduceMotion: reduceMotion) {
+            recordFlash = false
+        }
         for _ in summary.records {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            recordHapticCount += 1
             try? await Task.sleep(for: .milliseconds(400))
         }
     }

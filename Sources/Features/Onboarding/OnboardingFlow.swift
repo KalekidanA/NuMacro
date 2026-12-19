@@ -28,6 +28,7 @@ struct OnboardingFlow: View {
     @State private var draft = OnboardingDraft()
     @State private var step: OnboardingStep = .goal
     @State private var errorMessage: String?
+    @State private var isSaving = false
 
     private var canAdvance: Bool {
         switch step {
@@ -118,8 +119,8 @@ struct OnboardingFlow: View {
                         .accessibilityLabel(Text("Back"))
                 }
                 PrimaryButton(primaryTitle, systemImage: primaryIcon, action: advance)
-                    .disabled(!canAdvance)
-                    .opacity(canAdvance ? 1 : 0.45)
+                    .disabled(!canAdvance || isSaving)
+                    .opacity(canAdvance && !isSaving ? 1 : 0.45)
             }
         }
         .padding(.horizontal, Theme.Spacing.xl)
@@ -131,12 +132,8 @@ struct OnboardingFlow: View {
     private func goBack() {
         errorMessage = nil
         guard let previous = OnboardingStep(rawValue: step.rawValue - 1) else { return }
-        if reduceMotion {
+        Motion.run(Motion.smooth, reduceMotion: reduceMotion) {
             step = previous
-        } else {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
-                step = previous
-            }
         }
     }
 
@@ -151,24 +148,23 @@ struct OnboardingFlow: View {
         }
         guard let next = OnboardingStep(rawValue: step.rawValue + 1) else { return }
         errorMessage = nil
-        if reduceMotion {
+        Motion.run(Motion.smooth, reduceMotion: reduceMotion) {
             step = next
-        } else {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
-                step = next
-            }
         }
     }
 
     private func finish() {
+        guard !isSaving else { return }
         let now = Date.now
         guard let profile = draft.makeProfile(startDate: now) else {
             errorMessage = String(localized: "Some answers are missing. Go back and check each step.")
             return
         }
+        isSaving = true
         do {
             try model.completeOnboarding(profile, termsVersion: TermsDocument.version, now: now)
         } catch {
+            isSaving = false
             errorMessage = String(localized: "We couldn't save your plan. Please try again.")
         }
     }
@@ -249,6 +245,7 @@ struct OnboardingChoice: View {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .scaledFont(size: 22, weight: .semibold)
                     .foregroundStyle(isSelected ? Theme.accent : Theme.textSecondary)
+                    .bounceSymbol(value: isSelected)
                     .accessibilityHidden(true)
             }
             .padding(Theme.Spacing.l)
@@ -265,6 +262,7 @@ struct OnboardingChoice: View {
             .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -292,6 +290,7 @@ struct SelectablePill: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -436,9 +435,9 @@ private struct SecondaryButtonPress: View {
 
     var body: some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .scaleEffect(Motion.pressScale(isPressed: configuration.isPressed, reduceMotion: reduceMotion))
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
+            .animation(Motion.resolved(Motion.snappy, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 

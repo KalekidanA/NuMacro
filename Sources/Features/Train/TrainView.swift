@@ -15,6 +15,7 @@ struct TrainView: View {
     @State private var showingDiscardConfirmation = false
     @State private var showingWorkout = false
     @State private var errorMessage: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum SheetTarget: Identifiable {
         case card(String)
@@ -140,6 +141,7 @@ struct TrainView: View {
             )
             .fill(Theme.background)
         )
+        .motion(model.dataRevision, Motion.smooth)
     }
 
     private var showsReturnNote: Bool {

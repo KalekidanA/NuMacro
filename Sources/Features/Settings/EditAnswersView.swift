@@ -19,6 +19,8 @@ struct EditAnswersView: View {
     @State private var errorMessage: String?
     @State private var showingGoalConfirmation = false
     @State private var showingScanImport = false
+    @State private var isSaving = false
+    @State private var savedCount = 0
 
     init(step: OnboardingStep, onSaved: @escaping (String?) -> Void = { _ in }) {
         self.step = step
@@ -61,6 +63,8 @@ struct EditAnswersView: View {
                 }
                 .scaledFont(size: 16, weight: .semibold)
                 .foregroundStyle(Theme.accentText)
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.5 : 1)
             }
         }
         .task {
@@ -80,6 +84,7 @@ struct EditAnswersView: View {
             AddScanView(onSaved: refreshBodyFatFromProfile)
                 .environment(model)
         }
+        .sensoryFeedback(.success, trigger: savedCount)
     }
 
     /// Quiet row under About you: body fat can come straight from a body scan report.
@@ -162,6 +167,7 @@ struct EditAnswersView: View {
     }
 
     private func attemptSave() {
+        guard !isSaving else { return }
         errorMessage = nil
         guard let draft, let profile = model.profile else { return }
         if let problem = draft.problem(for: step) {
@@ -176,6 +182,7 @@ struct EditAnswersView: View {
     }
 
     private func save() {
+        guard !isSaving else { return }
         errorMessage = nil
         guard let draft, let profile = model.profile else { return }
         guard let edited = draft.applying(to: profile) else {
@@ -183,8 +190,10 @@ struct EditAnswersView: View {
             return
         }
         let caloriesBefore = model.targets(on: .now)?.calories
+        isSaving = true
         do {
             try model.updateProfile(edited)
+            savedCount += 1
             let caloriesAfter = model.targets(on: .now)?.calories
             var note: String?
             if let caloriesBefore, let caloriesAfter, caloriesBefore != caloriesAfter {
@@ -195,6 +204,7 @@ struct EditAnswersView: View {
             onSaved(note)
             dismiss()
         } catch {
+            isSaving = false
             errorMessage = String(localized: "We couldn't save your changes. Please try again.")
         }
     }

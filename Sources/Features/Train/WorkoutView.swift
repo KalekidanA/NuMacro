@@ -18,6 +18,7 @@ struct WorkoutView: View {
 
 private struct WorkoutScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel: WorkoutViewModel
     @State private var activeSheet: ActiveSheet?
 
@@ -64,7 +65,12 @@ private struct WorkoutScreen: View {
                     .environment(viewModel.model)
             }
         }
-        .sensoryFeedback(.impact(weight: .medium), trigger: viewModel.completedSets)
+        .sensoryFeedback(.success, trigger: viewModel.completedSets)
+        .animation(Motion.resolved(Motion.smooth, reduceMotion: reduceMotion), value: viewModel.summary != nil)
+        .animation(Motion.resolved(Motion.smooth, reduceMotion: reduceMotion), value: viewModel.exerciseIndex)
+        .transaction { transaction in
+            if reduceMotion { transaction.animation = Motion.fade }
+        }
     }
 
     // MARK: Logger
@@ -142,6 +148,8 @@ private struct WorkoutScreen: View {
                 Text("\(viewModel.completedSets) of \(viewModel.totalPlannedSets) sets")
                     .scaledFont(size: 13, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .motion(viewModel.completedSets)
             }
             ProgressBar(progress: viewModel.progress)
         }
@@ -255,14 +263,17 @@ private struct WorkoutScreen: View {
     @ViewBuilder private func primaryArea(exercise: Exercise) -> some View {
         if viewModel.isAskingRIR {
             rirCard(exercise: exercise)
+                .transition(Motion.transition(reduceMotion: reduceMotion))
         } else if viewModel.isWorkoutComplete {
             PrimaryButton("Finish workout", systemImage: "checkmark") {
                 finish()
             }
         } else {
             PrimaryButton("Log set", systemImage: "checkmark") {
-                viewModel.logSet()
+                logSet()
             }
+            .disabled(isLoggingSet)
+            .opacity(isLoggingSet ? 0.6 : 1)
         }
     }
 
@@ -336,11 +347,25 @@ private struct WorkoutScreen: View {
         .padding(Theme.Spacing.xl)
     }
 
+    @State private var isLoggingSet = false
+
+    private func logSet() {
+        guard !isLoggingSet else { return }
+        isLoggingSet = true
+        viewModel.logSet()
+        isLoggingSet = false
+    }
+
+    @State private var isFinishing = false
+
     private func finish() {
+        guard !isFinishing else { return }
+        isFinishing = true
         viewModel.finish()
         if viewModel.summary == nil && viewModel.errorMessage == nil {
             dismiss()
         }
+        isFinishing = false
     }
 }
 

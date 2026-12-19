@@ -190,3 +190,9 @@ Setup once: `xcodegen generate`, open `NuMacro.xcodeproj`, pick your Team under 
 - [ ] P65: Open Progress: weight path, strength path, weekly muscles and check-in all match before; no flicker on tab switch. On Today, the check-in card and Tip still show when they should.
 - [ ] P65: Open Train > exercise > How to do it and Muscles worked maps: pictures are sharp on the device, and heroes look the same as before. Open Terms of Use in Settings > About: it still shows.
 - [ ] P65: Open a meal's recipe sheet from Plan on today and another day: the sodium over-limit line still appears on the right day.
+
+- [ ] P66: With Reduce Motion off, open and close sheets (Log weight, Add food, Portion, Quick add), switch Eat Log/Plan and expand Other days on Train: changes animate with quick springs, not jumps. Turn Reduce Motion on: the same changes fade only, no scale or bounce.
+- [ ] P66: Log a weight, log a food, log a set, save a scan and tap Continue on the weekly check-in: each gives a success haptic. Steppers on the workout logger and portion sheet and picked chips/segmented controls give a light selection click.
+- [ ] P66: Finish a workout with a new personal record: the record card flashes orange briefly with a heavy haptic, and the checkmark bounces. With Reduce Motion on, the flash fades with no bounce.
+- [ ] P66: Watch numbers change on Today (calories/protein left, trend weight), Portion sheet calories/macros, rest timer and grocery progress: digits roll instead of swapping instantly.
+- [ ] P66: Double-tap Save/Log on the portion, quick add, custom food, plan log, swap, scan and settings edit screens: each saves once. Buttons dim while saving.

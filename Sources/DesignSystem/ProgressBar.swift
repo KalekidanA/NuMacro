@@ -40,12 +40,8 @@ struct ProgressBar: View {
     }
 
     private func update(to value: Double) {
-        if reduceMotion {
+        Motion.run(Motion.smooth, reduceMotion: reduceMotion) {
             shown = value
-        } else {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                shown = value
-            }
         }
     }
 }

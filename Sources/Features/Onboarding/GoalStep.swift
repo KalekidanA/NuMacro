@@ -77,6 +77,7 @@ struct UnitsPicker: View {
             }
             .pickerStyle(.segmented)
             .accessibilityLabel(Text("Units"))
+            .sensoryFeedback(.selection, trigger: selection)
         }
     }
 }
@@ -153,6 +154,7 @@ struct GoalStep: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityLabel(Text("Pace"))
+                    .sensoryFeedback(.selection, trigger: draft.pace)
                     Text(draft.pace.detail)
                         .scaledFont(size: 13, weight: .regular)
                         .foregroundStyle(Theme.textSecondary)

@@ -267,7 +267,12 @@ final class TodayViewModel {
         saveGoalChoice { try model.keepGoingPastGoal(now: now()) }
     }
 
+    @ObservationIgnored private var isSavingGoalChoice = false
+
     private func saveGoalChoice(_ save: () throws -> Void) {
+        guard !isSavingGoalChoice else { return }
+        isSavingGoalChoice = true
+        defer { isSavingGoalChoice = false }
         goalErrorMessage = nil
         do {
             try save()

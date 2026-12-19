@@ -113,6 +113,7 @@ private struct AddFoodScreen: View {
             }
         }
         .sensoryFeedback(.success, trigger: logCount)
+        .motion(viewModel.loggedFoodID)
     }
 
     // MARK: Pieces
@@ -447,6 +448,7 @@ private struct AddFoodScreen: View {
                 if viewModel.loggedFoodID == food.id {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark")
+                            .bounceSymbol(value: viewModel.loggedFoodID == food.id)
                             .accessibilityHidden(true)
                         Text("Logged")
                     }
@@ -454,6 +456,7 @@ private struct AddFoodScreen: View {
                     .foregroundStyle(Theme.positive)
                     .frame(minHeight: 44)
                     .fixedSize()
+                    .transition(.opacity)
                 } else {
                     Button(action: onPlus) {
                         Image(systemName: "plus")
@@ -491,6 +494,7 @@ private struct AddFoodScreen: View {
     // MARK: Actions
 
     private func quickLog(_ food: Food, amount: FoodAmount) {
+        guard viewModel.loggedFoodID != food.id else { return }
         guard viewModel.quickLog(food, amount: amount) else { return }
         logCount += 1
         let id = food.id
@@ -604,9 +608,11 @@ struct MealChipPicker: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? .isSelected : [])
+                    .bounceSymbol(value: selected)
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: meal)
     }
 }
 

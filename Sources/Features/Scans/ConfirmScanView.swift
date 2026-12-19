@@ -150,6 +150,7 @@ struct ConfirmScanView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityLabel(Text(verbatim: ScanText.reportTypeTitle))
+                .sensoryFeedback(.selection, trigger: kind)
             }
         }
         .padding(Theme.Spacing.l)

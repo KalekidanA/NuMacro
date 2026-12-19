@@ -18,16 +18,21 @@ struct SetRow: View {
     @Binding var repsInput: String
     let onStepLoad: (Int) -> Void
     let onStepReps: (Int) -> Void
+    @State private var stepCount = 0
 
     var body: some View {
-        switch state {
-        case .logged(let summary):
-            completedRow(summary)
-        case .upcoming(let summary):
-            upcomingRow(summary)
-        case .active:
-            activeRow
+        Group {
+            switch state {
+            case .logged(let summary):
+                completedRow(summary)
+            case .upcoming(let summary):
+                upcomingRow(summary)
+            case .active:
+                activeRow
+            }
         }
+        .sensoryFeedback(.selection, trigger: stepCount)
+        .motion(state)
     }
 
     // MARK: Logged and upcoming
@@ -42,6 +47,7 @@ struct SetRow: View {
             Image(systemName: "checkmark.circle.fill")
                 .scaledFont(size: 18, weight: .semibold)
                 .foregroundStyle(Theme.accent)
+                .bounceSymbol(value: state)
                 .accessibilityHidden(true)
         }
         .frame(minHeight: 44)
@@ -84,8 +90,8 @@ struct SetRow: View {
                         text: $loadInput,
                         keyboard: .decimalPad,
                         singleLabel: String(localized: "load"),
-                        decrement: { onStepLoad(-1) },
-                        increment: { onStepLoad(1) }
+                        decrement: { step { onStepLoad(-1) } },
+                        increment: { step { onStepLoad(1) } }
                     )
                 }
                 stepperField(
@@ -93,8 +99,8 @@ struct SetRow: View {
                     text: $repsInput,
                     keyboard: .numberPad,
                     singleLabel: isTimed ? String(localized: "seconds") : String(localized: "reps"),
-                    decrement: { onStepReps(-1) },
-                    increment: { onStepReps(1) }
+                    decrement: { step { onStepReps(-1) } },
+                    increment: { step { onStepReps(1) } }
                 )
             }
         }
@@ -132,6 +138,11 @@ struct SetRow: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func step(_ action: () -> Void) {
+        action()
+        stepCount += 1
     }
 
     private func stepButton(systemImage: String, label: String, action: @escaping () -> Void) -> some View {

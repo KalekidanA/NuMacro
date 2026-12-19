@@ -19,6 +19,7 @@ struct EatView: View {
 
 private struct EatScreen: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: AppModel
     @State private var selectedDay: Date
     /// What today was when the screen was last opened.
@@ -148,8 +149,10 @@ private struct EatScreen: View {
             modePicker
             if mode == .log {
                 logControls
+                    .transition(Motion.transition(reduceMotion: reduceMotion))
             } else {
                 PlanView(model: model)
+                    .transition(Motion.transition(reduceMotion: reduceMotion))
             }
         }
         .padding(.top, Theme.Spacing.xxl + 8)
@@ -164,6 +167,7 @@ private struct EatScreen: View {
             )
             .fill(Theme.background)
         )
+        .motion(mode, Motion.smooth)
     }
 
     private var modePicker: some View {
@@ -172,6 +176,8 @@ private struct EatScreen: View {
             Text("Plan").tag(EatMode.plan)
         }
         .pickerStyle(.segmented)
+        .sensoryFeedback(.selection, trigger: mode)
+        .animation(Motion.resolved(Motion.smooth, reduceMotion: reduceMotion), value: mode)
     }
 
     private var logControls: some View {
@@ -369,6 +375,8 @@ private struct MacroBar: View {
     let unit: String
     var coachMode: CoachMode = .guided
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             HStack(alignment: .firstTextBaseline) {
@@ -380,6 +388,9 @@ private struct MacroBar: View {
                     .scaledFont(size: 13, weight: .medium)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .motion(eaten)
             }
             ProgressBar(progress: FoodText.progress(eaten: eaten, target: target))
         }

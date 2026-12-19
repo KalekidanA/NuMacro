@@ -48,9 +48,9 @@ private struct PrimaryButtonPress: View {
 
     var body: some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .scaleEffect(Motion.pressScale(isPressed: configuration.isPressed, reduceMotion: reduceMotion))
             .opacity(configuration.isPressed ? 0.9 : 1)
-            .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: configuration.isPressed)
+            .animation(Motion.resolved(Motion.snappy, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 

@@ -7,10 +7,15 @@ struct DaySwitcher: View {
     let canGoForward: Bool
     let onBackward: () -> Void
     let onForward: () -> Void
+    @State private var selectionCount = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: Theme.Spacing.s) {
-            Button(action: onBackward) {
+            Button {
+                onBackward()
+                selectionCount += 1
+            } label: {
                 circle("chevron.left")
             }
             .buttonStyle(.plain)
@@ -24,8 +29,13 @@ struct DaySwitcher: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .motion(label)
             Spacer(minLength: 0)
-            Button(action: onForward) {
+            Button {
+                onForward()
+                selectionCount += 1
+            } label: {
                 circle("chevron.right")
             }
             .buttonStyle(.plain)
@@ -33,6 +43,7 @@ struct DaySwitcher: View {
             .opacity(canGoForward ? 1 : 0.35)
             .accessibilityLabel(Text("Next day"))
         }
+        .sensoryFeedback(.selection, trigger: selectionCount)
     }
 
     private func circle(_ systemImage: String) -> some View {

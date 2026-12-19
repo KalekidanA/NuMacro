@@ -16,6 +16,7 @@ struct GroceryView: View {
 
     @State private var errorMessage: String?
     @State private var tickCount = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var list: GroceryList { model.groceryList(from: startDay) }
 
@@ -65,6 +66,7 @@ struct GroceryView: View {
             await model.loadMealPlanner()
         }
         .sensoryFeedback(.impact(weight: .light), trigger: tickCount)
+        .motion(tickCount)
         .sheetStyle()
     }
 
@@ -77,6 +79,8 @@ struct GroceryView: View {
                     .scaledFont(size: 17, weight: .bold)
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .motion(list.boughtCount)
                 Spacer(minLength: Theme.Spacing.s)
                 if list.isComplete {
                     Text(verbatim: PlanText.groceryDone)
@@ -155,6 +159,7 @@ struct GroceryView: View {
                 Image(systemName: item.isBought ? "checkmark.circle.fill" : "circle")
                     .scaledFont(size: 20, weight: .semibold)
                     .foregroundStyle(item.isBought ? Theme.positive : Theme.textSecondary)
+                    .bounceSymbol(value: item.isBought)
                     .accessibilityHidden(true)
                 Text(verbatim: item.name)
                     .scaledFont(size: 15, weight: .regular)

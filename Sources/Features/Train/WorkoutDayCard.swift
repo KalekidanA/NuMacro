@@ -63,6 +63,7 @@ struct WorkoutDayCard: View {
                 if isExpanded {
                     separator
                     exerciseRows
+                        .transition(Motion.transition(reduceMotion: reduceMotion))
                 }
             } else {
                 header
@@ -102,6 +103,7 @@ struct WorkoutDayCard: View {
                     .scaledFont(size: 13, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    .animation(Motion.resolved(Motion.snappy, reduceMotion: reduceMotion), value: isExpanded)
                     .accessibilityHidden(true)
             }
         }
@@ -191,12 +193,8 @@ struct WorkoutDayCard: View {
     }
 
     private func toggleExpanded() {
-        if reduceMotion {
+        Motion.run(Motion.snappy, reduceMotion: reduceMotion) {
             isExpanded.toggle()
-        } else {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                isExpanded.toggle()
-            }
         }
     }
 }

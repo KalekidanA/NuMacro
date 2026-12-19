@@ -1185,7 +1185,7 @@ Kal's direction: no new features. Make what exists work better, faster and more 
 - Rules: formatters become `static let`; sorting and filtering move out of `body`; growing lists use predicates and `fetchLimit` 200 with "Show more"; images use `preparingThumbnail(of:)` at view size; catalogs load once; search and parsing run off the main actor and publish on it; HealthKit sync, reminder scheduling and CloudKit start in `.task` after the first screen. One test per moved piece of logic proving the results didn't change.
 - Done when: every B row is Fixed.
 
-#### [ ] P66 [DeepSeek] Feel: motion and feedback across the app
+#### [x] P66 [DeepSeek] Feel: motion and feedback across the app
 - Files: `Sources/DesignSystem/Motion.swift` (new) and the screens it touches.
 - Steps: 1) Shared springs in `Motion.swift` (`snappy` 0.25 s, `smooth` 0.35 s) used for every sheet, card change and tab content change. 2) `.sensoryFeedback`: `.success` when a set, food, weight, scan or check-in is saved; `.impact(weight: .heavy)` plus a short orange flash for a personal record; `.selection` on steppers and pickers. 3) Changing numbers (kcal left, protein, weight, timer) use `.contentTransition(.numericText())`. 4) Checkmarks use `.symbolEffect(.bounce)`. 5) Every save button disables itself while saving (no double saves). 6) Reduce Motion: fades only.
 - Done when: every save in the app gives haptic feedback, and no screen jumps or flickers when its data changes.

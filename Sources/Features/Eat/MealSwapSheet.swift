@@ -15,6 +15,7 @@ struct MealSwapSheet: View {
     let day: Date
     @State private var errorMessage: String?
     @State private var swapCount = 0
+    @State private var isSaving = false
     @State private var choices: [PlannedMeal] = []
     @State private var choicesAreReady = false
 
@@ -103,12 +104,15 @@ struct MealSwapSheet: View {
     }
 
     private func swap(to choice: PlannedMeal) {
+        guard !isSaving else { return }
+        isSaving = true
         errorMessage = nil
         do {
             try model.swapMeal(planned, with: choice, on: day)
             swapCount += 1
             dismiss()
         } catch {
+            isSaving = false
             errorMessage = PlanText.swapFailure
         }
     }

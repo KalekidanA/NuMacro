@@ -21,6 +21,9 @@ struct PortionSheet: View {
     @State private var draft: PortionDraft
     @State private var errorMessage: String?
     @State private var saveSucceeded = false
+    @State private var isSaving = false
+    @State private var stepCount = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var quantityFocused: Bool
 
     init(
@@ -104,6 +107,8 @@ struct PortionSheet: View {
                     systemImage: "checkmark",
                     action: save
                 )
+                .disabled(isSaving)
+                .opacity(isSaving ? 0.6 : 1)
             }
             .padding(.horizontal, Theme.Spacing.xl)
             .padding(.top, Theme.Spacing.s)
@@ -117,6 +122,8 @@ struct PortionSheet: View {
             errorMessage = nil
         }
         .sensoryFeedback(.success, trigger: saveSucceeded)
+        .sensoryFeedback(.selection, trigger: stepCount)
+        .sensoryFeedback(.selection, trigger: draft.portionIndex)
     }
 
     // MARK: Pieces
@@ -172,6 +179,9 @@ struct PortionSheet: View {
                     .font(Fonts.display(size: 44, relativeTo: .largeTitle))
                     .foregroundStyle(Theme.textPrimary)
                     .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .motion(draft.quantityText)
+                    .motion(draft.portionIndex)
                 Text(verbatim: "kcal")
                     .scaledFont(size: 15, weight: .semibold)
                     .foregroundStyle(Theme.textSecondary)
@@ -193,6 +203,8 @@ struct PortionSheet: View {
                 .scaledFont(size: 15, weight: .semibold)
                 .foregroundStyle(Theme.textPrimary)
                 .monospacedDigit()
+                .contentTransition(reduceMotion ? .identity : .numericText())
+                .motion(value)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -220,6 +232,7 @@ struct PortionSheet: View {
             HStack(spacing: Theme.Spacing.m) {
                 stepButton(systemImage: "minus", label: "Decrease amount") {
                     draft.adjust(by: -1)
+                    stepCount += 1
                 }
                 TextField("1", text: $draft.quantityText)
                     .keyboardType(.decimalPad)
@@ -232,6 +245,7 @@ struct PortionSheet: View {
                     .accessibilityLabel(Text("Quantity"))
                 stepButton(systemImage: "plus", label: "Increase amount") {
                     draft.adjust(by: 1)
+                    stepCount += 1
                 }
                 Spacer(minLength: 0)
                 Text(verbatim: "\(PortionDraft.text(for: draft.quantity ?? 0)) × \(draft.portion.label)")
@@ -282,8 +296,10 @@ struct PortionSheet: View {
     }
 
     private func save() {
+        guard !isSaving else { return }
         guard let problem = draft.problem else {
             guard let amount = draft.amount else { return }
+            isSaving = true
             do {
                 if let editing {
                     try model.updateEntry(editing, amount: amount, meal: meal)
@@ -295,6 +311,7 @@ struct PortionSheet: View {
                 dismiss()
                 onSaved?()
             } catch {
+                isSaving = false
                 errorMessage = String(localized: "We couldn't save this food. Please try again.")
             }
             return

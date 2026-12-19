@@ -95,6 +95,7 @@ struct RemindersView: View {
                     .labelsHidden()
                     .tint(Theme.accent)
                     .accessibilityLabel(Text(verbatim: ReminderText.kindTitle(kind)))
+                    .sensoryFeedback(.selection, trigger: option.time)
                 }
                 .frame(minHeight: 44)
             }

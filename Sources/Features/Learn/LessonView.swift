@@ -16,6 +16,7 @@ struct LessonView: View {
     @State private var selected: Int?
     @State private var saveError: String?
     @State private var justMarkedRead = false
+    @State private var isSaving = false
 
     private var units: UnitSystem { model.profile?.unitSystem ?? .regionDefault() }
     private var isRead: Bool { model.isLessonRead(lesson.id) }
@@ -58,6 +59,8 @@ struct LessonView: View {
                     PrimaryButton(LocalizedStringKey(LearnText.readThis), systemImage: "checkmark") {
                         markRead()
                     }
+                    .disabled(isSaving)
+                    .opacity(isSaving ? 0.6 : 1)
                 } else if !lesson.checks.isEmpty {
                     checkSection(targets: targets)
                 }
@@ -108,6 +111,8 @@ struct LessonView: View {
     }
 
     private func markRead() {
+        guard !isSaving else { return }
+        isSaving = true
         saveError = nil
         do {
             try model.markLessonRead(lesson.id)
@@ -115,6 +120,7 @@ struct LessonView: View {
         } catch {
             saveError = LearnText.saveError
         }
+        isSaving = false
     }
 
     private func select(_ index: Int, for check: SkillCheck) {
